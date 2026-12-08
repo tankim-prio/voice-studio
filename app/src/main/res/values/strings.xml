@@ -20,11 +20,9 @@
     <string name="home_edit_studio_body">Edit, clean and mix any audio</string>
     <string name="home_recent_projects">Recent projects</string>
     <string name="home_no_projects_title">No projects yet</string>
-    <string name="home_no_projects_body">Creating projects, characters, scenes and dialogues arrives in the next update. Your recent projects will appear here.</string>
+    <string name="home_no_projects_body">Tap Project Studio to create your first project. Recent projects appear here.</string>
 
     <!-- Tabs that are not built yet (honest notices, no fake features) -->
-    <string name="projects_planned_title">Project Studio is coming next</string>
-    <string name="projects_planned_body">The next update adds projects, characters, scenes and dialogues with single and simultaneous speakers. Recording follows right after.</string>
     <string name="edit_planned_title">Edit Studio is planned</string>
     <string name="edit_planned_body">The audio editor (import, multi-track timeline, cut, trim, split, noise reduction, EQ and export) is built after recording and the automatic timeline work.</string>
 
@@ -61,4 +59,153 @@
     <string name="action_apply">Apply</string>
     <string name="action_default">Default</string>
     <string name="action_close">Close</string>
+
+    <!-- Common actions (Project Studio) -->
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="action_delete">Delete</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_more_for">More options for %1$s</string>
+    <string name="cd_move_up">Move %1$s up</string>
+    <string name="cd_move_down">Move %1$s down</string>
+    <string name="copy_suffix">copy</string>
+    <string name="error_name_required">Please enter a name.</string>
+    <string name="error_name_too_long">Use at most %1$d characters.</string>
+
+    <!-- Status words -->
+    <string name="status_draft">Draft</string>
+    <string name="status_in_progress">In progress</string>
+    <string name="status_completed">Completed</string>
+
+    <!-- Counts -->
+    <plurals name="count_characters">
+        <item quantity="one">%d character</item>
+        <item quantity="other">%d characters</item>
+    </plurals>
+    <plurals name="count_scenes">
+        <item quantity="one">%d scene</item>
+        <item quantity="other">%d scenes</item>
+    </plurals>
+    <plurals name="count_dialogues">
+        <item quantity="one">%d dialogue</item>
+        <item quantity="other">%d dialogues</item>
+    </plurals>
+
+    <!-- Projects -->
+    <string name="home_all_projects">All projects</string>
+    <string name="title_project">Project</string>
+    <string name="project_new">New project</string>
+    <string name="project_search">Search projects</string>
+    <string name="project_no_match">No project matches your search.</string>
+    <string name="project_empty_title">No projects yet</string>
+    <string name="project_empty_body">Tap New project to start. A project holds your characters, scenes and dialogues.</string>
+    <string name="project_row_details">%1$s · %2$s · %3$s</string>
+    <string name="project_create_title">New project</string>
+    <string name="project_edit_title">Edit project</string>
+    <string name="project_create_action">Create project</string>
+    <string name="project_delete_title">Delete “%1$s”?</string>
+    <string name="project_delete_body">All its characters, scenes and dialogues will be deleted. This cannot be undone.</string>
+    <string name="field_project_name">Project name</string>
+    <string name="field_project_type">Project type</string>
+    <string name="field_description_optional">Description (optional)</string>
+    <string name="type_animation">Animation</string>
+    <string name="type_drama">Drama</string>
+    <string name="type_comedy">Comedy</string>
+    <string name="type_podcast">Podcast</string>
+    <string name="type_other">Other</string>
+    <string name="sort_last_edited">Last edited</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_created">Date created</string>
+    <string name="project_hint_title">Next step</string>
+    <string name="project_hint_characters">Add the characters who speak in this project.</string>
+    <string name="project_hint_scenes">Add your first scene.</string>
+    <string name="project_hint_dialogues">Open a scene and add its dialogues.</string>
+    <string name="recording_planned_title">Recording comes next</string>
+    <string name="recording_planned_body">Recording each speaker\'s take (48 kHz WAV, level meter, retakes) arrives in the next update, followed by the automatic timeline.</string>
+
+    <!-- Characters -->
+    <string name="characters_title">Characters</string>
+    <string name="character_add">Add character</string>
+    <string name="character_empty_title">No characters yet</string>
+    <string name="character_empty_body">Add everyone who speaks, for example Rafi, Mim and the narrator.</string>
+    <string name="character_details">%1$s · %2$s · %3$s</string>
+    <plurals name="character_speaks_in">
+        <item quantity="one">Speaks in %d dialogue</item>
+        <item quantity="other">Speaks in %d dialogues</item>
+    </plurals>
+    <string name="character_create_title">New character</string>
+    <string name="character_edit_title">Edit character</string>
+    <string name="character_create_action">Add character</string>
+    <string name="character_voice_later">Voice settings for each character come with recording.</string>
+    <string name="character_delete_title">Delete “%1$s”?</string>
+    <string name="character_delete_body">This character will be removed from the project.</string>
+    <string name="character_in_use_title">“%1$s” is in use</string>
+    <plurals name="character_in_use_body">
+        <item quantity="one">This character speaks in %d dialogue. Remove them from that dialogue first, then delete.</item>
+        <item quantity="other">This character speaks in %d dialogues. Remove them from those dialogues first, then delete.</item>
+    </plurals>
+    <string name="field_character_name">Character name</string>
+    <string name="field_gender">Gender</string>
+    <string name="field_age_group">Age group</string>
+    <string name="field_role">Role</string>
+    <string name="gender_male">Male</string>
+    <string name="gender_female">Female</string>
+    <string name="gender_other">Other</string>
+    <string name="age_child">Child</string>
+    <string name="age_teenager">Teenager</string>
+    <string name="age_young">Young</string>
+    <string name="age_adult">Adult</string>
+    <string name="age_middle_aged">Middle-aged</string>
+    <string name="age_elderly">Elderly</string>
+    <string name="role_main">Main</string>
+    <string name="role_supporting">Supporting</string>
+    <string name="role_narrator">Narrator</string>
+    <string name="role_other">Other</string>
+
+    <!-- Scenes -->
+    <string name="scenes_title">Scenes</string>
+    <string name="title_scene">Scene</string>
+    <string name="scene_number">Scene %1$s</string>
+    <string name="scene_number_and_title">%1$s · %2$s</string>
+    <string name="scene_add">Add scene</string>
+    <string name="scene_empty_title">No scenes yet</string>
+    <string name="scene_empty_body">Scenes are numbered automatically: Scene 01, Scene 02 and so on.</string>
+    <string name="scene_create_title">New scene</string>
+    <string name="scene_create_action">Create scene</string>
+    <string name="scene_rename_title">Rename scene</string>
+    <string name="field_scene_title_optional">Scene title (optional)</string>
+    <string name="scene_title_hint">The scene number is added automatically.</string>
+    <string name="scene_delete_title">Delete %1$s?</string>
+    <string name="scene_delete_body">Its dialogues will be deleted too. This cannot be undone.</string>
+    <string name="scene_stat_dialogues">Dialogues</string>
+    <string name="scene_stat_speakers">Speakers</string>
+    <string name="scene_stat_takes">Takes to record</string>
+
+    <!-- Dialogues -->
+    <string name="dialogue_number">Dialogue %1$s</string>
+    <string name="dialogue_row_details">%1$s · %2$s</string>
+    <string name="dialogue_add">Add dialogue</string>
+    <string name="dialogue_empty_title">No dialogues yet</string>
+    <string name="dialogue_empty_body">Add the lines in the order they are spoken. Dialogues are numbered automatically.</string>
+    <string name="dialogue_needs_characters_title">Add characters first</string>
+    <string name="dialogue_needs_characters_body">A dialogue needs at least one character who speaks it.</string>
+    <string name="dialogue_create_title">New dialogue</string>
+    <string name="dialogue_edit_title">Edit dialogue</string>
+    <string name="dialogue_create_action">Add dialogue</string>
+    <string name="dialogue_delete_title">Delete %1$s?</string>
+    <string name="dialogue_delete_body">The dialogues after it move up one number.</string>
+    <string name="field_dialogue_mode">Who speaks</string>
+    <string name="field_speakers">Characters</string>
+    <string name="field_script_optional">Script line (optional)</string>
+    <string name="mode_single">One speaker</string>
+    <string name="mode_simultaneous">Together</string>
+    <string name="mode_single_hint">One character speaks this line.</string>
+    <string name="mode_simultaneous_hint">Two or more characters speak at the same time. Each records their own take; they play together on separate tracks.</string>
+    <string name="error_choose_speaker">Choose who speaks.</string>
+    <string name="error_needs_two_speakers">Together needs at least two characters.</string>
+    <string name="error_single_one_speaker">One speaker only.</string>
 </resources>

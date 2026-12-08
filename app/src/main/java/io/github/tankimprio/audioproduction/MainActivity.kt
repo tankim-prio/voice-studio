@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.Density
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tankimprio.audioproduction.data.AppSettings
+import io.github.tankimprio.audioproduction.data.LocalAppContainer
 import io.github.tankimprio.audioproduction.domain.settings.TextScale
 import io.github.tankimprio.audioproduction.ui.VoiceStudioApp
 import io.github.tankimprio.audioproduction.ui.theme.VoiceStudioTheme
@@ -59,7 +60,7 @@ class MainActivity : AppCompatActivity() {
             val baseDensity = LocalDensity.current
             val density = Density(baseDensity.density, baseDensity.fontScale * TextScale.factor(current.textScalePercent))
 
-            CompositionLocalProvider(LocalDensity provides density) {
+            CompositionLocalProvider(LocalDensity provides density, LocalAppContainer provides container) {
                 VoiceStudioTheme(night = night) {
                     VoiceStudioApp(
                         settings = current,

@@ -96,6 +96,47 @@ object StudioIcons {
         icon("reset") { moveTo(4f, 12f); arcTo(8f, 8f, 0f, true, false, 6.5f, 6.2f); moveTo(4f, 4.5f); verticalLineTo(9f); horizontalLineTo(8.5f) }
     }
 
+    val Back by lazy { icon("back") { line(19f, 12f, 5f, 12f); moveTo(11f, 6f); lineTo(5f, 12f); lineTo(11f, 18f) } }
+    val More by lazy { icon("more") { circle(12f, 5f, 0.9f); circle(12f, 12f, 0.9f); circle(12f, 19f, 0.9f) } }
+    val Edit by lazy {
+        icon("edit") { moveTo(4f, 20f); lineTo(4.8f, 16f); lineTo(15.5f, 5.3f); lineTo(18.7f, 8.5f); lineTo(8f, 19.2f); close(); line(13.5f, 7.3f, 16.7f, 10.5f) }
+    }
+    val Trash by lazy {
+        icon("trash") {
+            line(4f, 7f, 20f, 7f); moveTo(9f, 7f); verticalLineTo(4f); horizontalLineTo(15f); verticalLineTo(7f)
+            moveTo(6f, 7f); lineTo(7f, 20f); horizontalLineTo(17f); lineTo(18f, 7f); line(10f, 11f, 10f, 16f); line(14f, 11f, 14f, 16f)
+        }
+    }
+    val ArrowUp by lazy { icon("arrow_up") { line(12f, 19f, 12f, 5f); moveTo(6f, 11f); lineTo(12f, 5f); lineTo(18f, 11f) } }
+    val ArrowDown by lazy { icon("arrow_down") { line(12f, 5f, 12f, 19f); moveTo(6f, 13f); lineTo(12f, 19f); lineTo(18f, 13f) } }
+    val Copy by lazy {
+        icon("copy") {
+            moveTo(8f, 8f); horizontalLineTo(20f); verticalLineTo(20f); horizontalLineTo(8f); close()
+            moveTo(16f, 8f); verticalLineTo(4f); horizontalLineTo(4f); verticalLineTo(16f); horizontalLineTo(8f)
+        }
+    }
+    val Search by lazy { icon("search") { circle(11f, 11f, 6.5f); line(16f, 16f, 20.5f, 20.5f) } }
+    val Users by lazy {
+        icon("users") {
+            circle(9f, 8f, 3.5f); moveTo(2.5f, 20f); curveTo(2.5f, 15.5f, 5.5f, 13.5f, 9f, 13.5f); curveTo(12.5f, 13.5f, 15.5f, 15.5f, 15.5f, 20f)
+            moveTo(15.5f, 4.8f); arcTo(3.2f, 3.2f, 0f, false, true, 15.5f, 11.2f); moveTo(17.5f, 14f); curveTo(20f, 14.6f, 21.5f, 16.6f, 21.5f, 20f)
+        }
+    }
+    val Scene by lazy {
+        icon("scene") {
+            moveTo(3f, 9f); horizontalLineTo(21f); verticalLineTo(20f); horizontalLineTo(3f); close()
+            moveTo(3f, 9f); lineTo(4.5f, 4.5f); lineTo(20f, 4.5f); lineTo(21f, 9f); line(8.5f, 4.5f, 7f, 9f); line(14f, 4.5f, 12.5f, 9f)
+        }
+    }
+    val Dialogue by lazy {
+        icon("dialogue") {
+            moveTo(4f, 5f); horizontalLineTo(20f); verticalLineTo(16f); horizontalLineTo(10f); lineTo(6f, 19.5f); verticalLineTo(16f); horizontalLineTo(4f); close()
+            line(8f, 9f, 16f, 9f); line(8f, 12.5f, 13f, 12.5f)
+        }
+    }
+    val Sort by lazy { icon("sort") { line(4f, 7f, 20f, 7f); line(7f, 12f, 17f, 12f); line(10f, 17f, 14f, 17f) } }
+    val Warning by lazy { icon("warning") { moveTo(12f, 3.5f); lineTo(21.5f, 20f); horizontalLineTo(2.5f); close(); line(12f, 10f, 12f, 14f); line(12f, 17f, 12f, 17.01f) } }
+
     private fun icon(name: String, block: PathBuilder.() -> Unit): ImageVector =
         ImageVector.Builder(
             name = "studio.$name",

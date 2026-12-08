@@ -34,11 +34,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import io.github.tankimprio.audioproduction.R
 import io.github.tankimprio.audioproduction.data.AppLanguageController
 import io.github.tankimprio.audioproduction.data.AppSettings
@@ -46,8 +49,12 @@ import io.github.tankimprio.audioproduction.domain.settings.ThemeMode
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
 import io.github.tankimprio.audioproduction.ui.screens.EditStudioScreen
 import io.github.tankimprio.audioproduction.ui.screens.HomeScreen
-import io.github.tankimprio.audioproduction.ui.screens.ProjectsScreen
 import io.github.tankimprio.audioproduction.ui.screens.SettingsScreen
+import io.github.tankimprio.audioproduction.ui.screens.project.CharactersScreen
+import io.github.tankimprio.audioproduction.ui.screens.project.ProjectDashboardScreen
+import io.github.tankimprio.audioproduction.ui.screens.project.ProjectsScreen
+import io.github.tankimprio.audioproduction.ui.screens.project.SceneScreen
+import io.github.tankimprio.audioproduction.ui.screens.project.ScenesScreen
 import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
 
 object Routes {
@@ -55,6 +62,31 @@ object Routes {
     const val PROJECTS = "projects"
     const val EDIT_STUDIO = "edit_studio"
     const val SETTINGS = "settings"
+
+    const val PROJECT_ID = "projectId"
+    const val SCENE_ID = "sceneId"
+    const val PROJECT = "project/{projectId}"
+    const val CHARACTERS = "project/{projectId}/characters"
+    const val SCENES = "project/{projectId}/scenes"
+    const val SCENE = "scene/{sceneId}"
+
+    fun project(id: String) = "project/$id"
+    fun characters(projectId: String) = "project/$projectId/characters"
+    fun scenes(projectId: String) = "project/$projectId/scenes"
+    fun scene(id: String) = "scene/$id"
+
+    /** Screens inside Project Studio belong to the Projects tab. */
+    fun tabOf(route: String): String =
+        if (route.startsWith("project/") || route.startsWith("scene/")) PROJECTS else route
+
+    @StringRes
+    fun titleOf(route: String): Int = when (route) {
+        PROJECT -> R.string.title_project
+        CHARACTERS -> R.string.characters_title
+        SCENES -> R.string.scenes_title
+        SCENE -> R.string.title_scene
+        else -> Tabs.firstOrNull { it.route == route }?.label ?: R.string.app_name
+    }
 }
 
 private data class Tab(val route: String, @StringRes val label: Int, val icon: ImageVector)
@@ -82,8 +114,21 @@ fun VoiceStudioApp(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { StudioTopBar(route = currentRoute, night = night, onToggleTheme = onToggleTheme) },
-        bottomBar = { StudioBottomBar(currentRoute) { navController.openTab(it) } },
+        topBar = {
+            StudioTopBar(
+                route = currentRoute,
+                night = night,
+                onToggleTheme = onToggleTheme,
+                onBack = { navController.navigateUp() },
+            )
+        },
+        bottomBar = {
+            StudioBottomBar(Routes.tabOf(currentRoute)) { tab ->
+                // Tapping the tab you are in goes back to its first screen (e.g. the project list).
+                val alreadyThere = Routes.tabOf(currentRoute) == tab && navController.popBackStack(tab, inclusive = false)
+                if (!alreadyThere) navController.openTab(tab)
+            }
+        },
     ) { padding ->
         NavHost(
             navController = navController,
@@ -94,9 +139,43 @@ fun VoiceStudioApp(
                 HomeScreen(
                     onOpenProjectStudio = { navController.openTab(Routes.PROJECTS) },
                     onOpenEditStudio = { navController.openTab(Routes.EDIT_STUDIO) },
+                    onOpenProject = { id ->
+                        // Open it inside the Projects tab so Back leads to the project list.
+                        navController.openTab(Routes.PROJECTS)
+                        navController.popBackStack(Routes.PROJECTS, inclusive = false)
+                        navController.navigate(Routes.project(id))
+                    },
                 )
             }
-            composable(Routes.PROJECTS) { ProjectsScreen() }
+            composable(Routes.PROJECTS) {
+                ProjectsScreen(onOpenProject = { id -> navController.navigate(Routes.project(id)) })
+            }
+            composable(Routes.PROJECT, arguments = listOf(navArgument(Routes.PROJECT_ID) { type = NavType.StringType })) { entry ->
+                val projectId = entry.requireArg(Routes.PROJECT_ID)
+                ProjectDashboardScreen(
+                    projectId = projectId,
+                    onOpenCharacters = { navController.navigate(Routes.characters(projectId)) },
+                    onOpenScenes = { navController.navigate(Routes.scenes(projectId)) },
+                    onOpenProject = { id -> navController.navigate(Routes.project(id)) },
+                    onGone = { navController.leave(entry) },
+                )
+            }
+            composable(Routes.CHARACTERS, arguments = listOf(navArgument(Routes.PROJECT_ID) { type = NavType.StringType })) { entry ->
+                CharactersScreen(projectId = entry.requireArg(Routes.PROJECT_ID))
+            }
+            composable(Routes.SCENES, arguments = listOf(navArgument(Routes.PROJECT_ID) { type = NavType.StringType })) { entry ->
+                ScenesScreen(
+                    projectId = entry.requireArg(Routes.PROJECT_ID),
+                    onOpenScene = { id -> navController.navigate(Routes.scene(id)) },
+                )
+            }
+            composable(Routes.SCENE, arguments = listOf(navArgument(Routes.SCENE_ID) { type = NavType.StringType })) { entry ->
+                SceneScreen(
+                    sceneId = entry.requireArg(Routes.SCENE_ID),
+                    onOpenCharacters = { projectId -> navController.navigate(Routes.characters(projectId)) },
+                    onGone = { navController.leave(entry) },
+                )
+            }
             composable(Routes.EDIT_STUDIO) { EditStudioScreen() }
             composable(Routes.SETTINGS) {
                 SettingsScreen(
@@ -109,6 +188,14 @@ fun VoiceStudioApp(
             }
         }
     }
+}
+
+private fun NavBackStackEntry.requireArg(name: String): String =
+    requireNotNull(arguments?.getString(name)) { "Missing navigation argument $name" }
+
+/** Leaves a screen whose item was deleted, but only if that screen is still the one on top. */
+private fun NavHostController.leave(entry: NavBackStackEntry) {
+    if (currentBackStackEntry?.id == entry.id) popBackStack()
 }
 
 /** Switches tabs without piling screens on the back stack; each tab keeps its own state. */
@@ -136,14 +223,14 @@ private fun BrandMark() {
 
 /** Top bar on every screen: title and the global sun/moon theme toggle (blueprint Part 03). */
 @Composable
-private fun StudioTopBar(route: String, night: Boolean, onToggleTheme: () -> Unit) {
+private fun StudioTopBar(route: String, night: Boolean, onToggleTheme: () -> Unit, onBack: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.statusBarsPadding()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 64.dp)
-                    .padding(start = 16.dp, end = 8.dp),
+                    .padding(start = if (Tabs.any { it.route == route }) 16.dp else 4.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (route == Routes.HOME) {
@@ -163,9 +250,17 @@ private fun StudioTopBar(route: String, night: Boolean, onToggleTheme: () -> Uni
                         )
                     }
                 } else {
-                    val title = Tabs.firstOrNull { it.route == route }?.label ?: R.string.app_name
+                    if (Tabs.none { it.route == route }) {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                StudioIcons.Back,
+                                contentDescription = stringResource(R.string.cd_back),
+                                tint = MaterialTheme.colorScheme.onBackground,
+                            )
+                        }
+                    }
                     Text(
-                        stringResource(title),
+                        stringResource(Routes.titleOf(route)),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier
@@ -186,13 +281,13 @@ private fun StudioTopBar(route: String, night: Boolean, onToggleTheme: () -> Uni
 }
 
 @Composable
-private fun StudioBottomBar(currentRoute: String, onNavigate: (String) -> Unit) {
+private fun StudioBottomBar(currentTab: String, onNavigate: (String) -> Unit) {
     Column {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
             Tabs.forEach { tab ->
                 NavigationBarItem(
-                    selected = currentRoute == tab.route,
+                    selected = currentTab == tab.route,
                     onClick = { onNavigate(tab.route) },
                     icon = { Icon(tab.icon, contentDescription = null) },
                     label = { Text(stringResource(tab.label), maxLines = 1) },
