@@ -30,6 +30,8 @@ class NameRulesTest {
         assertEquals("KB", NameRules.initials("Kuddus Bhai"))
         assertEquals("R", NameRules.initials("rafi"))
         assertEquals("রা", NameRules.initials("রাফি"))
+        assertEquals("কুমি", NameRules.initials("কুদ্দুস মিম"))
+        assertEquals("চাঁ", NameRules.initials("চাঁদ"))
         assertEquals("?", NameRules.initials("   "))
     }
 

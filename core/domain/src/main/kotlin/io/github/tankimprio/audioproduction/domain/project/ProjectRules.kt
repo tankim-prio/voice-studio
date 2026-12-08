@@ -1,6 +1,5 @@
 package io.github.tankimprio.audioproduction.domain.project
 
-import java.text.BreakIterator
 import java.util.Locale
 
 /** Rules for user-typed names (projects, characters, scenes). User text is kept as typed, only tidied. */
@@ -42,7 +41,7 @@ object NameRules {
 
     /**
      * Up to two letters for an avatar when a character has no photo ("Kuddus Bhai" → "KB", "রাফি" → "রা").
-     * Works on whole characters (grapheme clusters), so Bangla vowel signs are never split off.
+     * Keeps a letter and its signs together, so Bangla vowel signs are never split off.
      */
     fun initials(name: String): String {
         val words = clean(name).split(' ').filter { it.isNotEmpty() }
@@ -55,11 +54,25 @@ object NameRules {
         return picked.uppercase(Locale.ROOT)
     }
 
+    /**
+     * The first letter together with the signs attached to it (Bangla vowel signs, hasanta, chandrabindu,
+     * accents, joiners). Written by hand because java.text.BreakIterator splits Bangla vowel signs on
+     * older Java versions, so the result would differ between the build machine and phones.
+     */
     private fun firstGrapheme(word: String): String {
-        val iterator = BreakIterator.getCharacterInstance()
-        iterator.setText(word)
-        val end = iterator.next()
-        return if (end == BreakIterator.DONE) word else word.substring(0, end)
+        if (word.isEmpty()) return word
+        var end = Character.charCount(word.codePointAt(0))
+        while (end < word.length) {
+            val next = word.codePointAt(end)
+            if (!isAttachedSign(next)) break
+            end += Character.charCount(next)
+        }
+        return word.substring(0, end)
+    }
+
+    private fun isAttachedSign(codePoint: Int): Boolean = when (Character.getType(codePoint).toByte()) {
+        Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> true
+        else -> codePoint == 0x200C || codePoint == 0x200D // zero-width non-joiner / joiner
     }
 }
 
