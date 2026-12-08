@@ -1,0 +1,117 @@
+# Builds the Voice Studio APK in the cloud (no Android Studio needed).
+# With the permanent signing key configured as repository secrets, the APK is a small, optimised release
+# build that installs over the previous version. Without it, a debug APK is built instead.
+# Free-minute safeguards: manual trigger, docs-only changes skipped, one run per branch,
+# 30-minute timeout, standard runner only, short artifact retention.
+name: Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "LICENSE"
+  pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "LICENSE"
+
+# Least privilege: the build only needs to read the code.
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test and build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle (with dependency cache)
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Run unit tests
+        run: ./gradlew :core:domain:test testDebugUnitTest --stacktrace
+
+      - name: Prepare permanent signing key
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.VS_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/voicestudio.jks"
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Signing secrets are not set, so a debug APK is built. It cannot update an app signed with the permanent key. See docs/BUILD.md."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Always built, so the optimised (R8) build is verified even before the key is configured.
+      # Without the key it is signed with a throwaway debug key and not uploaded.
+      - name: Build optimised release APK
+        env:
+          VS_KEYSTORE_PATH: ${{ steps.signing.outputs.available == 'true' && format('{0}/voicestudio.jks', runner.temp) || '' }}
+          VS_KEYSTORE_PASSWORD: ${{ secrets.VS_KEYSTORE_PASSWORD }}
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Upload APK
+        if: steps.signing.outputs.available == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: voice-studio-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build debug APK (no signing key)
+        if: steps.signing.outputs.available != 'true'
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload debug APK
+        if: steps.signing.outputs.available != 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: voice-studio-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/voicestudio.jks"
+
+      - name: Run Android lint
+        run: ./gradlew lintDebug --stacktrace
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-reports
+          path: |
+            core/domain/build/reports/tests/
+            app/build/reports/
+          if-no-files-found: ignore
+          retention-days: 7

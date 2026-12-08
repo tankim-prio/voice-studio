@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_tagline">অ্যানিমেশন ভয়েস প্রোডাকশন ও অডিও এডিটিং</string>
+
+    <!-- নিচের navigation -->
+    <string name="nav_home">হোম</string>
+    <string name="nav_projects">প্রজেক্ট</string>
+    <string name="nav_edit_studio">এডিট স্টুডিও</string>
+    <string name="nav_settings">সেটিংস</string>
+
+    <string name="cd_switch_to_day">ডে মোডে যান</string>
+    <string name="cd_switch_to_night">নাইট মোডে যান</string>
+
+    <!-- হোম -->
+    <string name="home_project_studio">প্রজেক্ট স্টুডিও</string>
+    <string name="home_project_studio_body">চরিত্র, সিন আর ডায়ালগ বানিয়ে কণ্ঠ রেকর্ড করুন</string>
+    <string name="home_edit_studio">এডিট স্টুডিও</string>
+    <string name="home_edit_studio_body">যেকোনো অডিও এডিট, পরিষ্কার আর মিক্স করুন</string>
+    <string name="home_recent_projects">সাম্প্রতিক প্রজেক্ট</string>
+    <string name="home_no_projects_title">এখনো কোনো প্রজেক্ট নেই</string>
+    <string name="home_no_projects_body">প্রজেক্ট, চরিত্র, সিন আর ডায়ালগ বানানোর সুবিধা পরের আপডেটে আসছে। আপনার সাম্প্রতিক প্রজেক্টগুলো এখানে দেখা যাবে।</string>
+
+    <!-- এখনো তৈরি হয়নি এমন অংশ (সৎ বার্তা, কোনো ভুয়া ফিচার নয়) -->
+    <string name="projects_planned_title">প্রজেক্ট স্টুডিও পরের আপডেটে আসছে</string>
+    <string name="projects_planned_body">পরের আপডেটে প্রজেক্ট, চরিত্র, সিন আর ডায়ালগ যোগ হবে, একজন ও একসাথে একাধিক বক্তাসহ। তার ঠিক পরেই রেকর্ডিং।</string>
+    <string name="edit_planned_title">এডিট স্টুডিও পরিকল্পনায় আছে</string>
+    <string name="edit_planned_body">অডিও এডিটর (import, মাল্টি-ট্র্যাক টাইমলাইন, কাট, ট্রিম, স্প্লিট, নয়েজ রিডাকশন, EQ আর export) রেকর্ডিং ও অটো টাইমলাইনের কাজের পরে তৈরি হবে।</string>
+
+    <!-- সেটিংস -->
+    <string name="settings_section_appearance">দেখতে কেমন</string>
+    <string name="settings_section_app">অ্যাপ</string>
+    <string name="settings_language">ভাষা</string>
+    <string name="settings_text_size">লেখার আকার</string>
+    <string name="settings_theme">থিম</string>
+    <string name="settings_about">Voice Studio সম্পর্কে</string>
+    <string name="settings_more_later">রেকর্ডিং, এডিটিং, স্টোরেজ আর ব্যাকআপের সেটিংস ওই ফিচারগুলোর সাথেই যোগ হবে।</string>
+    <string name="theme_day">ডে</string>
+    <string name="theme_night">নাইট</string>
+    <string name="state_selected">নির্বাচিত</string>
+
+    <string name="language_sheet_title">ভাষা বেছে নিন</string>
+    <string name="language_default">ডিফল্ট (ফোনের ভাষা)</string>
+    <string name="language_default_note">ডিফল্টে ফোনের ভাষা ব্যবহার হয়; বাংলা ছাড়া অন্য যেকোনো ভাষায় English দেখাবে। আপনার নিজের প্রজেক্টের নাম বা স্ক্রিপ্ট কখনো অনুবাদ হবে না।</string>
+
+    <string name="text_size_sheet_title">লেখার আকার</string>
+    <string name="text_size_percent">%1$d%%</string>
+    <string name="text_size_preview_title">সিন ০১ · দাওয়াত</string>
+    <string name="text_size_preview_body">পুরো অ্যাপে লেখা এই আকারে দেখাবে।</string>
+    <string name="cd_text_smaller">লেখা ছোট করুন</string>
+    <string name="cd_text_larger">লেখা বড় করুন</string>
+
+    <string name="about_version">ভার্সন %1$s</string>
+    <string name="about_offline">ফোনেই অফলাইনে চলে। কোনো অ্যাকাউন্ট, ইন্টারনেট, বিজ্ঞাপন বা ট্র্যাকিং নেই।</string>
+    <string name="about_licenses">ওপেন-সোর্স AndroidX, Jetpack Compose আর Kotlin দিয়ে তৈরি (Apache License 2.0)।</string>
+
+    <!-- সাধারণ কাজ -->
+    <string name="action_apply">প্রয়োগ করুন</string>
+    <string name="action_default">ডিফল্ট</string>
+    <string name="action_close">বন্ধ করুন</string>
+</resources>

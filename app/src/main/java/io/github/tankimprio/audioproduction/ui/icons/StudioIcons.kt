@@ -1,0 +1,127 @@
+package io.github.tankimprio.audioproduction.ui.icons
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathBuilder
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.unit.dp
+
+/**
+ * The app's own consistent outline icons (24 × 24 grid, 2 px stroke), as the blueprint asks.
+ * Drawn in code so the app needs no icon library, which keeps the APK small.
+ * The `Icon` composable tints them, so the stroke colour here does not matter.
+ */
+object StudioIcons {
+    val Home by lazy {
+        icon("home") {
+            moveTo(3f, 10.5f); lineTo(12f, 3f); lineTo(21f, 10.5f)
+            moveTo(5f, 9f); verticalLineTo(20f); horizontalLineTo(19f); verticalLineTo(9f)
+            moveTo(10f, 20f); verticalLineTo(14f); horizontalLineTo(14f); verticalLineTo(20f)
+        }
+    }
+    val Folder by lazy {
+        icon("folder") { moveTo(3f, 6f); horizontalLineTo(9f); lineTo(11f, 8f); horizontalLineTo(21f); verticalLineTo(19f); horizontalLineTo(3f); close() }
+    }
+    val FolderPlus by lazy {
+        icon("folder_plus") {
+            moveTo(3f, 6f); horizontalLineTo(9f); lineTo(11f, 8f); horizontalLineTo(21f); verticalLineTo(19f); horizontalLineTo(3f); close()
+            line(12f, 11f, 12f, 16f); line(9.5f, 13.5f, 14.5f, 13.5f)
+        }
+    }
+    val Waveform by lazy {
+        icon("waveform") { line(4f, 10f, 4f, 14f); line(8f, 7f, 8f, 17f); line(12f, 4f, 12f, 20f); line(16f, 7f, 16f, 17f); line(20f, 10f, 20f, 14f) }
+    }
+    val Settings by lazy {
+        icon("settings") {
+            circle(12f, 12f, 3f); circle(12f, 12f, 7f)
+            line(12f, 2.5f, 12f, 5f); line(12f, 19f, 12f, 21.5f); line(2.5f, 12f, 5f, 12f); line(19f, 12f, 21.5f, 12f)
+            line(5.3f, 5.3f, 7.05f, 7.05f); line(16.95f, 16.95f, 18.7f, 18.7f); line(5.3f, 18.7f, 7.05f, 16.95f); line(16.95f, 7.05f, 18.7f, 5.3f)
+        }
+    }
+    val Sun by lazy {
+        icon("sun") {
+            circle(12f, 12f, 4f)
+            line(12f, 2f, 12f, 4f); line(12f, 20f, 12f, 22f); line(2f, 12f, 4f, 12f); line(20f, 12f, 22f, 12f)
+            line(4.9f, 4.9f, 6.3f, 6.3f); line(17.7f, 17.7f, 19.1f, 19.1f); line(4.9f, 19.1f, 6.3f, 17.7f); line(17.7f, 6.3f, 19.1f, 4.9f)
+        }
+    }
+    val Moon by lazy {
+        icon("moon") { moveTo(20f, 14.5f); arcTo(8.5f, 8.5f, 0f, true, true, 9.5f, 4f); arcTo(6.5f, 6.5f, 0f, false, false, 20f, 14.5f); close() }
+    }
+    val ChevronRight by lazy { icon("chevron_right") { moveTo(9f, 6f); lineTo(15f, 12f); lineTo(9f, 18f) } }
+    val Check by lazy { icon("check") { moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f) } }
+    val Plus by lazy { icon("plus") { line(12f, 5f, 12f, 19f); line(5f, 12f, 19f, 12f) } }
+    val Minus by lazy { icon("minus") { line(5f, 12f, 19f, 12f) } }
+    val Language by lazy {
+        icon("language") {
+            circle(12f, 12f, 9f)
+            line(3f, 12f, 21f, 12f)
+            moveTo(12f, 3f); curveTo(15f, 6f, 15f, 18f, 12f, 21f)
+            moveTo(12f, 3f); curveTo(9f, 6f, 9f, 18f, 12f, 21f)
+        }
+    }
+    val TextSize by lazy {
+        icon("text_size") {
+            moveTo(3f, 19f); lineTo(8f, 6f); lineTo(13f, 19f); line(5f, 14.5f, 11f, 14.5f)
+            moveTo(14f, 19f); lineTo(17.5f, 11f); lineTo(21f, 19f); line(15.3f, 16f, 19.7f, 16f)
+        }
+    }
+    val Palette by lazy {
+        icon("palette") {
+            moveTo(12f, 3f); arcTo(9f, 9f, 0f, true, false, 12f, 21f); curveTo(13.5f, 21f, 14f, 20f, 13.5f, 18.8f)
+            curveTo(13f, 17.5f, 13.8f, 16f, 15.5f, 16f); horizontalLineTo(17f); arcTo(4f, 4f, 0f, false, false, 21f, 12f)
+            arcTo(9f, 9f, 0f, false, false, 12f, 3f); close()
+            circle(7.5f, 11f, 0.8f); circle(10f, 7.5f, 0.8f); circle(14.5f, 7.5f, 0.8f)
+        }
+    }
+    val Info by lazy { icon("info") { circle(12f, 12f, 9f); line(12f, 11f, 12f, 16f); line(12f, 8f, 12f, 8.01f) } }
+    val Mic by lazy {
+        icon("mic") {
+            moveTo(9f, 6f); arcToRelative(3f, 3f, 0f, false, true, 6f, 0f); verticalLineTo(11f)
+            arcToRelative(3f, 3f, 0f, false, true, -6f, 0f); close()
+            moveTo(5.5f, 11f); arcToRelative(6.5f, 6.5f, 0f, false, false, 13f, 0f)
+            line(12f, 17.5f, 12f, 21f)
+        }
+    }
+    val Import by lazy {
+        icon("import") {
+            line(12f, 3f, 12f, 15f); moveTo(7f, 10f); lineTo(12f, 15f); lineTo(17f, 10f)
+            moveTo(4f, 15f); verticalLineTo(20f); horizontalLineTo(20f); verticalLineTo(15f)
+        }
+    }
+    val Reset by lazy {
+        icon("reset") { moveTo(4f, 12f); arcTo(8f, 8f, 0f, true, false, 6.5f, 6.2f); moveTo(4f, 4.5f); verticalLineTo(9f); horizontalLineTo(8.5f) }
+    }
+
+    private fun icon(name: String, block: PathBuilder.() -> Unit): ImageVector =
+        ImageVector.Builder(
+            name = "studio.$name",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+                pathBuilder = block,
+            )
+        }.build()
+
+    private fun PathBuilder.line(x1: Float, y1: Float, x2: Float, y2: Float) {
+        moveTo(x1, y1); lineTo(x2, y2)
+    }
+
+    private fun PathBuilder.circle(cx: Float, cy: Float, r: Float) {
+        moveTo(cx - r, cy)
+        arcToRelative(r, r, 0f, true, true, 2 * r, 0f)
+        arcToRelative(r, r, 0f, true, true, -2 * r, 0f)
+        close()
+    }
+}

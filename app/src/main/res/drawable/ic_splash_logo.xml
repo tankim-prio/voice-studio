@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash logo: blue circle with the sound-wave mark. Kept inside the splash mask. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/action_blue"
+        android:pathData="M54,20a34,34 0,1 1,0 68a34,34 0,1 1,0 -68z" />
+    <path
+        android:pathData="M38,49L38,59M46,43L46,65M54,37L54,71M62,43L62,65M70,49L70,59"
+        android:strokeWidth="5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+</vector>

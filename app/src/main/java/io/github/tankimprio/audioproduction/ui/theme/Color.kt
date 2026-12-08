@@ -1,0 +1,40 @@
+package io.github.tankimprio.audioproduction.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Blueprint palette (Part 03 and Part 41). Fixed values — never wallpaper-based dynamic colour.
+val NightBackground = Color(0xFF0B1425)
+val NightCard = Color(0xFF152238)
+val NightText = Color(0xFFEDF2FA)
+val DayBackground = Color(0xFFEDE2CF)
+val DayCard = Color(0xFFF4EBDD)
+val DayText = Color(0xFF172338)
+
+/** Create / Save / Continue / Confirm / Export buttons (white text: contrast 8.3 : 1). */
+val ActionBlue = Color(0xFF254E87)
+
+/** Record and destructive Delete (white text: contrast 4.5 : 1). */
+val RecordRed = Color(0xFFDC3545)
+val SuccessGreen = Color(0xFF288B62)
+val WarningGold = Color(0xFFD1A04A)
+
+/** Decorative only (lines, inactive marks): too low contrast for text on either background. */
+val NeutralGrey = Color(0xFF718096)
+
+// Supporting tones chosen so text keeps at least 4.5 : 1 contrast (WCAG AA).
+val DaySecondaryText = Color(0xFF4E5868)
+val DayOutline = Color(0xFFCDBFA6)
+val DayOutlineStrong = Color(0xFF8C8170)
+val DaySelected = Color(0xFFDCE4F1)
+val DayRedText = Color(0xFFB42A37)
+val DayGreenText = Color(0xFF1F7A54)
+val DayGoldText = Color(0xFF8A5F12)
+
+val NightSecondaryText = Color(0xFFA9B5C8)
+val NightAccent = Color(0xFF8DB2EC)
+val NightOutline = Color(0xFF263651)
+val NightOutlineStrong = Color(0xFF55657F)
+val NightSelected = Color(0xFF1E3358)
+val NightRedText = Color(0xFFF2828D)
+val NightGreenText = Color(0xFF5CC79A)
+val NightGoldText = Color(0xFFD1A04A)

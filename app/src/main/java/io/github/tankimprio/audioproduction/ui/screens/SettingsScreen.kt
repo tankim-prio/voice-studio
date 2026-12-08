@@ -1,0 +1,344 @@
+package io.github.tankimprio.audioproduction.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import io.github.tankimprio.audioproduction.BuildConfig
+import io.github.tankimprio.audioproduction.R
+import io.github.tankimprio.audioproduction.data.AppLanguageController
+import io.github.tankimprio.audioproduction.data.AppSettings
+import io.github.tankimprio.audioproduction.domain.settings.AppLanguage
+import io.github.tankimprio.audioproduction.domain.settings.TextScale
+import io.github.tankimprio.audioproduction.domain.settings.ThemeMode
+import io.github.tankimprio.audioproduction.ui.components.ActionButton
+import io.github.tankimprio.audioproduction.ui.components.ChoiceRow
+import io.github.tankimprio.audioproduction.ui.components.QuietButton
+import io.github.tankimprio.audioproduction.ui.components.SectionTitle
+import io.github.tankimprio.audioproduction.ui.components.SettingsRow
+import io.github.tankimprio.audioproduction.ui.components.StudioCard
+import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
+
+private enum class OpenSheet { NONE, LANGUAGE, TEXT_SIZE }
+
+/** Settings (blueprint Part 16): language, text size, theme, about. More settings arrive with later steps. */
+@Composable
+fun SettingsScreen(
+    settings: AppSettings,
+    night: Boolean,
+    languageController: AppLanguageController,
+    onSetTheme: (ThemeMode) -> Unit,
+    onSetTextScale: (Int) -> Unit,
+) {
+    var openSheet by rememberSaveable { mutableStateOf(OpenSheet.NONE) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
+    val currentLanguage = remember { languageController.current() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SectionTitle(stringResource(R.string.settings_section_appearance))
+        SettingsRow(
+            icon = StudioIcons.Language,
+            title = stringResource(R.string.settings_language),
+            value = languageLabel(currentLanguage),
+            onClick = { openSheet = OpenSheet.LANGUAGE },
+        )
+        SettingsRow(
+            icon = StudioIcons.TextSize,
+            title = stringResource(R.string.settings_text_size),
+            value = stringResource(R.string.text_size_percent, settings.textScalePercent),
+            onClick = { openSheet = OpenSheet.TEXT_SIZE },
+        )
+        ThemeCard(night = night, onSetTheme = onSetTheme)
+
+        SectionTitle(stringResource(R.string.settings_section_app), Modifier.padding(top = 8.dp))
+        SettingsRow(
+            icon = StudioIcons.Info,
+            title = stringResource(R.string.settings_about),
+            value = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+            onClick = { showAbout = true },
+        )
+        Text(
+            stringResource(R.string.settings_more_later),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+
+    when (openSheet) {
+        OpenSheet.LANGUAGE -> LanguageSheet(
+            current = currentLanguage,
+            onApply = { choice ->
+                openSheet = OpenSheet.NONE
+                // AppCompat stores the choice and redraws the app in the new language.
+                if (choice != currentLanguage) languageController.set(choice)
+            },
+            onDismiss = { openSheet = OpenSheet.NONE },
+        )
+        OpenSheet.TEXT_SIZE -> TextSizeSheet(
+            currentPercent = settings.textScalePercent,
+            onApply = { percent ->
+                onSetTextScale(percent)
+                openSheet = OpenSheet.NONE
+            },
+            onDismiss = { openSheet = OpenSheet.NONE },
+        )
+        OpenSheet.NONE -> Unit
+    }
+
+    if (showAbout) {
+        AlertDialog(
+            onDismissRequest = { showAbout = false },
+            title = { Text(stringResource(R.string.app_name)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
+                    Text(stringResource(R.string.about_offline))
+                    Text(stringResource(R.string.about_licenses))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAbout = false }) { Text(stringResource(R.string.action_close)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun languageLabel(language: AppLanguage): String = when (language) {
+    AppLanguage.ENGLISH -> stringResource(R.string.language_english)
+    AppLanguage.BANGLA -> stringResource(R.string.language_bangla)
+    AppLanguage.SYSTEM -> stringResource(R.string.language_default)
+}
+
+/** Day / Night choice; the same switch as the sun/moon button in the top bar. */
+@Composable
+private fun ThemeCard(night: Boolean, onSetTheme: (ThemeMode) -> Unit) {
+    StudioCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Icon(StudioIcons.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+            Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleSmall)
+        }
+        Row(
+            modifier = Modifier
+                .padding(top = 12.dp)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            ThemeOption(
+                label = stringResource(R.string.theme_day),
+                icon = StudioIcons.Sun,
+                selected = !night,
+                onClick = { onSetTheme(ThemeMode.DAY) },
+                modifier = Modifier.weight(1f),
+            )
+            ThemeOption(
+                label = stringResource(R.string.theme_night),
+                icon = StudioIcons.Moon,
+                selected = night,
+                onClick = { onSetTheme(ThemeMode.NIGHT) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThemeOption(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val selectedText = stringResource(R.string.state_selected)
+    Surface(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { if (selected) stateDescription = selectedText },
+        shape = MaterialTheme.shapes.medium,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.dp,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
+            // A check mark as well as colour, so the choice is clear without relying on colour.
+            if (selected) {
+                Icon(StudioIcons.Check, contentDescription = null, modifier = Modifier.padding(start = 6.dp).size(18.dp))
+            }
+        }
+    }
+}
+
+/** Compact language bottom sheet: choose, Apply, the sheet closes (blueprint Part 16). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LanguageSheet(current: AppLanguage, onApply: (AppLanguage) -> Unit, onDismiss: () -> Unit) {
+    var choice by rememberSaveable { mutableStateOf(current) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 16.dp)
+                .navigationBarsPadding()
+                .selectableGroup(),
+        ) {
+            SectionTitle(stringResource(R.string.language_sheet_title), Modifier.padding(start = 8.dp, bottom = 8.dp))
+            listOf(AppLanguage.ENGLISH, AppLanguage.BANGLA, AppLanguage.SYSTEM).forEach { option ->
+                ChoiceRow(label = languageLabel(option), selected = choice == option, onSelect = { choice = option })
+            }
+            Text(
+                stringResource(R.string.language_default_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 16.dp),
+            )
+            ActionButton(
+                text = stringResource(R.string.action_apply),
+                onClick = { onApply(choice) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/** Text size bottom sheet: −/+ in 5 % steps (85–140 %), live preview, Default, Apply. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TextSizeSheet(currentPercent: Int, onApply: (Int) -> Unit, onDismiss: () -> Unit) {
+    var draft by rememberSaveable { mutableIntStateOf(currentPercent) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 16.dp)
+                .navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            SectionTitle(stringResource(R.string.text_size_sheet_title))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                FilledTonalIconButton(
+                    onClick = { draft = TextScale.decrease(draft) },
+                    enabled = TextScale.canDecrease(draft),
+                    modifier = Modifier.size(52.dp),
+                ) { Icon(StudioIcons.Minus, contentDescription = stringResource(R.string.cd_text_smaller)) }
+                Text(
+                    stringResource(R.string.text_size_percent, draft),
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(min = 96.dp),
+                )
+                FilledTonalIconButton(
+                    onClick = { draft = TextScale.increase(draft) },
+                    enabled = TextScale.canIncrease(draft),
+                    modifier = Modifier.size(52.dp),
+                ) { Icon(StudioIcons.Plus, contentDescription = stringResource(R.string.cd_text_larger)) }
+            }
+
+            TextSizePreview(draft)
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                QuietButton(
+                    text = stringResource(R.string.action_default),
+                    icon = StudioIcons.Reset,
+                    onClick = { draft = TextScale.DEFAULT_PERCENT },
+                    enabled = draft != TextScale.DEFAULT_PERCENT,
+                    modifier = Modifier.weight(1f),
+                )
+                ActionButton(
+                    text = stringResource(R.string.action_apply),
+                    onClick = { onApply(draft) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+/** Shows the chosen size before it is applied, on top of the phone's own font size. */
+@Composable
+private fun TextSizePreview(percent: Int) {
+    val phoneFontScale = LocalConfiguration.current.fontScale
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, phoneFontScale * TextScale.factor(percent)),
+    ) {
+        StudioCard(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.text_size_preview_title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.text_size_preview_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}

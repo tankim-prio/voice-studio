@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Blueprint palette. Compose colours live in ui/theme/Color.kt. -->
+    <color name="action_blue">#254E87</color>
+    <color name="splash_background">#EDE2CF</color>
+    <color name="ic_launcher_background">#254E87</color>
+</resources>
