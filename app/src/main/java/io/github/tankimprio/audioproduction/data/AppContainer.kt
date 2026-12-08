@@ -7,6 +7,11 @@ import io.github.tankimprio.audioproduction.data.db.StudioDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import io.github.tankimprio.audioproduction.audio.AudioImporter
+import io.github.tankimprio.audioproduction.audio.AudioPlayer
+import io.github.tankimprio.audioproduction.audio.RecorderEngine
 
 private val Context.userPreferencesDataStore by preferencesDataStore(name = "user_preferences")
 
@@ -29,7 +34,28 @@ class AppContainer(context: Context) {
 
     val database: StudioDatabase by lazy { StudioDatabase.create(appContext) }
 
-    val projects: ProjectRepository by lazy { ProjectRepository(database) }
+    val files: StudioFiles by lazy { StudioFiles(appContext) }
+
+    val projects: ProjectRepository by lazy { ProjectRepository(database, files) }
+
+    val takes: TakeRepository by lazy { TakeRepository(database, files, projects) }
+
+    /** One recorder and one player for the whole app: only one recording or playback at a time. */
+    val recorder: RecorderEngine by lazy { RecorderEngine(appContext, files) }
+    val player: AudioPlayer by lazy { AudioPlayer(appContext) }
+    val importer: AudioImporter by lazy { AudioImporter(appContext) }
+    val images: ImageStore by lazy { ImageStore(appContext, files) }
+
+    /** How many interrupted takes were recovered at start-up (shown once on Home). */
+    val recoveredTakes = MutableStateFlow(0)
+
+    /** Recovers takes interrupted by a crash and removes leftover files. Runs once, in the background. */
+    fun startHousekeeping() {
+        appScope.launch(Dispatchers.IO) {
+            val count = runCatching { takes.recoverAndClean() }.getOrDefault(0)
+            if (count > 0) recoveredTakes.value = count
+        }
+    }
 }
 
 /** Gives screens access to the container without passing it through every function. */

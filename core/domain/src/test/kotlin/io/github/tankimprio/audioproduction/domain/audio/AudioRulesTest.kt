@@ -383,3 +383,56 @@ class RecordingQueueTest {
         assertEquals(4, TakeNumbering.next(listOf(1, 3)))
     }
 }
+
+class WavFilesTest {
+    @Test
+    fun writeThenReadFloatAndRecoverUnfinishedFile() {
+        val dir = java.nio.file.Files.createTempDirectory("wav").toFile()
+        try {
+            val file = java.io.File(dir, "take.wav")
+            val samples = FloatArray(10_000) { (0.3 * sin(it * 0.01)).toFloat() }
+            WavFileWriter(file, SR, 1, SampleFormat.FLOAT_32).use { w ->
+                w.write(samples, 6_000)
+                w.syncHeader()
+                w.write(samples.copyOfRange(6_000, 10_000), 4_000)
+            }
+            WavFileReader.open(file)!!.use { r ->
+                assertEquals(10_000L, r.length)
+                val back = FloatArray(100)
+                assertEquals(100, r.read(5_950, back, 100))
+                for (i in 0 until 100) assertEquals(samples[5_950 + i], back[i], 0f)
+                assertEquals(0, r.read(10_000, back, 100))
+                assertEquals(-10.46, analyzeWav(r).peakDb, 0.05)
+            }
+            // A recording killed before the header was finished is still readable from the file length.
+            val raw = file.readBytes()
+            val broken = java.io.File(dir, "broken.wav")
+            broken.writeBytes(WavCodec.header(SR, 1, SampleFormat.FLOAT_32, 0) + raw.copyOfRange(58, raw.size))
+            WavFileReader.open(broken)!!.use { assertEquals(10_000L, it.length) }
+            assertNull(WavFileReader.open(java.io.File(dir, "missing.wav")))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun stereoPcm16IsReadAsMono() {
+        val out = java.io.ByteArrayOutputStream()
+        val w = WavStreamWriter(out, 44_100, 2, SampleFormat.PCM_16, totalFrames = 2, dither = false)
+        w.write(floatArrayOf(0.5f, 0.25f, -0.5f, 0.5f), 4)
+        val dir = java.nio.file.Files.createTempDirectory("wav").toFile()
+        try {
+            val file = java.io.File(dir, "s.wav").apply { writeBytes(out.toByteArray()) }
+            WavFileReader.open(file)!!.use { r ->
+                assertEquals(2L, r.length)
+                assertEquals(44_100, r.info.sampleRate)
+                val back = FloatArray(2)
+                r.read(0, back, 2)
+                assertEquals(0.375f, back[0], 1e-4f)
+                assertEquals(0f, back[1], 1e-4f)
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+}

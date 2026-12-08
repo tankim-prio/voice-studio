@@ -3,7 +3,7 @@ package io.github.tankimprio.audioproduction
 import android.app.Application
 import io.github.tankimprio.audioproduction.data.AppContainer
 
-/** Application entry point. Owns the manual dependency container. Nothing heavy runs at start-up. */
+/** Application entry point. Owns the manual dependency container. Start-up work (take recovery, cleanup) runs in the background. */
 class VoiceStudioApplication : Application() {
 
     lateinit var container: AppContainer
@@ -12,5 +12,6 @@ class VoiceStudioApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.startHousekeeping()
     }
 }
