@@ -18,11 +18,9 @@
     <string name="home_edit_studio_body">যেকোনো অডিও এডিট, পরিষ্কার আর মিক্স করুন</string>
     <string name="home_recent_projects">সাম্প্রতিক প্রজেক্ট</string>
     <string name="home_no_projects_title">এখনো কোনো প্রজেক্ট নেই</string>
-    <string name="home_no_projects_body">প্রজেক্ট, চরিত্র, সিন আর ডায়ালগ বানানোর সুবিধা পরের আপডেটে আসছে। আপনার সাম্প্রতিক প্রজেক্টগুলো এখানে দেখা যাবে।</string>
+    <string name="home_no_projects_body">প্রথম প্রজেক্ট তৈরি করতে প্রজেক্ট স্টুডিওতে চাপুন। সাম্প্রতিক প্রজেক্টগুলো এখানে দেখা যাবে।</string>
 
     <!-- এখনো তৈরি হয়নি এমন অংশ (সৎ বার্তা, কোনো ভুয়া ফিচার নয়) -->
-    <string name="projects_planned_title">প্রজেক্ট স্টুডিও পরের আপডেটে আসছে</string>
-    <string name="projects_planned_body">পরের আপডেটে প্রজেক্ট, চরিত্র, সিন আর ডায়ালগ যোগ হবে, একজন ও একসাথে একাধিক বক্তাসহ। তার ঠিক পরেই রেকর্ডিং।</string>
     <string name="edit_planned_title">এডিট স্টুডিও পরিকল্পনায় আছে</string>
     <string name="edit_planned_body">অডিও এডিটর (import, মাল্টি-ট্র্যাক টাইমলাইন, কাট, ট্রিম, স্প্লিট, নয়েজ রিডাকশন, EQ আর export) রেকর্ডিং ও অটো টাইমলাইনের কাজের পরে তৈরি হবে।</string>
 
@@ -57,4 +55,153 @@
     <string name="action_apply">প্রয়োগ করুন</string>
     <string name="action_default">ডিফল্ট</string>
     <string name="action_close">বন্ধ করুন</string>
+
+    <!-- Common actions (Project Studio) -->
+    <string name="action_save">সেভ করুন</string>
+    <string name="action_cancel">বাতিল</string>
+    <string name="action_ok">ঠিক আছে</string>
+    <string name="action_edit">এডিট</string>
+    <string name="action_rename">নাম বদলান</string>
+    <string name="action_duplicate">কপি করুন</string>
+    <string name="action_delete">ডিলিট</string>
+    <string name="cd_back">পেছনে যান</string>
+    <string name="cd_more_for">%1$s-এর আরও অপশন</string>
+    <string name="cd_move_up">%1$s উপরে নিন</string>
+    <string name="cd_move_down">%1$s নিচে নিন</string>
+    <string name="copy_suffix">কপি</string>
+    <string name="error_name_required">একটা নাম লিখুন।</string>
+    <string name="error_name_too_long">সর্বোচ্চ %1$d অক্ষর ব্যবহার করুন।</string>
+
+    <!-- Status words -->
+    <string name="status_draft">খসড়া</string>
+    <string name="status_in_progress">কাজ চলছে</string>
+    <string name="status_completed">সম্পন্ন</string>
+
+    <!-- Counts -->
+    <plurals name="count_characters">
+        <item quantity="one">%dটি চরিত্র</item>
+        <item quantity="other">%dটি চরিত্র</item>
+    </plurals>
+    <plurals name="count_scenes">
+        <item quantity="one">%dটি সিন</item>
+        <item quantity="other">%dটি সিন</item>
+    </plurals>
+    <plurals name="count_dialogues">
+        <item quantity="one">%dটি ডায়ালগ</item>
+        <item quantity="other">%dটি ডায়ালগ</item>
+    </plurals>
+
+    <!-- Projects -->
+    <string name="home_all_projects">সব প্রজেক্ট</string>
+    <string name="title_project">প্রজেক্ট</string>
+    <string name="project_new">নতুন প্রজেক্ট</string>
+    <string name="project_search">প্রজেক্ট খুঁজুন</string>
+    <string name="project_no_match">এই নামে কোনো প্রজেক্ট পাওয়া যায়নি।</string>
+    <string name="project_empty_title">এখনো কোনো প্রজেক্ট নেই</string>
+    <string name="project_empty_body">শুরু করতে \"নতুন প্রজেক্ট\" চাপুন। একটি প্রজেক্টে আপনার চরিত্র, সিন আর ডায়ালগ থাকে।</string>
+    <string name="project_row_details">%1$s · %2$s · %3$s</string>
+    <string name="project_create_title">নতুন প্রজেক্ট</string>
+    <string name="project_edit_title">প্রজেক্ট এডিট</string>
+    <string name="project_create_action">প্রজেক্ট তৈরি করুন</string>
+    <string name="project_delete_title">“%1$s” ডিলিট করবেন?</string>
+    <string name="project_delete_body">এর সব চরিত্র, সিন আর ডায়ালগ মুছে যাবে। এটা আর ফেরানো যাবে না।</string>
+    <string name="field_project_name">প্রজেক্টের নাম</string>
+    <string name="field_project_type">প্রজেক্টের ধরন</string>
+    <string name="field_description_optional">বিবরণ (ঐচ্ছিক)</string>
+    <string name="type_animation">অ্যানিমেশন</string>
+    <string name="type_drama">নাটক</string>
+    <string name="type_comedy">কমেডি</string>
+    <string name="type_podcast">পডকাস্ট</string>
+    <string name="type_other">অন্যান্য</string>
+    <string name="sort_last_edited">সর্বশেষ এডিট</string>
+    <string name="sort_name">নাম</string>
+    <string name="sort_created">তৈরির তারিখ</string>
+    <string name="project_hint_title">পরের ধাপ</string>
+    <string name="project_hint_characters">এই প্রজেক্টে যারা কথা বলবে, সেই চরিত্রগুলো যোগ করুন।</string>
+    <string name="project_hint_scenes">আপনার প্রথম সিন যোগ করুন।</string>
+    <string name="project_hint_dialogues">একটি সিন খুলে তার ডায়ালগ যোগ করুন।</string>
+    <string name="recording_planned_title">এরপর আসছে রেকর্ডিং</string>
+    <string name="recording_planned_body">প্রত্যেক বক্তার টেক রেকর্ড করা (৪৮ kHz WAV, লেভেল মিটার, রিটেক) পরের আপডেটে আসবে, তারপর অটোমেটিক টাইমলাইন।</string>
+
+    <!-- Characters -->
+    <string name="characters_title">চরিত্র</string>
+    <string name="character_add">চরিত্র যোগ করুন</string>
+    <string name="character_empty_title">এখনো কোনো চরিত্র নেই</string>
+    <string name="character_empty_body">যারা কথা বলবে সবাইকে যোগ করুন, যেমন রাফি, মিম আর কথক।</string>
+    <string name="character_details">%1$s · %2$s · %3$s</string>
+    <plurals name="character_speaks_in">
+        <item quantity="one">%dটি ডায়ালগে কথা বলে</item>
+        <item quantity="other">%dটি ডায়ালগে কথা বলে</item>
+    </plurals>
+    <string name="character_create_title">নতুন চরিত্র</string>
+    <string name="character_edit_title">চরিত্র এডিট</string>
+    <string name="character_create_action">চরিত্র যোগ করুন</string>
+    <string name="character_voice_later">প্রত্যেক চরিত্রের ভয়েস সেটিং রেকর্ডিংয়ের সাথে আসবে।</string>
+    <string name="character_delete_title">“%1$s” ডিলিট করবেন?</string>
+    <string name="character_delete_body">এই চরিত্রটি প্রজেক্ট থেকে সরিয়ে দেওয়া হবে।</string>
+    <string name="character_in_use_title">“%1$s” ব্যবহার হচ্ছে</string>
+    <plurals name="character_in_use_body">
+        <item quantity="one">এই চরিত্রটি %dটি ডায়ালগে কথা বলে। আগে ওই ডায়ালগ থেকে সরান, তারপর ডিলিট করুন।</item>
+        <item quantity="other">এই চরিত্রটি %dটি ডায়ালগে কথা বলে। আগে ওই ডায়ালগগুলো থেকে সরান, তারপর ডিলিট করুন।</item>
+    </plurals>
+    <string name="field_character_name">চরিত্রের নাম</string>
+    <string name="field_gender">লিঙ্গ</string>
+    <string name="field_age_group">বয়সের ধরন</string>
+    <string name="field_role">ভূমিকা</string>
+    <string name="gender_male">পুরুষ</string>
+    <string name="gender_female">নারী</string>
+    <string name="gender_other">অন্যান্য</string>
+    <string name="age_child">শিশু</string>
+    <string name="age_teenager">কিশোর</string>
+    <string name="age_young">তরুণ</string>
+    <string name="age_adult">প্রাপ্তবয়স্ক</string>
+    <string name="age_middle_aged">মধ্যবয়সী</string>
+    <string name="age_elderly">বয়স্ক</string>
+    <string name="role_main">প্রধান</string>
+    <string name="role_supporting">পার্শ্ব</string>
+    <string name="role_narrator">কথক</string>
+    <string name="role_other">অন্যান্য</string>
+
+    <!-- Scenes -->
+    <string name="scenes_title">সিন</string>
+    <string name="title_scene">সিন</string>
+    <string name="scene_number">সিন %1$s</string>
+    <string name="scene_number_and_title">%1$s · %2$s</string>
+    <string name="scene_add">সিন যোগ করুন</string>
+    <string name="scene_empty_title">এখনো কোনো সিন নেই</string>
+    <string name="scene_empty_body">সিনের নম্বর নিজে থেকেই বসে: সিন 01, সিন 02, এভাবে।</string>
+    <string name="scene_create_title">নতুন সিন</string>
+    <string name="scene_create_action">সিন তৈরি করুন</string>
+    <string name="scene_rename_title">সিনের নাম বদলান</string>
+    <string name="field_scene_title_optional">সিনের নাম (ঐচ্ছিক)</string>
+    <string name="scene_title_hint">সিনের নম্বর নিজে থেকেই যোগ হবে।</string>
+    <string name="scene_delete_title">%1$s ডিলিট করবেন?</string>
+    <string name="scene_delete_body">এর ডায়ালগগুলোও মুছে যাবে। এটা আর ফেরানো যাবে না।</string>
+    <string name="scene_stat_dialogues">ডায়ালগ</string>
+    <string name="scene_stat_speakers">বক্তা</string>
+    <string name="scene_stat_takes">রেকর্ড করতে হবে</string>
+
+    <!-- Dialogues -->
+    <string name="dialogue_number">ডায়ালগ %1$s</string>
+    <string name="dialogue_row_details">%1$s · %2$s</string>
+    <string name="dialogue_add">ডায়ালগ যোগ করুন</string>
+    <string name="dialogue_empty_title">এখনো কোনো ডায়ালগ নেই</string>
+    <string name="dialogue_empty_body">যে ক্রমে বলা হবে, সেই ক্রমে লাইনগুলো যোগ করুন। ডায়ালগের নম্বর নিজে থেকেই বসে।</string>
+    <string name="dialogue_needs_characters_title">আগে চরিত্র যোগ করুন</string>
+    <string name="dialogue_needs_characters_body">একটি ডায়ালগ বলার জন্য অন্তত একটি চরিত্র লাগবে।</string>
+    <string name="dialogue_create_title">নতুন ডায়ালগ</string>
+    <string name="dialogue_edit_title">ডায়ালগ এডিট</string>
+    <string name="dialogue_create_action">ডায়ালগ যোগ করুন</string>
+    <string name="dialogue_delete_title">%1$s ডিলিট করবেন?</string>
+    <string name="dialogue_delete_body">এর পরের ডায়ালগগুলোর নম্বর এক ঘর করে এগিয়ে আসবে।</string>
+    <string name="field_dialogue_mode">কে বলবে</string>
+    <string name="field_speakers">চরিত্র</string>
+    <string name="field_script_optional">স্ক্রিপ্টের লাইন (ঐচ্ছিক)</string>
+    <string name="mode_single">একজন বক্তা</string>
+    <string name="mode_simultaneous">একসাথে</string>
+    <string name="mode_single_hint">একটি চরিত্র এই লাইনটি বলবে।</string>
+    <string name="mode_simultaneous_hint">দুই বা তার বেশি চরিত্র একই সময়ে বলবে। প্রত্যেকে আলাদা টেক রেকর্ড করবে; আলাদা ট্র্যাকে একসাথে বাজবে।</string>
+    <string name="error_choose_speaker">কে বলবে বেছে নিন।</string>
+    <string name="error_needs_two_speakers">\"একসাথে\"-এর জন্য অন্তত দুটি চরিত্র লাগবে।</string>
+    <string name="error_single_one_speaker">শুধু একজন বক্তা।</string>
 </resources>

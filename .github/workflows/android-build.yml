@@ -113,5 +113,6 @@ jobs:
           path: |
             core/domain/build/reports/tests/
             app/build/reports/
+            app/schemas/
           if-no-files-found: ignore
           retention-days: 7

@@ -12,20 +12,33 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.tankimprio.audioproduction.R
+import io.github.tankimprio.audioproduction.data.LocalAppContainer
+import io.github.tankimprio.audioproduction.domain.project.ProjectListRules
+import io.github.tankimprio.audioproduction.domain.project.ProjectSort
 import io.github.tankimprio.audioproduction.ui.components.IconBadge
 import io.github.tankimprio.audioproduction.ui.components.PlannedNotice
+import io.github.tankimprio.audioproduction.ui.components.QuietButton
 import io.github.tankimprio.audioproduction.ui.components.SectionTitle
 import io.github.tankimprio.audioproduction.ui.components.StudioCard
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
+import io.github.tankimprio.audioproduction.ui.rememberLoaded
+import io.github.tankimprio.audioproduction.ui.screens.project.ProjectRow
 
 /** Home Dashboard (blueprint Part 05): the two studios and recent projects. */
 @Composable
-fun HomeScreen(onOpenProjectStudio: () -> Unit, onOpenEditStudio: () -> Unit) {
+fun HomeScreen(onOpenProjectStudio: () -> Unit, onOpenEditStudio: () -> Unit, onOpenProject: (String) -> Unit) {
+    val repository = LocalAppContainer.current.projects
+    val projects = rememberLoaded(Unit) { repository.projectSummaries }?.value
+    val recent = remember(projects) {
+        projects?.let { ProjectListRules.filterAndSort(it, "", ProjectSort.LAST_EDITED) { item -> item.listItem }.take(3) }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -51,10 +64,22 @@ fun HomeScreen(onOpenProjectStudio: () -> Unit, onOpenEditStudio: () -> Unit) {
         }
 
         SectionTitle(stringResource(R.string.home_recent_projects))
-        PlannedNotice(
-            title = stringResource(R.string.home_no_projects_title),
-            body = stringResource(R.string.home_no_projects_body),
-        )
+        when {
+            recent == null -> Unit
+            recent.isEmpty() -> PlannedNotice(
+                title = stringResource(R.string.home_no_projects_title),
+                body = stringResource(R.string.home_no_projects_body),
+            )
+            else -> {
+                recent.forEach { project -> ProjectRow(project = project, onOpen = { onOpenProject(project.id) }) }
+                QuietButton(
+                    text = stringResource(R.string.home_all_projects),
+                    icon = StudioIcons.Folder,
+                    onClick = onOpenProjectStudio,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }
 
@@ -81,15 +106,6 @@ private fun StudioEntryCard(
             modifier = Modifier.padding(top = 4.dp),
         )
     }
-}
-
-/** My Projects tab. Project management is built in the next step; nothing here pretends to work yet. */
-@Composable
-fun ProjectsScreen() {
-    PlaceholderScreen(
-        title = stringResource(R.string.projects_planned_title),
-        body = stringResource(R.string.projects_planned_body),
-    )
 }
 
 /** Edit Studio tab. The editor is built in a later step; nothing here pretends to work yet. */

@@ -3,6 +3,8 @@
 | Component | Licence | Use |
 |---|---|---|
 | AndroidX (Core, AppCompat, Activity, Lifecycle, Navigation, DataStore, SplashScreen) | Apache License 2.0 | App framework |
+| AndroidX Room | Apache License 2.0 | Project database |
+| Kotlin Symbol Processing (KSP) | Apache License 2.0 | Build-time code generation for Room (not shipped in the app) |
 | Jetpack Compose and Material 3 | Apache License 2.0 | User interface |
 | Kotlin standard library and coroutines | Apache License 2.0 | Language runtime |
 | Gradle wrapper | Apache License 2.0 | Build tool (not shipped in the app) |
