@@ -2,8 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- No permissions yet. The microphone permission arrives with the recording step and is
-         requested only when the user starts recording. The app works fully offline: no INTERNET. -->
+    <!-- Microphone: asked for only when the user first records or tests the microphone.
+         The app works fully offline: no INTERNET permission. Photos use the system Photo Picker and
+         audio import uses the system file picker, so no storage permission is needed. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
         android:name=".VoiceStudioApplication"
