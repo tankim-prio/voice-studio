@@ -66,7 +66,7 @@ no AI, $0). Nothing here is tested on a phone yet.
 | Export: WAV 16/24/32f, FLAC, AAC (.m4a), MP3 (LAME), Opus (.ogg, Android 10+); 48/44.1 kHz; mono/stereo; loudness target; mix / selection / each track / each label; share | Completed — FLAC encoder unit-tested; phone test pending |
 | Batch processing (many files, one preset, one folder) | Completed — not yet tested on a phone |
 | Edit Studio home: new / import / video / projects / record / generate / batch, recent edits (rename, duplicate, delete) | Completed — not yet tested on a phone |
-| Android build on Actions | See the latest run on the PR |
+| Android build on Actions (unit tests, signed release APK with MP3 native libraries, lint) | Tested — run 48361808205 succeeded |
 | AI features (voice cloning, AI noise removal, TTS) | Deferred — owner's decision: no AI, $0 |
 
 ## Next
