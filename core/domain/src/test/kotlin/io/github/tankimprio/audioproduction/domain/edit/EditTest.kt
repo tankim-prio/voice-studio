@@ -288,3 +288,39 @@ class FlacTest {
         }
     }
 }
+
+class EditCodecTest {
+    @Test
+    fun `edit project survives a save and load`() {
+        val clip = EditClip("c", "s", "Voice \"1\"\n", 100, 20, 48_000, gainDb = -3.5, fadeIn = 10, fadeOut = 20, fadeCurve = FadeCurve.FAST,
+            envelope = listOf(EnvelopePoint(0, -2.0), EnvelopePoint(1000, 1.5)),
+            process = ClipProcess(reverse = true, speed = 1.5, speedEndOrNull = 0.75, tempo = 1.1, pitchSemis = -2.0, keepFormant = false,
+                formantSemis = 1.0, stretch = 2.0, repeat = 2, channelOp = io.github.tankimprio.audioproduction.domain.dsp.ChannelOp.SWAP,
+                effects = listOf(EffectSpec("e", EffectType.ECHO).with("delay", 321.0).copy(enabled = false, data = listOf(1.0, 2.5)))))
+        val p = EditProject("p", "বাংলা edit", 5, 9, sources = listOf(EditSource("s", "s.wav", 2, 123_456, "Song")),
+            tracks = listOf(EditTrack("t", "Music", 3, listOf(clip), muted = true, solo = false, volumeDb = -6.0, pan = 0.25,
+                effects = listOf(EffectSpec("x", EffectType.COMPRESSOR)), duck = true, duckAmountDb = 9.0)),
+            labels = listOf(EditLabel("l", 5, 10, "Intro")),
+            master = MasterSettings(listOf(EffectSpec("m", EffectType.GRAPHIC_EQ)), -16.0, 2.25, false, -1.5))
+        val text = EditCodec.encode(p)
+        assertEquals(p, EditCodec.decode(text))
+        assertEquals(EditJobs.renderKey(clip), EditJobs.renderKey(clip.copy(position = 9_999, gainDb = 4.0)))
+        assertFalse(EditJobs.renderKey(clip) == EditJobs.renderKey(clip.copy(process = clip.process.copy(tempo = 1.2))))
+    }
+
+    @Test
+    fun `planar wav reader returns each channel`() {
+        val f = java.io.File.createTempFile("planar", ".wav")
+        try {
+            val w = io.github.tankimprio.audioproduction.domain.audio.WavFileWriter(f, 48_000, 2, io.github.tankimprio.audioproduction.domain.audio.SampleFormat.FLOAT_32)
+            w.write(FloatArray(2000) { if (it % 2 == 0) 0.25f else -0.5f }, 2000)
+            w.close()
+            val r = PlanarWavReader.open(f)!!
+            assertEquals(1000L, r.length); assertEquals(2, r.channels)
+            val d = Array(2) { FloatArray(10) }
+            assertEquals(10, r.read(995, d, 10).let { it + 5 })
+            assertEquals(0.25f, d[0][0], 0f); assertEquals(-0.5f, d[1][4], 0f)
+            r.close()
+        } finally { f.delete() }
+    }
+}

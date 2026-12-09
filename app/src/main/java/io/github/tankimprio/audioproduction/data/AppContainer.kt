@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import io.github.tankimprio.audioproduction.audio.AudioImporter
 import io.github.tankimprio.audioproduction.audio.AudioPlayer
+import io.github.tankimprio.audioproduction.audio.EditAudio
+import io.github.tankimprio.audioproduction.audio.EditExporter
+import io.github.tankimprio.audioproduction.audio.EditImporter
 import io.github.tankimprio.audioproduction.audio.Exporter
 import io.github.tankimprio.audioproduction.audio.RecorderEngine
 import io.github.tankimprio.audioproduction.audio.RecordingSession
@@ -53,6 +56,12 @@ class AppContainer(context: Context) {
 
     /** WAV export to files the user picks; one export at a time. */
     val exporter: Exporter by lazy { Exporter(appContext, appScope, projects, takes) }
+
+    /** Edit Studio: saved edits, imports, rendered clips and exports. */
+    val edits: EditStore by lazy { EditStore(appContext) }
+    val editImporter: EditImporter by lazy { EditImporter(appContext) }
+    val editAudio: EditAudio by lazy { EditAudio(edits) }
+    val editExporter: EditExporter by lazy { EditExporter(appContext, appScope, edits, editAudio) }
 
     /** How many interrupted takes were recovered at start-up (shown once on Home). */
     val recoveredTakes = MutableStateFlow(0)
