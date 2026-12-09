@@ -137,6 +137,44 @@ object StudioIcons {
     val Sort by lazy { icon("sort") { line(4f, 7f, 20f, 7f); line(7f, 12f, 17f, 12f); line(10f, 17f, 14f, 17f) } }
     val Warning by lazy { icon("warning") { moveTo(12f, 3.5f); lineTo(21.5f, 20f); horizontalLineTo(2.5f); close(); line(12f, 10f, 12f, 14f); line(12f, 17f, 12f, 17.01f) } }
 
+    val Play by lazy { icon("play") { moveTo(8f, 5.5f); lineTo(18.5f, 12f); lineTo(8f, 18.5f); close() } }
+    val Pause by lazy { icon("pause") { line(9f, 6f, 9f, 18f); line(15f, 6f, 15f, 18f) } }
+    val Stop by lazy { icon("stop") { moveTo(7f, 7f); horizontalLineTo(17f); verticalLineTo(17f); horizontalLineTo(7f); close() } }
+    val ChevronLeft by lazy { icon("chevron_left") { moveTo(15f, 6f); lineTo(9f, 12f); lineTo(15f, 18f) } }
+    val ZoomIn by lazy { icon("zoom_in") { circle(11f, 11f, 6.5f); line(16f, 16f, 20.5f, 20.5f); line(8f, 11f, 14f, 11f); line(11f, 8f, 11f, 14f) } }
+    val ZoomOut by lazy { icon("zoom_out") { circle(11f, 11f, 6.5f); line(16f, 16f, 20.5f, 20.5f); line(8f, 11f, 14f, 11f) } }
+    val Export by lazy {
+        icon("export") {
+            line(12f, 15f, 12f, 3f); moveTo(7f, 8f); lineTo(12f, 3f); lineTo(17f, 8f)
+            moveTo(4f, 15f); verticalLineTo(20f); horizontalLineTo(20f); verticalLineTo(15f)
+        }
+    }
+    val Timeline by lazy {
+        icon("timeline") { line(3f, 7f, 13f, 7f); line(8f, 12f, 21f, 12f); line(5f, 17f, 15f, 17f) }
+    }
+    val Photo by lazy {
+        icon("photo") {
+            moveTo(4f, 5f); horizontalLineTo(20f); verticalLineTo(19f); horizontalLineTo(4f); close()
+            moveTo(4f, 16f); lineTo(9f, 11f); lineTo(14f, 16f); moveTo(13f, 14f); lineTo(16f, 11f); lineTo(20f, 15f)
+            circle(15.5f, 8.5f, 1.2f)
+        }
+    }
+    val Sliders by lazy {
+        icon("sliders") {
+            line(6f, 4f, 6f, 20f); line(12f, 4f, 12f, 20f); line(18f, 4f, 18f, 20f)
+            line(4f, 14f, 8f, 14f); line(10f, 8f, 14f, 8f); line(16f, 16f, 20f, 16f)
+        }
+    }
+    val Headphones by lazy {
+        icon("headphones") {
+            moveTo(4f, 18f); verticalLineTo(12f); arcToRelative(8f, 8f, 0f, false, true, 16f, 0f); verticalLineTo(18f)
+            moveTo(4f, 14f); horizontalLineTo(7f); verticalLineTo(20f); horizontalLineTo(4f); close()
+            moveTo(20f, 14f); horizontalLineTo(17f); verticalLineTo(20f); horizontalLineTo(20f); close()
+        }
+    }
+    val Close by lazy { icon("close") { line(6f, 6f, 18f, 18f); line(18f, 6f, 6f, 18f) } }
+    val Shield by lazy { icon("shield") { moveTo(12f, 3f); lineTo(19f, 6f); verticalLineTo(11f); curveTo(19f, 16f, 15.5f, 19.5f, 12f, 21f); curveTo(8.5f, 19.5f, 5f, 16f, 5f, 11f); verticalLineTo(6f); close() } }
+
     private fun icon(name: String, block: PathBuilder.() -> Unit): ImageVector =
         ImageVector.Builder(
             name = "studio.$name",

@@ -1,5 +1,24 @@
 package io.github.tankimprio.audioproduction.ui.screens.project
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import io.github.tankimprio.audioproduction.domain.audio.VoicePreset
+import io.github.tankimprio.audioproduction.ui.components.FormSheet
+import io.github.tankimprio.audioproduction.ui.components.PhotoAvatar
+import io.github.tankimprio.audioproduction.ui.components.QuietButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,7 +50,6 @@ import io.github.tankimprio.audioproduction.domain.project.Gender
 import io.github.tankimprio.audioproduction.domain.project.NameRules
 import io.github.tankimprio.audioproduction.ui.components.ActionButton
 import io.github.tankimprio.audioproduction.ui.components.ConfirmDeleteDialog
-import io.github.tankimprio.audioproduction.ui.components.FormSheet
 import io.github.tankimprio.audioproduction.ui.components.InfoDialog
 import io.github.tankimprio.audioproduction.ui.components.InitialsAvatar
 import io.github.tankimprio.audioproduction.ui.components.MenuAction
@@ -46,12 +63,29 @@ import io.github.tankimprio.audioproduction.ui.label
 import io.github.tankimprio.audioproduction.ui.rememberLoaded
 import kotlinx.coroutines.launch
 
-/** Character Management (blueprint Part 07): add, edit and delete a project's characters. */
+/**
+ * Character Management (blueprint Parts 06–07): add, edit and delete a project's characters, give them a
+ * photo and voice settings, or bring characters over from other projects.
+ */
 @Composable
-fun CharactersScreen(projectId: String) {
+fun CharactersScreen(projectId: String, onOpenVoice: (characterId: String) -> Unit) {
     val container = LocalAppContainer.current
     val repository = container.projects
     val characters = rememberLoaded(projectId) { repository.characters(projectId) }?.value
+    val voices = rememberLoaded(projectId) { container.takes.voiceProfiles(projectId) }?.value.orEmpty()
+    var showLibrary by rememberSaveable { mutableStateOf(false) }
+    var photoFor by rememberSaveable { mutableStateOf<String?>(null) }
+    var photoFailed by remember { mutableStateOf(false) }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        val characterId = photoFor
+        photoFor = null
+        if (uri != null && characterId != null) {
+            container.appScope.launch {
+                val name = container.images.importImage(projectId, uri)
+                if (name == null) photoFailed = true else repository.setCharacterPhoto(characterId, name)
+            }
+        }
+    }
 
     var showCreate by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -70,6 +104,20 @@ fun CharactersScreen(projectId: String) {
                 onClick = { showCreate = true },
                 modifier = Modifier.fillMaxWidth(),
             )
+            QuietButton(
+                text = stringResource(R.string.character_from_library),
+                icon = StudioIcons.Users,
+                onClick = { showLibrary = true },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
+            if (photoFailed) {
+                Text(
+                    stringResource(R.string.photo_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
         }
         when {
             characters == null -> Unit
@@ -82,7 +130,15 @@ fun CharactersScreen(projectId: String) {
             else -> items(characters, key = { it.id }) { character ->
                 CharacterRow(
                     character = character,
+                    preset = voices[character.id]?.preset ?: VoicePreset.NATURAL,
                     onEdit = { editingId = character.id },
+                    onVoice = { onOpenVoice(character.id) },
+                    onPhoto = {
+                        photoFailed = false
+                        photoFor = character.id
+                        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                    onRemovePhoto = { container.appScope.launch { repository.setCharacterPhoto(character.id, null) } },
                     onDelete = {
                         if (character.dialogueCount > 0) {
                             blockedName = character.name
@@ -144,6 +200,17 @@ fun CharactersScreen(projectId: String) {
         )
     }
 
+    if (showLibrary) {
+        LibrarySheet(
+            projectId = projectId,
+            onDismiss = { showLibrary = false },
+            onImport = { ids ->
+                showLibrary = false
+                container.appScope.launch { repository.importCharacters(projectId, ids) }
+            },
+        )
+    }
+
     val blocked = blockedName
     if (blocked != null) {
         InfoDialog(
@@ -155,10 +222,18 @@ fun CharactersScreen(projectId: String) {
 }
 
 @Composable
-private fun CharacterRow(character: StudioCharacter, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun CharacterRow(
+    character: StudioCharacter,
+    preset: VoicePreset,
+    onEdit: () -> Unit,
+    onVoice: () -> Unit,
+    onPhoto: () -> Unit,
+    onRemovePhoto: () -> Unit,
+    onDelete: () -> Unit,
+) {
     StudioCard(modifier = Modifier.fillMaxWidth(), onClick = onEdit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            InitialsAvatar(NameRules.initials(character.name))
+            PhotoAvatar(character.photo, NameRules.initials(character.name), size = 48)
             Column(Modifier.weight(1f)) {
                 Text(
                     character.name,
@@ -183,12 +258,90 @@ private fun CharacterRow(character: StudioCharacter, onEdit: () -> Unit, onDelet
                 )
             }
             OverflowMenu(
-                actions = listOf(
-                    MenuAction(stringResource(R.string.action_edit), StudioIcons.Edit, onClick = onEdit),
-                    MenuAction(stringResource(R.string.action_delete), StudioIcons.Trash, destructive = true, onClick = onDelete),
-                ),
+                actions = buildList {
+                    add(MenuAction(stringResource(R.string.action_edit), StudioIcons.Edit, onClick = onEdit))
+                    add(MenuAction(stringResource(R.string.voice_settings), StudioIcons.Sliders, onClick = onVoice))
+                    add(MenuAction(stringResource(R.string.photo_choose), StudioIcons.Photo, onClick = onPhoto))
+                    if (character.photo != null) {
+                        add(MenuAction(stringResource(R.string.photo_remove), StudioIcons.Close, onClick = onRemovePhoto))
+                    }
+                    add(MenuAction(stringResource(R.string.action_delete), StudioIcons.Trash, destructive = true, onClick = onDelete))
+                },
                 contentDescription = stringResource(R.string.cd_more_for, character.name),
             )
+        }
+        // The voice settings are one tap away (blueprint Part 06).
+        Row(
+            modifier = Modifier
+                .padding(top = 10.dp)
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                .clickable(role = Role.Button, onClick = onVoice)
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(StudioIcons.Sliders, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Text(
+                stringResource(R.string.voice_row, preset.label()),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(StudioIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Characters from the user's other projects, copied (not shared) into this one (blueprint Part 07 "Library"). */
+@Composable
+private fun LibrarySheet(projectId: String, onDismiss: () -> Unit, onImport: (List<String>) -> Unit) {
+    val container = LocalAppContainer.current
+    val library = rememberLoaded(projectId) { container.projects.libraryCharacters(projectId) }?.value
+    var chosen by remember { mutableStateOf(setOf<String>()) }
+    FormSheet(title = stringResource(R.string.library_title), onDismiss = onDismiss) {
+        when {
+            library == null -> Unit
+            library.isEmpty() -> Text(
+                stringResource(R.string.library_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            else -> {
+                Text(
+                    stringResource(R.string.library_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                library.forEach { item ->
+                    val id = item.character.id
+                    val checked = id in chosen
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.medium)
+                            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { chosen = if (it) chosen + id else chosen - id })
+                            .heightIn(min = 52.dp)
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Checkbox(checked = checked, onCheckedChange = null)
+                        PhotoAvatar(item.character.photo, NameRules.initials(item.character.name), size = 36)
+                        Column(Modifier.weight(1f)) {
+                            Text(item.character.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(item.projectName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        }
+                    }
+                }
+                ActionButton(
+                    text = pluralStringResource(R.plurals.library_add, chosen.size, chosen.size),
+                    enabled = chosen.isNotEmpty(),
+                    onClick = { onImport(chosen.toList()) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }

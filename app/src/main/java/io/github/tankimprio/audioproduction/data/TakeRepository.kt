@@ -371,6 +371,10 @@ class TakeRepository(
     fun voiceProfile(characterId: String): Flow<VoiceProfile> =
         dao.observeVoiceProfile(characterId).map { it?.toProfile() ?: VoiceProfile() }
 
+    /** Every character's saved voice settings in a project (characters without any use Natural). */
+    fun voiceProfiles(projectId: String): Flow<Map<String, VoiceProfile>> =
+        dao.observeVoiceProfilesForProject(projectId).map { list -> list.associate { it.characterId to it.toProfile() } }
+
     suspend fun saveVoiceProfile(characterId: String, profile: VoiceProfile) = database.withTransaction<Unit> {
         val p = profile.clamped()
         dao.upsertVoiceProfile(

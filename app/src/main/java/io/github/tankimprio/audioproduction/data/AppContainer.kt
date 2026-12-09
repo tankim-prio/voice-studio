@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import io.github.tankimprio.audioproduction.audio.AudioImporter
 import io.github.tankimprio.audioproduction.audio.AudioPlayer
+import io.github.tankimprio.audioproduction.audio.Exporter
 import io.github.tankimprio.audioproduction.audio.RecorderEngine
+import io.github.tankimprio.audioproduction.audio.RecordingSession
 
 private val Context.userPreferencesDataStore by preferencesDataStore(name = "user_preferences")
 
@@ -45,6 +47,12 @@ class AppContainer(context: Context) {
     val player: AudioPlayer by lazy { AudioPlayer(appContext) }
     val importer: AudioImporter by lazy { AudioImporter(appContext) }
     val images: ImageStore by lazy { ImageStore(appContext, files) }
+
+    /** The take being recorded or imported; outlives screens so a take is always saved. */
+    val session: RecordingSession by lazy { RecordingSession(appScope, recorder, importer, takes) }
+
+    /** WAV export to files the user picks; one export at a time. */
+    val exporter: Exporter by lazy { Exporter(appContext, appScope, projects, takes) }
 
     /** How many interrupted takes were recovered at start-up (shown once on Home). */
     val recoveredTakes = MutableStateFlow(0)

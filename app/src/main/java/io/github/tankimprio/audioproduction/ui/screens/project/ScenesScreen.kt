@@ -1,5 +1,11 @@
 package io.github.tankimprio.audioproduction.ui.screens.project
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LinearProgressIndicator
+import io.github.tankimprio.audioproduction.domain.audio.TimeText
+import io.github.tankimprio.audioproduction.domain.project.WorkStatus
+import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -97,7 +103,8 @@ fun ScenesScreen(projectId: String, onOpenScene: (String) -> Unit) {
             onDismiss = { showCreate = false },
             onSave = { title, done ->
                 container.appScope.launch {
-                    val id = repository.createScene(projectId, title)
+                    val defaults = container.userPreferences.recording.first()
+                    val id = repository.createScene(projectId, title, defaults.defaultGapMs, defaults.trimSilence)
                     done()
                     showCreate = false
                     onOpenScene(id)
@@ -155,11 +162,23 @@ private fun SceneRow(
             Column(Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    pluralStringResource(R.plurals.count_dialogues, scene.dialogueCount, scene.dialogueCount),
+                    pluralStringResource(R.plurals.count_dialogues, scene.dialogueCount, scene.dialogueCount) +
+                        if (scene.requiredTakes > 0) {
+                            " · " + stringResource(R.string.scene_row_progress, scene.recordedTakes, scene.requiredTakes, TimeText.of(scene.durationSamples, tenths = false))
+                        } else {
+                            ""
+                        },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 StatusLabel(scene.status)
+                if (scene.requiredTakes > 0) {
+                    LinearProgressIndicator(
+                        progress = { scene.recordedTakes.toFloat() / scene.requiredTakes },
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                        color = if (scene.status == WorkStatus.COMPLETED) StudioTheme.colors.successText else MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
             OverflowMenu(
                 actions = listOf(

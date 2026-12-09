@@ -1,12 +1,32 @@
 package io.github.tankimprio.audioproduction.ui.screens
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tankimprio.audioproduction.data.LocalAppContainer
+import io.github.tankimprio.audioproduction.data.RecordingSettings
+import io.github.tankimprio.audioproduction.domain.audio.GapRules
+import io.github.tankimprio.audioproduction.ui.components.QuietButton
+import io.github.tankimprio.audioproduction.ui.components.StudioCard
+import io.github.tankimprio.audioproduction.ui.components.StudioChip
+import io.github.tankimprio.audioproduction.ui.screens.record.MicTestSheet
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,19 +47,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -54,10 +68,8 @@ import io.github.tankimprio.audioproduction.domain.settings.TextScale
 import io.github.tankimprio.audioproduction.domain.settings.ThemeMode
 import io.github.tankimprio.audioproduction.ui.components.ActionButton
 import io.github.tankimprio.audioproduction.ui.components.ChoiceRow
-import io.github.tankimprio.audioproduction.ui.components.QuietButton
 import io.github.tankimprio.audioproduction.ui.components.SectionTitle
 import io.github.tankimprio.audioproduction.ui.components.SettingsRow
-import io.github.tankimprio.audioproduction.ui.components.StudioCard
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
 
 private enum class OpenSheet { NONE, LANGUAGE, TEXT_SIZE }
@@ -96,6 +108,9 @@ fun SettingsScreen(
             onClick = { openSheet = OpenSheet.TEXT_SIZE },
         )
         ThemeCard(night = night, onSetTheme = onSetTheme)
+
+        SectionTitle(stringResource(R.string.settings_section_recording), Modifier.padding(top = 8.dp))
+        RecordingSettingsCard()
 
         SectionTitle(stringResource(R.string.settings_section_app), Modifier.padding(top = 8.dp))
         SettingsRow(
@@ -340,5 +355,67 @@ private fun TextSizePreview(percent: Int) {
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
+    }
+}
+
+/** Recording and timeline defaults (blueprint Part 16 "Additional settings") and the microphone test. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RecordingSettingsCard() {
+    val container = LocalAppContainer.current
+    val prefs = container.userPreferences
+    val recording by prefs.recording.collectAsStateWithLifecycle(RecordingSettings())
+    var micTest by remember { mutableStateOf(false) }
+    StudioCard(Modifier.fillMaxWidth()) {
+        SwitchLine(
+            title = stringResource(R.string.settings_countdown),
+            body = stringResource(R.string.settings_countdown_hint),
+            checked = recording.countdown,
+            onChange = { on -> container.appScope.launch { prefs.setCountdown(on) } },
+        )
+        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        Text(stringResource(R.string.settings_default_gap), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(R.string.settings_default_gap_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            GapRules.PRESETS_MS.forEach { ms ->
+                StudioChip(GapRules.format(ms), recording.defaultGapMs == ms, { container.appScope.launch { prefs.setDefaultGap(ms) } })
+            }
+        }
+        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        SwitchLine(
+            title = stringResource(R.string.settings_trim_default),
+            body = stringResource(R.string.timeline_trim_hint),
+            checked = recording.trimSilence,
+            onChange = { on -> container.appScope.launch { prefs.setTrimSilence(on) } },
+        )
+        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        QuietButton(
+            text = stringResource(R.string.record_mic_test),
+            icon = StudioIcons.Headphones,
+            onClick = { micTest = true },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    if (micTest) MicTestSheet(deviceId = null, onDismiss = { micTest = false })
+}
+
+@Composable
+private fun SwitchLine(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }

@@ -25,11 +25,35 @@ Status words: Completed, Tested, Partially implemented, Planned, Blocked, Deferr
 | Scene counts: dialogues, speakers, takes to record | Completed — not yet tested on a phone |
 | Home: three most recently edited projects | Completed — not yet tested on a phone |
 | Domain rules + 27 JVM unit tests (names, numbering, ordering, dialogue speakers, status, search/sort) | Tested — passed locally; Actions runs them on every build |
-| Character voice profile, recording, timeline | Planned — steps 3 and 4 |
+| Phone test of step 2 | Tested — owner reported "everything is fine" |
+
+## Steps 3 + 4 — Recording, automatic timeline, export (branch `feat/project-studio-complete`)
+The owner asked to finish the whole Project Studio in one go. Nothing here is tested on a phone yet.
+
+| Item | Status |
+|---|---|
+| Database v2 (takes, voice profiles, clip settings, scene render) with automatic migration from v1 | Completed — build verified on Actions |
+| Recorder: 48 kHz mono, 32-bit float where supported (else 16-bit), UNPROCESSED → VOICE_RECOGNITION → MIC, platform AGC/NS/AEC off, takes stored as float WAV | Completed — not yet tested on a phone |
+| Recording Studio: script, live waveform, peak meter with −12…−6 dB target, clipping and room-noise readouts, countdown, pause, Previous / Next / Next speaker | Completed — not yet tested on a phone |
+| Takes: never overwritten, numbered, newest chosen, play / choose / delete (confirmed), measured findings, import from an audio file | Completed — not yet tested on a phone |
+| Interruptions (call, headphones unplugged, low storage, leaving the app) stop and save the take; crash recovery of unfinished takes at start-up | Completed — not yet tested on a phone |
+| Microphone choice (built-in, wired, USB; no Bluetooth) and microphone + room test | Completed — not yet tested on a phone |
+| Automatic timeline: sequential + simultaneous arrangement, gap presets / custom, trim silence, lanes per character, real waveforms, zoom, playhead, tap to seek | Completed — arrangement rules unit-tested |
+| Clip sheet: choose take, volume, pan, start offset (simultaneous), reset, apply, re-record | Completed — not yet tested on a phone |
+| Confirm scene: renders the final scene WAV (float, safety gain to −1 dBFS), status Completed, any change makes it In progress again | Completed — not yet tested on a phone |
+| Export WAV: complete scene, each character separately, whole project; 48 / 44.1 kHz, 24 / 16-bit (dither), mono / stereo | Completed — resampler and WAV writer unit-tested |
+| Character voice settings: Natural / Warm / Deep / Soft / Bright / Custom, bass / mid / treble / level, A/B preview | Completed — DSP unit-tested |
+| Character photos, project cover, characters from other projects | Completed — not yet tested on a phone |
+| Scene dashboard, project progress, play whole project, recording settings (countdown, default gap, trim) | Completed — not yet tested on a phone |
+| Domain rules: 60 JVM unit tests in total | Tested — passed locally; Actions runs them on every build |
+| Pitch / formant / speed, noise reduction, EQ and effects on the mix | Planned — audio engine step |
+| FLAC / AAC / MP3 export | Planned — export step |
+| Recording in the background (needs a notification service) | Deferred — the take is saved when the app is left |
 
 ## Next
-Step 3 — Recording. Starts only after the owner's approval.
+Owner phone test of the complete Project Studio. Then step 5 (Edit Studio) after the owner's approval.
 
 ## Owner actions
-1. Install the step 2 APK and try: create a project → add characters → add a scene → add single and "together" dialogues.
-2. Report anything that looks wrong or confusing (screenshots help).
+1. Install the new APK and try: record every speaker of a scene → listen on the timeline → confirm → export.
+2. Try the microphone test in a quiet and in a noisy place.
+3. Report anything that looks wrong or confusing (screenshots help).

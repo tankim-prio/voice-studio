@@ -43,3 +43,26 @@ takes can never lose their speaker. Writes run on an app-wide scope so leaving a
 Scenes and dialogues are reordered with up/down arrow buttons instead of drag-and-drop for now: they work
 with TalkBack, need no extra library and cannot be triggered by accident while scrolling. Drag handles can
 be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
+
+## 2026-12-09 — Recording and takes
+- Takes are written as 48 kHz 32-bit float WAV whatever the phone captures (float or 16-bit), so nothing is lost
+  and later processing has headroom. 44.1 kHz-only phones are resampled once with a windowed-sinc filter.
+- Platform noise suppression, AGC and echo cancellation are switched off; the UNPROCESSED source is preferred.
+- A take being recorded is a `.wav.part` file with a `.meta` file beside it, its header updated every second,
+  so a crash loses at most about one second. Recovery runs at start-up.
+- Recording stops (and the take is saved) when the app is left: background recording needs a foreground
+  service and notification, deferred to a later step.
+- Bluetooth microphones are not offered (narrow-band, poor quality for voice work).
+- The recording session lives in `AppContainer`, not in a screen, so a take is always finished and saved.
+
+## 2026-12-09 — Timeline, confirm and export
+- Arrangement is computed from the database every time (positions in samples), never stored, so it is always
+  consistent with the chosen takes, gap and trim setting.
+- Confirm renders the scene to an internal float WAV with a safety gain that only lowers the level to −1 dBFS.
+  Any later change (take, clip, gap, trim, voice settings) makes the scene "In progress" again.
+- Export uses the Storage Access Framework (no storage permission). Individual character tracks share one
+  gain so they still add up to the mix. Export is WAV only in this version; FLAC/AAC/MP3 come with the export step.
+- Voice settings are EQ (bass shelf 150 Hz, mid peak 1 kHz, treble shelf 5 kHz) and level only, applied the
+  same way in preview, timeline and export. Pitch/formant/speed need the audio engine (later step).
+- No new third-party dependency: decoding uses Android's MediaExtractor/MediaCodec, pictures use ImageDecoder.
+
