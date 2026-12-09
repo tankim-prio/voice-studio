@@ -207,12 +207,14 @@ class EditorViewModel(private val container: AppContainer, private val editId: S
 
     // ---------------------------------------------------------------- drafts (open panels)
 
-    fun openTool(tool: Tool?) {
+    fun openTool(tool: Tool?, forceTarget: FxTarget? = null) {
         if (draft != null) cancelDraft()
         val st = _ui.value
-        val target = when (tool) {
+        val target = forceTarget ?: when (tool) {
             Tool.CLEAN, Tool.EQ, Tool.DYNAMICS, Tool.EFFECTS, Tool.CHAIN ->
                 if (st.selectedClipIds.isNotEmpty()) FxTarget.CLIP else if (st.selectedTrackId != null) FxTarget.TRACK else FxTarget.MASTER
+            Tool.VOICE, Tool.SPECTRAL -> FxTarget.CLIP
+            Tool.MIXER -> FxTarget.MASTER
             else -> st.fxTarget
         }
         _ui.update { it.copy(tool = tool, fxTarget = target, report = if (tool == Tool.ANALYZE) it.report else null) }
@@ -889,6 +891,41 @@ class EditorViewModel(private val container: AppContainer, private val editId: S
                 }
             }
             result
+        }
+    }
+
+    /**
+     * Brings a Project Studio scene in: each character's chosen takes on their own track, at the places
+     * the automatic arrangement gave them, so the scene can be mixed and finished here.
+     */
+    fun importScene(timeline: io.github.tankimprio.audioproduction.data.SceneTimeline) {
+        runWork(WorkKind.IMPORTING) { progress ->
+            var p = saved ?: return@runWork null
+            val start = _ui.value.playhead
+            val slots = timeline.slots.filter { it.selected != null }
+            if (slots.isEmpty()) return@runWork WorkKind.NOTHING_SELECTED
+            val trackFor = HashMap<String, String>()
+            slots.forEachIndexed { i, slot ->
+                val take = slot.selected!!
+                val placed = timeline.arrangement.clip(slot.clipId) ?: return@forEachIndexed
+                val (id, file) = newSourceFile(p)
+                val r = container.editImporter.importWav(take.file, file) { f -> progress((i + f) / slots.size) }
+                if (r !is EditImporter.Result.Imported) return@forEachIndexed
+                p = p.copy(sources = p.sources + EditSource(id, file.name, r.channels, r.frames, slot.character.name))
+                val tid = trackFor.getOrPut(slot.character.id) {
+                    val (q, newId) = EditOps.addTrack(p, slot.character.name)
+                    p = EditOps.updateTrack(q, newId) { t -> t.copy(pan = slot.pan) }
+                    newId
+                }
+                val first = io.github.tankimprio.audioproduction.data.ProjectRepositoryLengths.firstSample(take, timeline.scene.trimSilence)
+                val length = min(placed.length, r.frames - first).coerceAtLeast(1)
+                p = EditOps.addClip(p, tid, EditClip(EditOps.newId(), id, slot.character.name, start + placed.start, first, length, gainDb = slot.volumeDb))
+            }
+            // Drop the empty first track a new edit starts with.
+            p = p.copy(tracks = p.tracks.filter { it.clips.isNotEmpty() }.ifEmpty { p.tracks })
+            commit(EditAction.IMPORT, p)
+            refreshPeaks(saved!!)
+            WorkKind.DONE
         }
     }
 

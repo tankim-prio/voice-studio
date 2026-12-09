@@ -105,6 +105,12 @@ class EditStore(context: Context) {
         File(cacheRoot, "${project.id}/tmp").deleteRecursively()
     }
 
+    private val pending = java.util.concurrent.ConcurrentHashMap<String, List<android.net.Uri>>()
+
+    /** Files picked on the Edit Studio home for a new edit; the editor imports them once it has opened. */
+    fun setPendingImport(id: String, uris: List<android.net.Uri>) { pending[id] = uris }
+    fun takePendingImport(id: String): List<android.net.Uri>? = pending.remove(id)
+
     fun freeBytes(): Long = runCatching { root.mkdirs(); android.os.StatFs(root.path).availableBytes }.getOrDefault(Long.MAX_VALUE)
 
     companion object {

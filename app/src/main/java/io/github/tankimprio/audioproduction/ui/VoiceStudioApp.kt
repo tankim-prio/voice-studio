@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,7 +48,8 @@ import io.github.tankimprio.audioproduction.data.AppLanguageController
 import io.github.tankimprio.audioproduction.data.AppSettings
 import io.github.tankimprio.audioproduction.domain.settings.ThemeMode
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
-import io.github.tankimprio.audioproduction.ui.screens.EditStudioScreen
+import io.github.tankimprio.audioproduction.ui.screens.edit.EditStudioHome
+import io.github.tankimprio.audioproduction.ui.screens.edit.EditorScreen
 import io.github.tankimprio.audioproduction.ui.screens.HomeScreen
 import io.github.tankimprio.audioproduction.ui.screens.SettingsScreen
 import io.github.tankimprio.audioproduction.ui.screens.project.CharactersScreen
@@ -78,6 +80,9 @@ object Routes {
     const val RECORD = "scene/{sceneId}/record?dialogue={dialogue}&speaker={speaker}"
     const val TIMELINE = "scene/{sceneId}/timeline"
     const val VOICE = "project/{projectId}/voice/{characterId}"
+    const val EDIT_ID = "editId"
+    const val EDIT_TOOL = "tool"
+    const val EDITOR = "edit/{editId}?tool={tool}"
 
     fun project(id: String) = "project/$id"
     fun characters(projectId: String) = "project/$projectId/characters"
@@ -90,10 +95,14 @@ object Routes {
     }
     fun timeline(sceneId: String) = "scene/$sceneId/timeline"
     fun voice(projectId: String, characterId: String) = "project/$projectId/voice/$characterId"
+    fun editor(editId: String, tool: String?) = "edit/$editId" + (tool?.let { "?tool=$it" } ?: "")
 
     /** Screens inside Project Studio belong to the Projects tab. */
-    fun tabOf(route: String): String =
-        if (route.startsWith("project/") || route.startsWith("scene/")) PROJECTS else route
+    fun tabOf(route: String): String = when {
+        route.startsWith("project/") || route.startsWith("scene/") -> PROJECTS
+        route.startsWith("edit/") -> EDIT_STUDIO
+        else -> route
+    }
 
     @StringRes
     fun titleOf(route: String): Int = when (route) {
@@ -134,7 +143,8 @@ fun VoiceStudioApp(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            StudioTopBar(
+            // The editor is one full screen with its own top bar and toolbar.
+            if (currentRoute != Routes.EDITOR) StudioTopBar(
                 route = currentRoute,
                 night = night,
                 onToggleTheme = onToggleTheme,
@@ -142,7 +152,7 @@ fun VoiceStudioApp(
             )
         },
         bottomBar = {
-            StudioBottomBar(Routes.tabOf(currentRoute)) { tab ->
+            if (currentRoute != Routes.EDITOR) StudioBottomBar(Routes.tabOf(currentRoute)) { tab ->
                 // Tapping the tab you are in goes back to its first screen (e.g. the project list).
                 val alreadyThere = Routes.tabOf(currentRoute) == tab && navController.popBackStack(tab, inclusive = false)
                 if (!alreadyThere) navController.openTab(tab)
@@ -152,7 +162,7 @@ fun VoiceStudioApp(
         NavHost(
             navController = navController,
             startDestination = Routes.HOME,
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(Routes.HOME) {
                 HomeScreen(
@@ -250,7 +260,24 @@ fun VoiceStudioApp(
                     onGone = { navController.leave(entry) },
                 )
             }
-            composable(Routes.EDIT_STUDIO) { EditStudioScreen() }
+            composable(Routes.EDIT_STUDIO) {
+                EditStudioHome(onOpen = { id, tool -> navController.navigate(Routes.editor(id, tool)) })
+            }
+            composable(
+                Routes.EDITOR,
+                arguments = listOf(
+                    navArgument(Routes.EDIT_ID) { type = NavType.StringType },
+                    navArgument(Routes.EDIT_TOOL) { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
+            ) { entry ->
+                EditorScreen(
+                    editId = entry.requireArg(Routes.EDIT_ID),
+                    startTool = entry.arguments?.getString(Routes.EDIT_TOOL),
+                    night = night,
+                    onToggleTheme = onToggleTheme,
+                    onBack = { navController.leave(entry) },
+                )
+            }
             composable(Routes.SETTINGS) {
                 SettingsScreen(
                     settings = settings,

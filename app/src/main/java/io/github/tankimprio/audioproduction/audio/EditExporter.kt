@@ -10,7 +10,14 @@ import io.github.tankimprio.audioproduction.domain.dsp.ProcessedPull
 import io.github.tankimprio.audioproduction.domain.dsp.PullSource
 import io.github.tankimprio.audioproduction.domain.edit.EditJobs
 import io.github.tankimprio.audioproduction.domain.edit.EditMixer
+import io.github.tankimprio.audioproduction.domain.dsp.EffectSpec
+import io.github.tankimprio.audioproduction.domain.dsp.EffectType
+import io.github.tankimprio.audioproduction.domain.edit.EditClip
+import io.github.tankimprio.audioproduction.domain.edit.EditOps
 import io.github.tankimprio.audioproduction.domain.edit.EditProject
+import io.github.tankimprio.audioproduction.domain.edit.EditSource
+import io.github.tankimprio.audioproduction.domain.edit.EditTrack
+import io.github.tankimprio.audioproduction.domain.edit.MasterSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,7 +62,7 @@ class EditExporter(
 ) {
     sealed interface Status {
         data class Working(val fraction: Float, val step: Step) : Status
-        data class Done(val files: Int, val lastUri: Uri?) : Status
+        data class Done(val files: Int, val lastUri: Uri?, val failed: Int = 0) : Status
         data object Failed : Status
         data object NothingToExport : Status
         data object NoSpace : Status
@@ -88,6 +95,63 @@ class EditExporter(
                 Status.Failed
             }
         }
+    }
+
+    /**
+     * Batch processing: each file in [inputs] is imported, run through [effects] (as master effects, after
+     * any loudness target in [options]) and written into the folder [treeUri] under its own name.
+     * Nothing is added to the edit list; the temporary copies are deleted afterwards.
+     */
+    fun exportBatch(inputs: List<Pair<Uri, String>>, importer: EditImporter, effects: List<EffectSpec>, options: EditExportOptions, treeUri: Uri) {
+        if (busy || inputs.isEmpty()) return
+        _status.value = Status.Working(0f, Step.RENDERING)
+        job = this.scope.launch {
+            _status.value = try {
+                withContext(Dispatchers.Default) { runBatch(inputs, importer, effects, options, treeUri) }
+            } catch (e: CancellationException) {
+                null
+            } catch (e: java.io.IOException) {
+                if (store.freeBytes() < 20L * 1024 * 1024) Status.NoSpace else Status.Failed
+            } catch (e: Exception) {
+                Status.Failed
+            } finally {
+                withContext(kotlinx.coroutines.NonCancellable) { runCatching { store.delete(BATCH_ID) } }
+            }
+        }
+    }
+
+    private suspend fun runBatch(inputs: List<Pair<Uri, String>>, importer: EditImporter, effects: List<EffectSpec>, options: EditExportOptions, treeUri: Uri): Status {
+        // Normalize/Loudness need a measured gain; in a batch the export's loudness target does that job.
+        val chain = effects.filter { it.type != EffectType.LOUDNESS && it.type != EffectType.NORMALIZE }
+        var ok = 0
+        var failed = 0
+        var last: Uri? = null
+        inputs.forEachIndexed { i, (uri, name) ->
+            coroutineContext.ensureActive()
+            val share = 1f / inputs.size
+            val from = share * i
+            val sourceId = EditOps.newId()
+            val file = store.sourceFile(BATCH_ID, "$sourceId.wav").also { it.parentFile?.mkdirs() }
+            val r = importer.import(uri, file) { report(from + share * 0.3f * it, Step.RENDERING) }
+            if (r !is EditImporter.Result.Imported) {
+                failed++
+                return@forEachIndexed
+            }
+            val clip = EditClip(EditOps.newId(), sourceId, name, 0, 0, r.frames)
+            val project = EditProject(
+                id = BATCH_ID, name = name, createdAt = 0, updatedAt = 0,
+                sources = listOf(EditSource(sourceId, file.name, r.channels, r.frames, name)),
+                tracks = listOf(EditTrack(EditOps.newId(), name, 0, clips = listOf(clip))),
+                master = MasterSettings(effects = chain.map { it.copy(id = EditOps.newId()) }),
+            )
+            val target = createInFolder(treeUri, fileName(name, options.format), options.format.mime)
+            val opts = options.copy(stereo = options.stereo && r.channels > 1, title = name)
+            writeOne(project, 0, r.frames, opts, target, false) { f, step -> report(from + share * (0.3f + 0.7f * f), step) }
+            file.delete()
+            last = target
+            ok++
+        }
+        return if (ok == 0) Status.Failed else Status.Done(ok, last, failed)
     }
 
     private suspend fun run(project: EditProject, scope: EditExportScope, options: EditExportOptions, uri: Uri, selection: LongRange?): Status {
@@ -234,6 +298,9 @@ class EditExporter(
     }
 
     companion object {
+        /** Folder of the temporary edit used by batch processing (never listed). */
+        const val BATCH_ID = "batch-temp"
+
         fun fileName(base: String, format: ExportFormat): String =
             base.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim().take(120).ifEmpty { "Voice Studio" } + "." + format.extension
     }

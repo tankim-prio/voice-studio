@@ -125,24 +125,3 @@ private fun StudioEntryCard(
         )
     }
 }
-
-/** Edit Studio tab. The editor is built in a later step; nothing here pretends to work yet. */
-@Composable
-fun EditStudioScreen() {
-    PlaceholderScreen(
-        title = stringResource(R.string.edit_planned_title),
-        body = stringResource(R.string.edit_planned_body),
-    )
-}
-
-@Composable
-private fun PlaceholderScreen(title: String, body: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-    ) {
-        PlannedNotice(title = title, body = body, modifier = Modifier.fillMaxWidth())
-    }
-}
