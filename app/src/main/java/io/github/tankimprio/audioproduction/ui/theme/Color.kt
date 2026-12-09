@@ -16,15 +16,15 @@ val ActionBlue = Color(0xFF254E87)
 /** Owner decision: in day mode every filled button is black (white text: contrast 18 : 1). */
 val DayActionBlack = Color(0xFF111418)
 
-/** Status colours used the same way on every screen (owner decision): working, done, problem. */
-val StatusWorking = WarningGold // with black text (contrast 9 : 1)
-val StatusDone = SuccessGreen // with white text (contrast 4.6 : 1)
-val StatusProblem = RecordRed // with white text (contrast 4.5 : 1)
-
 /** Record and destructive Delete (white text: contrast 4.5 : 1). */
 val RecordRed = Color(0xFFDC3545)
 val SuccessGreen = Color(0xFF288B62)
 val WarningGold = Color(0xFFD1A04A)
+
+/** Status colours used the same way on every screen (owner decision): working, done, problem. */
+val StatusWorking = WarningGold // with black text (contrast 9 : 1)
+val StatusDone = SuccessGreen // with white text (contrast 4.6 : 1)
+val StatusProblem = RecordRed // with white text (contrast 4.5 : 1)
 
 /** Decorative only (lines, inactive marks): too low contrast for text on either background. */
 val NeutralGrey = Color(0xFF718096)
