@@ -274,7 +274,13 @@ class EditorViewModel(private val container: AppContainer, private val editId: S
         val p = playProject() ?: return
         val st = player.state.value
         if (st.key == key && source != null) {
-            if (st.playing) player.pause() else player.resume()
+            if (st.playing) {
+                player.pause()
+            } else {
+                // The playhead may have moved while paused (scrubbing only moves the view).
+                if (st.positionSamples != _ui.value.playhead) player.seek(_ui.value.playhead)
+                player.resume()
+            }
             return
         }
         viewModelScope.launch {
@@ -293,7 +299,8 @@ class EditorViewModel(private val container: AppContainer, private val editId: S
         val p = shown ?: return
         val f = frame.coerceIn(0, max(0, p.duration))
         _ui.update { it.copy(playhead = f) }
-        if (player.state.value.key == key) player.seek(f)
+        // While paused only the view moves; playback starts from here when Play is pressed.
+        if (player.state.value.key == key && player.state.value.playing) player.seek(f)
     }
 
     fun skipToStart() = seek(0)
