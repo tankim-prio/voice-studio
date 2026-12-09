@@ -465,4 +465,7 @@
         <item quantity="one">%d take of the removed speakers will be deleted from the phone. This cannot be undone.</item>
         <item quantity="other">%d takes of the removed speakers will be deleted from the phone. This cannot be undone.</item>
     </plurals>
+    <string name="text_size_small">Small</string>
+    <string name="text_size_medium">Medium</string>
+    <string name="text_size_large">Large</string>
 </resources>

@@ -461,4 +461,7 @@
         <item quantity="one">সরানো বক্তাদের %dটি টেক ফোন থেকে মুছে যাবে। এটি আর ফেরানো যাবে না।</item>
         <item quantity="other">সরানো বক্তাদের %dটি টেক ফোন থেকে মুছে যাবে। এটি আর ফেরানো যাবে না।</item>
     </plurals>
+    <string name="text_size_small">ছোট</string>
+    <string name="text_size_medium">মাঝারি</string>
+    <string name="text_size_large">বড়</string>
 </resources>
