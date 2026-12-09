@@ -66,3 +66,25 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   same way in preview, timeline and export. Pitch/formant/speed need the audio engine (later step).
 - No new third-party dependency: decoding uses Android's MediaExtractor/MediaCodec, pictures use ImageDecoder.
 
+
+## 2026-12-09 — Edit Studio
+- **Storage:** each edit is a folder `files/studio/edits/<id>/` with `edit.json` (own small JSON codec, versioned)
+  and its imported audio as 48 kHz float WAV in `sources/`. No database table: edits are self-contained, easy
+  to back up and cannot break the Project Studio database.
+- **Non-destructive:** clips point into sources; effects are parameters. Clips that need heavy processing
+  (speed, pitch, reverse, voice, spectral) are rendered once into a cache keyed by a hash of their settings;
+  everything else (track/master effects, volume, pan, fades) is mixed live, latency-compensated. Preview and
+  export use the same mixer.
+- **Undo/redo:** whole-project snapshots (the model is small), autosave 400 ms after each change.
+- **Export:** WAV 16/24/32-float and FLAC (own encoder) everywhere; AAC (.m4a) via MediaCodec; Opus (.ogg) via
+  MediaCodec on Android 10+ only; MP3 via LAME 3.100 (LGPL) compiled with the NDK for arm64-v8a and armeabi-v7a.
+  LAME is a separate shared library (`libmp3lame.so`) to meet the LGPL replaceability obligation. MP3 is not
+  available on x86 emulators (no ABI built) — phones only, as agreed.
+- **No AI:** voice changer, vocal reduce/isolate, noise reduction, pitch correction and spectral repair are
+  classic DSP. Vocal isolate only works on stereo studio mixes; results depend on the recording.
+- **Editor layout:** one screen without page scrolling; horizontal toolbar → one tool panel with A/B, reset and
+  apply. Tool panels scroll internally only on very small screens.
+- **Batch processing:** files are imported into a temporary hidden edit, processed with a preset as master
+  effects and written to a chosen folder; the temporary copies are deleted afterwards.
+- **Owner decisions:** text size only Small/Medium/Large (90/100/120 %); day-mode main buttons black; status
+  colours yellow (working) / green (done) / red (problem), always with words.

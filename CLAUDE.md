@@ -63,9 +63,13 @@ Processing and output:
 - Global sun/moon toggle on every screen, persisted. Four bottom tabs: Home, Projects, Edit Studio, Settings.
 - Language: English / বাংলা / Default (follow phone; anything but Bangla → English) in a compact bottom sheet with Apply.
   All UI text in `values/` AND `values-bn/` (lint fails on a missing translation). User content is never translated.
-- Text size 85–140 % (default 100 %) on top of the phone's font scale; layout must not break.
+- Text size: Small / Medium / Large = 90 / 100 / 120 % (owner's decision; default Medium) on top of the phone's
+  font scale; layout must not break.
+- Owner's later colour decisions: day-mode main buttons are black; status colours are yellow = working,
+  green = done, red = problem (always with a word, never colour alone).
 - 48 dp touch targets, content descriptions, never colour-only status, TalkBack-friendly.
 - Advanced controls never crowd beginners: horizontal toolbar → one tool's bottom sheet (slider, value, preview, reset, apply).
+- Edit Studio editor is one screen without page scrolling (CapCut style): top bar, preview, timeline, toolbar or one tool panel.
 
 ## 6. Honesty rules (no fake functionality)
 Never show a tool, progress, quality score or result that is not real. Unbuilt parts show an honest "coming in a

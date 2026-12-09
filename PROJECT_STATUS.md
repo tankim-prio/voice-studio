@@ -50,8 +50,27 @@ The owner asked to finish the whole Project Studio in one go. Nothing here is te
 | FLAC / AAC / MP3 export | Planned — export step |
 | Recording in the background (needs a notification service) | Deferred — the take is saved when the app is left |
 
+## Steps 5–7 — Edit Studio, audio engine, export (branch `feat/edit-studio`)
+The owner asked for the complete Edit Studio in one go (all mock-up features plus the 11 missing ones, EN + BN,
+no AI, $0). Nothing here is tested on a phone yet.
+
+| Item | Status |
+|---|---|
+| Settings: text size Small / Medium / Large; day-mode black buttons; yellow / green / red status colours | Completed — not yet tested on a phone |
+| DSP library in `:core:domain` (noise reduction, gate, click/hum/breath/plosive/sibilance repair, clipping repair, vocal reduce/isolate, graphic + parametric EQ, filters, compressor, limiter, expander, multiband, normalize, loudness, reverb, echo, delay, distortion, phaser, wah, tremolo, chorus, flanger, ring mod, vocoder, invert, pitch correction, stereo width, spectral repair, pitch/tempo/speed, Paulstretch, generators, loudness meter, analysis) | Tested — 97 JVM unit tests pass locally |
+| Edit model, operations (split, delete/ripple, trim, join, crossfade, silence, labels, align, truncate silence…), undo/redo history, JSON storage | Tested — unit tests |
+| Live multi-track mixer (mute/solo, volume, pan, auto-duck, track + master effects, latency compensation) | Tested — unit tests; phone test pending |
+| Import (audio files, video soundtracks, Project Studio scenes and takes), stereo kept, 60 min limit | Completed — not yet tested on a phone |
+| Recording into an edit (overdub, punch-in) | Completed — not yet tested on a phone |
+| Editor screen: one screen, preview, overview, transport, timeline (zoom, scrub, drag, trim, move between tracks), toolbar + 22 tool panels, A/B, reset, apply | Completed — not yet tested on a phone |
+| Export: WAV 16/24/32f, FLAC, AAC (.m4a), MP3 (LAME), Opus (.ogg, Android 10+); 48/44.1 kHz; mono/stereo; loudness target; mix / selection / each track / each label; share | Completed — FLAC encoder unit-tested; phone test pending |
+| Batch processing (many files, one preset, one folder) | Completed — not yet tested on a phone |
+| Edit Studio home: new / import / video / projects / record / generate / batch, recent edits (rename, duplicate, delete) | Completed — not yet tested on a phone |
+| Android build on Actions | See the latest run on the PR |
+| AI features (voice cloning, AI noise removal, TTS) | Deferred — owner's decision: no AI, $0 |
+
 ## Next
-Owner phone test of the complete Project Studio. Then step 5 (Edit Studio) after the owner's approval.
+Owner phone test of the Edit Studio (and the Project Studio). Then real-device fixes and release (step 8).
 
 ## Owner actions
 1. Install the new APK and try: record every speaker of a scene → listen on the timeline → confirm → export.
