@@ -55,6 +55,9 @@ import io.github.tankimprio.audioproduction.ui.screens.project.ProjectDashboardS
 import io.github.tankimprio.audioproduction.ui.screens.project.ProjectsScreen
 import io.github.tankimprio.audioproduction.ui.screens.project.SceneScreen
 import io.github.tankimprio.audioproduction.ui.screens.project.ScenesScreen
+import io.github.tankimprio.audioproduction.ui.screens.project.VoiceProfileScreen
+import io.github.tankimprio.audioproduction.ui.screens.record.RecordingStudioScreen
+import io.github.tankimprio.audioproduction.ui.screens.timeline.TimelineScreen
 import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
 
 object Routes {
@@ -69,11 +72,24 @@ object Routes {
     const val CHARACTERS = "project/{projectId}/characters"
     const val SCENES = "project/{projectId}/scenes"
     const val SCENE = "scene/{sceneId}"
+    const val DIALOGUE_ID = "dialogue"
+    const val CHARACTER_ID = "characterId"
+    const val SPEAKER = "speaker"
+    const val RECORD = "scene/{sceneId}/record?dialogue={dialogue}&speaker={speaker}"
+    const val TIMELINE = "scene/{sceneId}/timeline"
+    const val VOICE = "project/{projectId}/voice/{characterId}"
 
     fun project(id: String) = "project/$id"
     fun characters(projectId: String) = "project/$projectId/characters"
     fun scenes(projectId: String) = "project/$projectId/scenes"
     fun scene(id: String) = "scene/$id"
+    fun record(sceneId: String, dialogueId: String?, characterId: String?) = buildString {
+        append("scene/$sceneId/record")
+        val params = listOfNotNull(dialogueId?.let { "dialogue=$it" }, characterId?.let { "speaker=$it" })
+        if (params.isNotEmpty()) append("?" + params.joinToString("&"))
+    }
+    fun timeline(sceneId: String) = "scene/$sceneId/timeline"
+    fun voice(projectId: String, characterId: String) = "project/$projectId/voice/$characterId"
 
     /** Screens inside Project Studio belong to the Projects tab. */
     fun tabOf(route: String): String =
@@ -85,6 +101,9 @@ object Routes {
         CHARACTERS -> R.string.characters_title
         SCENES -> R.string.scenes_title
         SCENE -> R.string.title_scene
+        RECORD -> R.string.title_recording
+        TIMELINE -> R.string.title_timeline
+        VOICE -> R.string.title_voice
         else -> Tabs.firstOrNull { it.route == route }?.label ?: R.string.app_name
     }
 }
@@ -161,7 +180,24 @@ fun VoiceStudioApp(
                 )
             }
             composable(Routes.CHARACTERS, arguments = listOf(navArgument(Routes.PROJECT_ID) { type = NavType.StringType })) { entry ->
-                CharactersScreen(projectId = entry.requireArg(Routes.PROJECT_ID))
+                val projectId = entry.requireArg(Routes.PROJECT_ID)
+                CharactersScreen(
+                    projectId = projectId,
+                    onOpenVoice = { characterId -> navController.navigate(Routes.voice(projectId, characterId)) },
+                )
+            }
+            composable(
+                Routes.VOICE,
+                arguments = listOf(
+                    navArgument(Routes.PROJECT_ID) { type = NavType.StringType },
+                    navArgument(Routes.CHARACTER_ID) { type = NavType.StringType },
+                ),
+            ) { entry ->
+                VoiceProfileScreen(
+                    projectId = entry.requireArg(Routes.PROJECT_ID),
+                    characterId = entry.requireArg(Routes.CHARACTER_ID),
+                    onGone = { navController.leave(entry) },
+                )
             }
             composable(Routes.SCENES, arguments = listOf(navArgument(Routes.PROJECT_ID) { type = NavType.StringType })) { entry ->
                 ScenesScreen(
@@ -170,9 +206,47 @@ fun VoiceStudioApp(
                 )
             }
             composable(Routes.SCENE, arguments = listOf(navArgument(Routes.SCENE_ID) { type = NavType.StringType })) { entry ->
+                val sceneId = entry.requireArg(Routes.SCENE_ID)
                 SceneScreen(
-                    sceneId = entry.requireArg(Routes.SCENE_ID),
+                    sceneId = sceneId,
                     onOpenCharacters = { projectId -> navController.navigate(Routes.characters(projectId)) },
+                    onRecord = { dialogueId, characterId -> navController.navigate(Routes.record(sceneId, dialogueId, characterId)) },
+                    onOpenTimeline = { navController.navigate(Routes.timeline(sceneId)) },
+                    onOpenScene = { id ->
+                        navController.navigate(Routes.scene(id)) { popUpTo(Routes.SCENE) { inclusive = true } }
+                    },
+                    onGone = { navController.leave(entry) },
+                )
+            }
+            composable(
+                Routes.RECORD,
+                arguments = listOf(
+                    navArgument(Routes.SCENE_ID) { type = NavType.StringType },
+                    navArgument(Routes.DIALOGUE_ID) { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument(Routes.SPEAKER) { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
+            ) { entry ->
+                val sceneId = entry.requireArg(Routes.SCENE_ID)
+                RecordingStudioScreen(
+                    sceneId = sceneId,
+                    startDialogueId = entry.arguments?.getString(Routes.DIALOGUE_ID),
+                    startCharacterId = entry.arguments?.getString(Routes.SPEAKER),
+                    onOpenTimeline = {
+                        // Came from the timeline: go back to it. Otherwise the timeline replaces the recorder.
+                        if (navController.previousBackStackEntry?.destination?.route == Routes.TIMELINE) {
+                            navController.popBackStack()
+                        } else {
+                            navController.navigate(Routes.timeline(sceneId)) { popUpTo(Routes.RECORD) { inclusive = true } }
+                        }
+                    },
+                    onGone = { navController.leave(entry) },
+                )
+            }
+            composable(Routes.TIMELINE, arguments = listOf(navArgument(Routes.SCENE_ID) { type = NavType.StringType })) { entry ->
+                val sceneId = entry.requireArg(Routes.SCENE_ID)
+                TimelineScreen(
+                    sceneId = sceneId,
+                    onRecord = { dialogueId, characterId -> navController.navigate(Routes.record(sceneId, dialogueId, characterId)) },
                     onGone = { navController.leave(entry) },
                 )
             }

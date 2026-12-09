@@ -75,7 +75,10 @@ fun ProjectSort.label(): String = stringResource(
 @Composable
 fun sceneLabel(position: Int, title: String): String {
     val number = stringResource(R.string.scene_number, Numbering.label(position))
-    return if (title.isBlank()) number else stringResource(R.string.scene_number_and_title, number, title)
+    // A title that only repeats the number ("Scene 01") is shown once.
+    val same = title.isBlank() || title.trim().equals(number, ignoreCase = true) ||
+        title.trim().equals("Scene ${Numbering.label(position)}", ignoreCase = true)
+    return if (same) number else stringResource(R.string.scene_number_and_title, number, title)
 }
 
 @Composable

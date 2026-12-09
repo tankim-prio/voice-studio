@@ -1,5 +1,25 @@
 package io.github.tankimprio.audioproduction.ui.screens.project
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tankimprio.audioproduction.audio.SceneAudio
+import io.github.tankimprio.audioproduction.audio.SequenceSource
+import io.github.tankimprio.audioproduction.domain.audio.StudioAudio
+import io.github.tankimprio.audioproduction.domain.audio.TimeText
+import io.github.tankimprio.audioproduction.domain.project.WorkStatus
+import io.github.tankimprio.audioproduction.ui.components.ActionButton
+import io.github.tankimprio.audioproduction.ui.components.CoverImage
+import io.github.tankimprio.audioproduction.ui.components.PlayButton
+import io.github.tankimprio.audioproduction.ui.components.SectionTitle
+import io.github.tankimprio.audioproduction.ui.screens.export.ExportSheet
+import io.github.tankimprio.audioproduction.ui.screens.export.ExportTarget
+import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,7 +76,21 @@ fun ProjectDashboardScreen(
 
     var editing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
+    var exporting by remember { mutableStateOf(false) }
+    var coverFailed by remember { mutableStateOf(false) }
     val copySuffix = stringResource(R.string.copy_suffix)
+    val player = container.player
+    val playerState by player.state.collectAsStateWithLifecycle()
+    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri != null) {
+            container.appScope.launch {
+                val name = container.images.importImage(projectId, uri)
+                coverFailed = name == null
+                if (name != null) repository.setProjectCover(projectId, name)
+            }
+        }
+    }
+    DisposableEffect(Unit) { onDispose { if (player.state.value.key == "project:$projectId") player.stop() } }
 
     if (loadedProject == null) return
     val project = loadedProject.value
@@ -76,6 +110,7 @@ fun ProjectDashboardScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        CoverImage(project.cover)
         StudioCard(modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
@@ -95,6 +130,12 @@ fun ProjectDashboardScreen(
                 OverflowMenu(
                     actions = listOf(
                         MenuAction(stringResource(R.string.action_edit), StudioIcons.Edit) { editing = true },
+                        MenuAction(stringResource(R.string.cover_choose), StudioIcons.Photo) {
+                            coverPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        *(if (project.cover != null) arrayOf(MenuAction(stringResource(R.string.cover_remove), StudioIcons.Close) {
+                            container.appScope.launch { repository.setProjectCover(project.id, null) }
+                        }) else emptyArray()),
                         MenuAction(stringResource(R.string.action_duplicate), StudioIcons.Copy) {
                             container.appScope.launch {
                                 repository.duplicateProject(project.id, copySuffix)?.let(onOpenProject)
@@ -123,6 +164,81 @@ fun ProjectDashboardScreen(
             )
         }
 
+        if (coverFailed) {
+            Text(stringResource(R.string.photo_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+
+        // Progress of the whole production (blueprint Part 05).
+        if (scenes.isNotEmpty()) {
+            val completed = scenes.count { it.status == WorkStatus.COMPLETED }
+            val required = scenes.sumOf { it.requiredTakes }
+            val recorded = scenes.sumOf { it.recordedTakes }
+            val key = "project:${project.id}"
+            val playing = playerState.key == key && playerState.playing
+            StudioCard(modifier = Modifier.fillMaxWidth()) {
+                SectionTitle(stringResource(R.string.project_progress))
+                Text(
+                    stringResource(R.string.project_progress_scenes, completed, scenes.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Text(
+                    stringResource(
+                        R.string.project_progress_takes,
+                        recorded,
+                        required,
+                        TimeText.of(scenes.sumOf { it.durationSamples }, tenths = false),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LinearProgressIndicator(
+                    progress = { if (required == 0) 0f else recorded.toFloat() / required },
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    color = if (completed == scenes.size) StudioTheme.colors.successText else MaterialTheme.colorScheme.primary,
+                )
+                if (completed > 0) {
+                    Row(
+                        modifier = Modifier.padding(top = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PlayButton(
+                            playing = playing,
+                            onClick = {
+                                if (playerState.key == key) {
+                                    if (playing) player.pause() else player.resume()
+                                } else {
+                                    container.appScope.launch {
+                                        val timelines = container.exporter.completedTimelines(project.id)
+                                        if (timelines.isNotEmpty()) {
+                                            val channels = if (timelines.any { SceneAudio.needsStereo(it) }) 2 else 1
+                                            player.play(
+                                                key,
+                                                SequenceSource(timelines.map { SceneAudio.openScene(it, channels) }, StudioAudio.SAMPLE_RATE.toLong(), channels),
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                            contentDescription = stringResource(if (playing) R.string.cd_pause_project else R.string.cd_play_project),
+                        )
+                        Text(
+                            if (playerState.key == key) "${TimeText.of(playerState.positionSamples)} / ${TimeText.of(playerState.totalSamples)}"
+                            else stringResource(R.string.project_play_completed),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    ActionButton(
+                        text = stringResource(R.string.project_export),
+                        onClick = { exporting = true },
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    )
+                }
+            }
+        }
+
         SettingsRow(
             icon = StudioIcons.Users,
             title = stringResource(R.string.characters_title),
@@ -145,9 +261,17 @@ fun ProjectDashboardScreen(
         if (hint != null) {
             PlannedNotice(title = stringResource(R.string.project_hint_title), body = hint)
         }
-        PlannedNotice(
-            title = stringResource(R.string.recording_planned_title),
-            body = stringResource(R.string.recording_planned_body),
+    }
+
+    if (exporting) {
+        ExportSheet(
+            ExportTarget.Project(
+                projectId = project.id,
+                baseName = project.name,
+                completedScenes = scenes.count { it.status == WorkStatus.COMPLETED },
+                totalScenes = scenes.size,
+            ),
+            onDismiss = { exporting = false },
         )
     }
 

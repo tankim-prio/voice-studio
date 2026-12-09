@@ -59,19 +59,47 @@ import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
 import io.github.tankimprio.audioproduction.ui.label
 import io.github.tankimprio.audioproduction.ui.rememberLoaded
 import io.github.tankimprio.audioproduction.ui.sceneLabel
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tankimprio.audioproduction.data.RecordingSettings
+import io.github.tankimprio.audioproduction.data.SpeakerSlot
+import io.github.tankimprio.audioproduction.domain.audio.TimeText
+import io.github.tankimprio.audioproduction.domain.project.WorkStatus
+import io.github.tankimprio.audioproduction.ui.components.PhotoAvatar
+import io.github.tankimprio.audioproduction.ui.components.SectionHeader
+import io.github.tankimprio.audioproduction.ui.screens.export.ExportSheet
+import io.github.tankimprio.audioproduction.ui.screens.export.ExportTarget
+import io.github.tankimprio.audioproduction.ui.screens.record.takeNumber
+import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
 import kotlinx.coroutines.launch
 
 /**
- * Scene Dashboard + Dialogue Setup (blueprint Parts 08–09): the scene's numbered dialogues, each with one
- * speaker (Single) or several speaking at the same time (Simultaneous). Recording arrives in the next step.
+ * Scene Dashboard (blueprint Parts 08–10): progress, Record / Timeline / Export, and the numbered
+ * dialogues with each speaker's take status. Tapping a speaker opens the recorder at that speaker.
  */
 @Composable
-fun SceneScreen(sceneId: String, onOpenCharacters: (projectId: String) -> Unit, onGone: () -> Unit) {
+fun SceneScreen(
+    sceneId: String,
+    onOpenCharacters: (projectId: String) -> Unit,
+    onRecord: (dialogueId: String?, characterId: String?) -> Unit,
+    onOpenTimeline: () -> Unit,
+    onOpenScene: (sceneId: String) -> Unit,
+    onGone: () -> Unit,
+) {
     val container = LocalAppContainer.current
     val repository = container.projects
     val loadedScene = rememberLoaded(sceneId) { repository.scene(sceneId) }
     val dialogues = rememberLoaded(sceneId) { repository.dialogues(sceneId) }?.value
     val loadedCharacters = rememberLoaded(sceneId) { repository.charactersForScene(sceneId) }
+    val timeline = rememberLoaded(sceneId) { container.takes.timeline(sceneId) }?.value
+    val recordingSettings by container.userPreferences.recording.collectAsStateWithLifecycle(RecordingSettings())
     val characters = loadedCharacters?.value.orEmpty()
 
     var showCreate by rememberSaveable { mutableStateOf(false) }
@@ -79,6 +107,9 @@ fun SceneScreen(sceneId: String, onOpenCharacters: (projectId: String) -> Unit, 
     var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deletingScene by rememberSaveable { mutableStateOf(false) }
+    var exporting by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var pendingSave by remember { mutableStateOf<PendingSave?>(null) }
 
     if (loadedScene == null) return
     val scene = loadedScene.value
@@ -88,6 +119,7 @@ fun SceneScreen(sceneId: String, onOpenCharacters: (projectId: String) -> Unit, 
     }
     val names = characters.associate { it.id to it.name }
     val label = sceneLabel(scene.position, scene.title)
+    val slotsByDialogue = timeline?.dialogues?.associate { it.id to it.speakers }.orEmpty()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -117,12 +149,93 @@ fun SceneScreen(sceneId: String, onOpenCharacters: (projectId: String) -> Unit, 
                 }
                 val list = dialogues.orEmpty()
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatTile(list.size, stringResource(R.string.scene_stat_dialogues), Modifier.weight(1f))
-                    StatTile(list.flatMap { it.speakerIds }.distinct().size, stringResource(R.string.scene_stat_speakers), Modifier.weight(1f))
+                    StatTile(list.size.toString(), stringResource(R.string.scene_stat_dialogues), Modifier.weight(1f))
+                    StatTile(list.flatMap { it.speakerIds }.distinct().size.toString(), stringResource(R.string.scene_stat_speakers), Modifier.weight(1f))
+                }
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StatTile(
-                        DialogueRules.requiredTakes(list.map { it.speakerIds.size }),
-                        stringResource(R.string.scene_stat_takes),
+                        "${timeline?.recordedTakes ?: 0}/${timeline?.requiredTakes ?: DialogueRules.requiredTakes(list.map { it.speakerIds.size })}",
+                        stringResource(R.string.scene_stat_recorded),
                         Modifier.weight(1f),
+                    )
+                    StatTile(
+                        TimeText.of(timeline?.arrangement?.totalSamples ?: 0, tenths = false),
+                        stringResource(R.string.scene_stat_duration),
+                        Modifier.weight(1f),
+                    )
+                }
+                if (timeline != null && timeline.requiredTakes > 0) {
+                    LinearProgressIndicator(
+                        progress = { timeline.recordedTakes.toFloat() / timeline.requiredTakes },
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        color = if (timeline.isComplete) StudioTheme.colors.successText else MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+
+        // Main actions: record, timeline, export (blueprint Part 08 Scene Dashboard).
+        if (!dialogues.isNullOrEmpty()) item {
+            StudioCard(modifier = Modifier.fillMaxWidth()) {
+                val complete = timeline?.isComplete == true
+                if (!complete) {
+                    RecordActionButton(
+                        text = stringResource(
+                            if ((timeline?.recordedTakes ?: 0) == 0) R.string.scene_start_recording else R.string.scene_continue_recording,
+                        ),
+                        onClick = { onRecord(null, null) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = if (complete) 0.dp else 8.dp),
+                ) {
+                    QuietButton(
+                        text = stringResource(R.string.scene_open_timeline),
+                        icon = StudioIcons.Timeline,
+                        onClick = onOpenTimeline,
+                        enabled = (timeline?.recordedTakes ?: 0) > 0,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (complete) {
+                        QuietButton(
+                            text = stringResource(R.string.scene_record_more),
+                            icon = StudioIcons.Mic,
+                            onClick = { onRecord(null, null) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                if (scene.status == WorkStatus.COMPLETED) {
+                    Text(
+                        stringResource(R.string.scene_completed_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+                    )
+                    ActionButton(
+                        text = stringResource(R.string.action_export),
+                        onClick = { exporting = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    QuietButton(
+                        text = stringResource(R.string.scene_create_next),
+                        icon = StudioIcons.Plus,
+                        onClick = {
+                            container.appScope.launch {
+                                val id = repository.createScene(scene.projectId, "", recordingSettings.defaultGapMs, recordingSettings.trimSilence)
+                                onOpenScene(id)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                } else if (complete) {
+                    Text(
+                        stringResource(R.string.scene_ready_to_confirm),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 12.dp),
                     )
                 }
             }
@@ -146,12 +259,25 @@ fun SceneScreen(sceneId: String, onOpenCharacters: (projectId: String) -> Unit, 
                     )
                 }
             } else {
-                ActionButton(
-                    text = stringResource(R.string.dialogue_add),
-                    onClick = { showCreate = true },
-                    modifier = Modifier.fillMaxWidth(),
+                SectionHeader(
+                    title = stringResource(R.string.scene_dialogues_title),
+                    action = {
+                        QuietButton(
+                            text = stringResource(R.string.dialogue_add_short),
+                            icon = StudioIcons.Plus,
+                            onClick = { showCreate = true },
+                        )
+                    },
                 )
             }
+        }
+
+        if ((dialogues?.size ?: 0) > 4) item {
+            StudioTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = stringResource(R.string.dialogue_search),
+            )
         }
 
         when {
@@ -162,23 +288,39 @@ fun SceneScreen(sceneId: String, onOpenCharacters: (projectId: String) -> Unit, 
                     body = stringResource(R.string.dialogue_empty_body),
                 )
             }
-            else -> items(dialogues, key = { it.id }) { dialogue ->
-                DialogueRow(
-                    dialogue = dialogue,
-                    speakerNames = dialogue.speakerIds.map { names[it] ?: "?" },
-                    isFirst = dialogue.position == 0,
-                    isLast = dialogue.position == dialogues.lastIndex,
-                    onEdit = { editingId = dialogue.id },
-                    onMove = { up -> container.appScope.launch { repository.moveDialogue(scene.id, dialogue.id, up) } },
-                    onDelete = { deletingId = dialogue.id },
-                )
+            else -> {
+                val q = query.trim()
+                val shown = if (q.isEmpty()) dialogues else dialogues.filter { d ->
+                    d.script.contains(q, ignoreCase = true) || d.speakerIds.any { names[it]?.contains(q, ignoreCase = true) == true }
+                }
+                if (shown.isEmpty()) item {
+                    Text(
+                        stringResource(R.string.dialogue_search_none),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                items(shown, key = { it.id }) { dialogue ->
+                    DialogueRow(
+                        dialogue = dialogue,
+                        speakerNames = dialogue.speakerIds.map { names[it] ?: "?" },
+                        slots = slotsByDialogue[dialogue.id].orEmpty(),
+                        isFirst = dialogue.position == 0,
+                        isLast = dialogue.position == dialogues.lastIndex,
+                        canReorder = q.isEmpty(),
+                        onEdit = { editingId = dialogue.id },
+                        onRecord = { characterId -> onRecord(dialogue.id, characterId) },
+                        onMove = { up -> container.appScope.launch { repository.moveDialogue(scene.id, dialogue.id, up) } },
+                        onDelete = { deletingId = dialogue.id },
+                    )
+                }
             }
         }
 
         item {
             PlannedNotice(
-                title = stringResource(R.string.recording_planned_title),
-                body = stringResource(R.string.recording_planned_body),
+                title = stringResource(R.string.edit_audio_planned_title),
+                body = stringResource(R.string.edit_audio_planned_body),
             )
         }
     }
@@ -206,11 +348,33 @@ fun SceneScreen(sceneId: String, onOpenCharacters: (projectId: String) -> Unit, 
             onDismiss = { editingId = null },
             onSave = { mode, speakers, script, done ->
                 container.appScope.launch {
-                    repository.saveDialogue(scene.id, editing.id, mode, speakers, script)
-                    done()
-                    editingId = null
+                    // Removing a speaker who already has takes deletes those takes: ask first.
+                    val lost = repository.takesLostBySaving(editing.id, speakers)
+                    if (lost > 0) {
+                        pendingSave = PendingSave(editing.id, mode, speakers, script, lost)
+                        done()
+                    } else {
+                        repository.saveDialogue(scene.id, editing.id, mode, speakers, script)
+                        done()
+                        editingId = null
+                    }
                 }
             },
+        )
+    }
+
+    pendingSave?.let { pending ->
+        ConfirmDeleteDialog(
+            title = stringResource(R.string.dialogue_remove_speakers_title),
+            message = pluralStringResource(R.plurals.dialogue_remove_speakers_body, pending.lostTakes, pending.lostTakes),
+            onConfirm = {
+                pendingSave = null
+                editingId = null
+                container.appScope.launch {
+                    repository.saveDialogue(scene.id, pending.dialogueId, pending.mode, pending.speakers, pending.script)
+                }
+            },
+            onDismiss = { pendingSave = null },
         )
     }
 
@@ -254,16 +418,42 @@ fun SceneScreen(sceneId: String, onOpenCharacters: (projectId: String) -> Unit, 
             onDismiss = { deletingScene = false },
         )
     }
+
+    if (exporting && timeline != null) {
+        ExportSheet(ExportTarget.Scene(timeline, "${timeline.projectName} - $label"), onDismiss = { exporting = false })
+    }
+}
+
+private data class PendingSave(
+    val dialogueId: String,
+    val mode: DialogueMode,
+    val speakers: List<String>,
+    val script: String,
+    val lostTakes: Int,
+)
+
+/** The red Record button (red is only for Record and Delete). */
+@Composable
+private fun RecordActionButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 52.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = StudioTheme.colors.record, contentColor = StudioTheme.colors.onRecord),
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Icon(StudioIcons.Mic, contentDescription = null, modifier = Modifier.size(20.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
+    }
 }
 
 @Composable
-private fun StatTile(value: Int, label: String, modifier: Modifier = Modifier) {
+private fun StatTile(value: String, label: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        Text(value.toString(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -272,9 +462,12 @@ private fun StatTile(value: Int, label: String, modifier: Modifier = Modifier) {
 private fun DialogueRow(
     dialogue: Dialogue,
     speakerNames: List<String>,
+    slots: List<SpeakerSlot>,
     isFirst: Boolean,
     isLast: Boolean,
+    canReorder: Boolean,
     onEdit: () -> Unit,
+    onRecord: (characterId: String) -> Unit,
     onMove: (up: Boolean) -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -324,7 +517,15 @@ private fun DialogueRow(
                 contentDescription = stringResource(R.string.cd_more_for, number),
             )
         }
-        if (!(isFirst && isLast)) {
+        // One line per speaker: take status, tap to record (blueprint Part 09).
+        if (slots.isNotEmpty()) {
+            Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                slots.forEach { slot ->
+                    SpeakerTakeLine(slot) { onRecord(slot.character.id) }
+                }
+            }
+        }
+        if (canReorder && !(isFirst && isLast)) {
             ReorderButtons(
                 canMoveUp = !isFirst,
                 canMoveDown = !isLast,
@@ -332,6 +533,36 @@ private fun DialogueRow(
                 onMoveDown = { onMove(false) },
                 itemName = number,
             )
+        }
+    }
+}
+
+@Composable
+private fun SpeakerTakeLine(slot: SpeakerSlot, onRecord: () -> Unit) {
+    val take = slot.selected
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+            .clickable(role = Role.Button, onClick = onRecord)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PhotoAvatar(slot.character.photo, NameRules.initials(slot.character.name), size = 28)
+        Text(slot.character.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (take != null) {
+            Icon(StudioIcons.Check, contentDescription = null, tint = StudioTheme.colors.successText, modifier = Modifier.size(18.dp))
+            Text(
+                stringResource(R.string.slot_take_info, takeNumber(take.number), TimeText.of(take.lengthSamples)),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Text(stringResource(R.string.slot_missing), style = MaterialTheme.typography.labelMedium, color = StudioTheme.colors.warningText)
+            Icon(StudioIcons.Mic, contentDescription = null, tint = StudioTheme.colors.record, modifier = Modifier.size(18.dp))
         }
     }
 }

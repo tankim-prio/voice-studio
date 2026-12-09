@@ -1,5 +1,9 @@
 package io.github.tankimprio.audioproduction.ui.screens
 
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.pluralStringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tankimprio.audioproduction.ui.components.StudioCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +29,6 @@ import io.github.tankimprio.audioproduction.ui.components.IconBadge
 import io.github.tankimprio.audioproduction.ui.components.PlannedNotice
 import io.github.tankimprio.audioproduction.ui.components.QuietButton
 import io.github.tankimprio.audioproduction.ui.components.SectionTitle
-import io.github.tankimprio.audioproduction.ui.components.StudioCard
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
 import io.github.tankimprio.audioproduction.ui.rememberLoaded
 import io.github.tankimprio.audioproduction.ui.screens.project.ProjectRow
@@ -33,7 +36,9 @@ import io.github.tankimprio.audioproduction.ui.screens.project.ProjectRow
 /** Home Dashboard (blueprint Part 05): the two studios and recent projects. */
 @Composable
 fun HomeScreen(onOpenProjectStudio: () -> Unit, onOpenEditStudio: () -> Unit, onOpenProject: (String) -> Unit) {
-    val repository = LocalAppContainer.current.projects
+    val container = LocalAppContainer.current
+    val repository = container.projects
+    val recovered by container.recoveredTakes.collectAsStateWithLifecycle()
     val projects = rememberLoaded(Unit) { repository.projectSummaries }?.value
     val recent = remember(projects) {
         projects?.let { ProjectListRules.filterAndSort(it, "", ProjectSort.LAST_EDITED) { item -> item.listItem }.take(3) }
@@ -46,6 +51,19 @@ fun HomeScreen(onOpenProjectStudio: () -> Unit, onOpenEditStudio: () -> Unit, on
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // Takes interrupted by a crash or power loss were saved up to their last second (blueprint Part 17).
+        if (recovered > 0) {
+            StudioCard(Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.recovered_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    pluralStringResource(R.plurals.recovered_body, recovered, recovered),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
+                )
+                QuietButton(stringResource(R.string.action_ok), { container.recoveredTakes.value = 0 }, Modifier.fillMaxWidth())
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StudioEntryCard(
                 icon = StudioIcons.FolderPlus,

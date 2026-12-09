@@ -105,6 +105,17 @@ jobs:
       - name: Run Android lint
         run: ./gradlew lintDebug --stacktrace
 
+      # Room writes the database layout here. It must be committed so later versions can migrate
+      # saved projects safely; printing it lets new layouts be copied from the log.
+      - name: Show database schema
+        if: always()
+        run: |
+          for f in app/schemas/*/*.json; do
+            [ -f "$f" ] || continue
+            echo "===== $f"
+            cat "$f"
+          done
+
       - name: Upload test and lint reports
         if: always()
         uses: actions/upload-artifact@v6
