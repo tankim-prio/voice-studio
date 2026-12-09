@@ -204,8 +204,8 @@ fun VoicePanel(project: EditProject, ui: EditorUi, vm: EditorViewModel) {
             Text(stringResource(R.string.ed_select_clip_first))
             return@ToolPanel
         }
-        TileGrid(4, VoiceChanger.entries.map { preset ->
-            { m: Modifier ->
+        TileGrid(4, VoiceChanger.entries.map<VoiceChanger, @Composable (Modifier) -> Unit> { preset ->
+            { m ->
                 val selected = preset.applyTo(clip.process) == clip.process
                 ToolTile(StudioIcons.Voice, stringResource(voiceLabel(preset)), { vm.updateClipsDraft { c -> c.copy(process = preset.applyTo(c.process)) } }, m, selected = selected)
             }
