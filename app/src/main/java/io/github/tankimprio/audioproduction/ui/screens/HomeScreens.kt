@@ -20,7 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -71,18 +74,19 @@ fun HomeScreen(onOpenProjectStudio: () -> Unit, onOpenEditStudio: () -> Unit, on
                 QuietButton(stringResource(R.string.action_ok), { container.recoveredTakes.value = 0 }, Modifier.fillMaxWidth())
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Both pills always the same height, even when one name wraps.
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StudioEntryCard(
                 icon = StudioIcons.FolderPlus,
                 title = stringResource(R.string.home_project_studio),
                 onClick = onOpenProjectStudio,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             StudioEntryCard(
                 icon = StudioIcons.Waveform,
                 title = stringResource(R.string.home_edit_studio),
                 onClick = onOpenEditStudio,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
 
@@ -106,7 +110,7 @@ fun HomeScreen(onOpenProjectStudio: () -> Unit, onOpenEditStudio: () -> Unit, on
     }
 }
 
-/** One of the two equal, square main buttons on Home (owner's decision): accent colour, icon and name only. */
+/** One of the two equal main buttons on Home (owner's choice: yellow pills): accent colour, icon and name only. */
 @Composable
 private fun StudioEntryCard(
     icon: ImageVector,
@@ -117,23 +121,23 @@ private fun StudioEntryCard(
     val colors = StudioTheme.colors
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         color = colors.action,
         contentColor = colors.onAction,
-        modifier = modifier.aspectRatio(1f),
+        modifier = modifier.heightIn(min = 56.dp),
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(12.dp),
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(44.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
             Text(
                 title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(start = 8.dp),
             )
         }
     }
