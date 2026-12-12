@@ -215,3 +215,4 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   bounce, voice bars grow, name fades in), drawn in Compose code — no image/video/Lottie files or new libraries;
   once per app start, tap to skip. By day all waveforms (meters, takes, timeline, Edit Studio clips and overview)
   are drawn in the dark text colour #172338 for contrast; the coloured loudness bars stay at night.
+- 2026-12-13 — Owner: the opening animation lasts 3 s.

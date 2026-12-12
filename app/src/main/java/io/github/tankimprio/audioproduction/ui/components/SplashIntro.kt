@@ -36,8 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.tankimprio.audioproduction.R
 
-/** Length of the opening animation (owner's decision: 2 s). */
-private const val INTRO_MS = 2000
+/** Length of the opening animation (owner's decision: 3 s). */
+private const val INTRO_MS = 3000
 
 private val LogoYellow = Color(0xFFF2C14E)
 private val LogoNavy = Color(0xFF172338)

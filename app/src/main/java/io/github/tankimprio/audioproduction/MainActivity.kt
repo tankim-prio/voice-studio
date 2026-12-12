@@ -67,7 +67,7 @@ class MainActivity : AppCompatActivity() {
 
             CompositionLocalProvider(LocalDensity provides density, LocalAppContainer provides container) {
                 VoiceStudioTheme(night = night) {
-                    // The 2 s logo animation, once per app start (kept across rotation and language change).
+                    // The 3 s logo animation, once per app start (kept across rotation and language change).
                     var intro by rememberSaveable { mutableStateOf(true) }
                     Box {
                         VoiceStudioApp(
