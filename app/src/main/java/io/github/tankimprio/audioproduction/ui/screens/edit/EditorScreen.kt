@@ -243,7 +243,8 @@ private fun SmallIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, des
 /** A small picture of the whole edit with the visible window marked; tap or drag to jump. */
 @Composable
 private fun Overview(project: EditProject, ui: EditorUi, vm: EditorViewModel) {
-    val accent = StudioTheme.colors.accent
+    // The view box and playhead line in white at night (owner's decision), dark by day; dragging moves them.
+    val marker = MaterialTheme.colorScheme.onBackground
     val bars = 160
     val levels = remember(project, ui.peaks) { overviewLevels(project, ui.peaks, bars) }
     val total = max(1L, project.duration)
@@ -270,9 +271,9 @@ private fun Overview(project: EditProject, ui: EditorUi, vm: EditorViewModel) {
         val visible = ui.framesPerDp * (w / density) * 1.0f
         val a = ((ui.playhead - visible / 2) / total * w).coerceIn(0f, w)
         val b = ((ui.playhead + visible / 2) / total * w).coerceIn(0f, w)
-        drawRoundRect(accent, Offset(a, 1f), Size(max(4f, b - a), h - 2), CornerRadius(6f), style = Stroke(2 * density))
+        drawRoundRect(marker, Offset(a, 1f), Size(max(4f, b - a), h - 2), CornerRadius(6f), style = Stroke(2 * density))
         val px = ui.playhead.toFloat() / total * w
-        drawLine(accent, Offset(px, 0f), Offset(px, h), strokeWidth = 2 * density)
+        drawLine(marker, Offset(px, 0f), Offset(px, h), strokeWidth = 2 * density)
     }
 }
 

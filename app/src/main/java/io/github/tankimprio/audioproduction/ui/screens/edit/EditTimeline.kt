@@ -32,7 +32,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -54,7 +53,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.tankimprio.audioproduction.R
-import io.github.tankimprio.audioproduction.ui.components.waveColor
 import io.github.tankimprio.audioproduction.domain.edit.EditClip
 import io.github.tankimprio.audioproduction.domain.edit.EditJobs
 import io.github.tankimprio.audioproduction.domain.edit.EditProject
@@ -390,7 +388,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWave(
     val per = Waveforms.SAMPLES_PER_PEAK
     val offset = if (rendered) 0L else c.sourceStart
     val mid = y + h / 2
-    val step = 2f * density
+    // Peak waveform (owner's sample): one line per pixel, so it reads as one smooth filled shape.
+    val step = 1f
     var x = max(a, 0f)
     val end = min(b, size.width)
     val framesPerPx = s.framesPerDp / density
@@ -402,10 +401,13 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWave(
         val iEnd = min(peaks.size - 1, (f1 / per).toInt())
         while (i <= iEnd) { if (i >= 0) peak = max(peak, peaks[i]); i++ }
         val half = peak * (h / 2 - 2)
-        if (half > 0.5f) drawLine(waveColor(peak), Offset(x, mid - half), Offset(x, mid + half), strokeWidth = 1.2f * density, cap = StrokeCap.Round)
+        drawLine(PEAK_WAVE, Offset(x, mid - max(half, 0.5f)), Offset(x, mid + max(half, 0.5f)), strokeWidth = 1.2f)
         x += step
     }
 }
 
 /** How long a clip is held to start selection mode. */
 private const val HOLD_MS = 1000L
+
+/** Mint green of the clips' peak waveform (owner's sample). */
+private val PEAK_WAVE = Color(0xFF45D69A)

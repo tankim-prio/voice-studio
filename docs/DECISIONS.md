@@ -189,3 +189,6 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   Touching pieces of one recording join without new audio as before; any other selection of clips on one track
   is mixed (clip effects, fades and gain included; track settings left to the track) into one new 32-bit float
   WAV source and replaces them as one clip. Gaps stay silent. Undo restores the clips.
+- **Update:** Edit Studio clips use a peak waveform instead (owner's sample, editor style): one line per
+  pixel in mint green #45D69A, a smooth filled shape. The coloured bars stay in the overview above Play, whose
+  view box and playhead are now white at night (dark by day).
