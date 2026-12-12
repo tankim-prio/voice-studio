@@ -213,11 +213,7 @@ fun RecordingStudioScreen(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SceneLine(
-            timeline = timeline,
-            index = index,
-            onOpenTimeline = onOpenTimeline.takeIf { timeline.isComplete && idle },
-        )
+        SceneLine(timeline = timeline, index = index)
         SpeakerCard(
             slot = slot,
             mode = dialogue.mode,
@@ -268,6 +264,12 @@ fun RecordingStudioScreen(
                     WorkProgress(stringResource(R.string.import_working), sessionState.importProgress)
                 }
             outcome != null && !savedCleanly -> OutcomeStrip(outcome)
+            // Every speaker is recorded: the next step is the timeline (owner's request).
+            timeline.isComplete && idle -> ActionButton(
+                text = stringResource(R.string.record_next_step, timeline.requiredTakes),
+                onClick = onOpenTimeline,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         RecorderControls(
@@ -276,12 +278,13 @@ fun RecordingStudioScreen(
             countdown = countdown,
             busy = sessionState.busy,
             canGoBack = index > 0 && idle,
-            canGoOn = index < slots.lastIndex && idle,
+            canGoOn = idle && (index < slots.lastIndex || timeline.isComplete),
+            nextIsTimeline = index == slots.lastIndex && timeline.isComplete,
             onPrevious = { goTo(slots[index - 1]) },
             onPause = { if (live.paused) session.resume() else session.pause() },
             onRecord = ::onRecordPressed,
             onMicTest = { showMicTest = true },
-            onNext = { goTo(slots[index + 1]) },
+            onNext = { if (index < slots.lastIndex) goTo(slots[index + 1]) else onOpenTimeline() },
         )
     }
 

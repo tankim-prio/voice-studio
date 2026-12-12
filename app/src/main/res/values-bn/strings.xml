@@ -346,14 +346,11 @@
     <string name="timeline_gap_hint">প্রতিটি ডায়ালগ আগেরটি শেষ হওয়ার পর এই বিরতি দিয়ে শুরু হয়।</string>
     <string name="timeline_trim">নীরবতা ছাঁটুন</string>
     <string name="timeline_trim_hint">টাইমলাইনে প্রতিটি টেকের শুরু ও শেষের নীরবতা বাদ দেয়। টেকগুলো নিজে বদলায় না।</string>
-    <string name="timeline_confirm_title">সিন কনফার্ম করুন</string>
-    <string name="timeline_confirm_body">পুরো সিনটি শুনুন। ঠিক শোনালে কনফার্ম করুন: চূড়ান্ত সিন ফাইল তৈরি হবে আর সিনটি সম্পন্ন হবে।</string>
-    <string name="timeline_confirm_needs_all">আগে প্রত্যেক বক্তার টেক রেকর্ড করুন; তারপর সিন কনফার্ম করা যাবে।</string>
-    <string name="timeline_confirm_action">সিন কনফার্ম করুন</string>
+    <string name="timeline_confirm_needs_all">আগে প্রত্যেক বক্তার টেক রেকর্ড করুন; তারপর সিন এক্সপোর্ট করা যাবে।</string>
     <string name="timeline_rendering">চূড়ান্ত সিন তৈরি হচ্ছে…</string>
     <string name="timeline_render_failed">সিনটি তৈরি করা যায়নি। খালি জায়গা দেখে আবার চেষ্টা করুন।</string>
     <string name="timeline_completed_title">সিন সম্পন্ন</string>
-    <string name="timeline_completed_body">চূড়ান্ত সিন: %1$s। টেক, বিরতি বা ক্লিপ বদলালে আবার কনফার্ম না করা পর্যন্ত এটি চলমান থাকবে।</string>
+    <string name="timeline_completed_body">তৈরি সিন: %1$s। টেক, বিরতি, ক্লিপ বা নয়েজ সরানো বদলালে আবার এক্সপোর্ট না করা পর্যন্ত এটি চলমান থাকবে।</string>
     <string name="clip_title">%1$s · %2$s</string>
     <string name="clip_take">টাইমলাইনে ব্যবহৃত টেক</string>
     <string name="clip_take_row">টেক %1$s · %2$s</string>
@@ -385,7 +382,7 @@
     <string name="export_stereo">স্টেরিও</string>
     <string name="export_stereo_note">কিছু প্যান করা নেই, তাই মনোতে হুবহু একই শোনাবে আর ফাইল অর্ধেক ছোট হবে।</string>
     <string name="export_stereo_note_panned">কিছু ক্লিপ প্যান করা: বাম-ডান রাখতে স্টেরিও বাছুন।</string>
-    <string name="export_formats_later">এই সংস্করণে WAV। FLAC, AAC ও MP3 এক্সপোর্ট আপডেটে আসবে।</string>
+    <string name="export_formats_later">এখানে: পুরো সিন বা আলাদা ট্র্যাক WAV-এ। MP3, FLAC, M4A ও Opus: তৈরি সিনের ডাউনলোড থেকে।</string>
     <string name="export_action">কোথায় সেভ করবেন বাছুন</string>
     <string name="export_working">এক্সপোর্ট হচ্ছে…</string>
     <string name="export_failed">এক্সপোর্ট শেষ হয়নি। খালি জায়গা দেখে আবার চেষ্টা করুন।</string>
@@ -476,7 +473,6 @@
     <string name="record_record">রেকর্ড</string>
     <string name="record_stop">থামান</string>
     <string name="record_mic_test_short">মাইক টেস্ট</string>
-    <string name="record_timeline_link">টাইমলাইন</string>
     <string name="takes_sheet_title">%1$s · টেক (%2$d)</string>
     <string name="room_quiet">শান্ত</string>
     <string name="room_some_noise">কিছু শব্দ</string>
@@ -510,6 +506,8 @@
     <string name="noise_cleaning">পেছনের শব্দ সরানো হচ্ছে…</string>
 
     <string name="cd_previous_speaker">আগের বক্তা</string>
+    <string name="record_next_step">সব %1$d টা রেকর্ড শেষ · পরের ধাপ: টাইমলাইন ›</string>
+    <string name="cd_open_timeline">পরের ধাপ: টাইমলাইন খুলুন</string>
     <string name="cd_next_speaker">পরের বক্তা</string>
     <string name="cd_play_take">%1$s চালান</string>
     <string name="cd_pause_take">%1$s থামান</string>
@@ -1054,4 +1052,30 @@
         <item quantity="other">%1$dটি ফাইল বাছাই হয়েছে</item>
     </plurals>
     <!-- EDIT STUDIO END -->
+    <string name="title_scene_result">তৈরি সিন</string>
+    <string name="noise_spectrum_title">ঘরের নয়েজ (ফ্রিকোয়েন্সি)</string>
+    <string name="noise_spectrum_strongest">সবচেয়ে বেশি প্রায় %1$s-এ। বাঁয়ে নিচু গুনগুন, ডানে শোঁ শোঁ শব্দ।</string>
+    <string name="room_tone_listen">শুনুন</string>
+    <string name="room_tone_stop_listening">থামান</string>
+    <string name="export_scene_title">সিন এক্সপোর্ট করুন</string>
+    <string name="export_scene_body">ঘরের নয়েজ সরানো হবে, প্রতিটা টেক অটো ভলিউম পাবে আর সব টেক জোড়া দিয়ে একটা সিন হবে। তারপর শুনতে পারবেন আর WAV, MP3 সহ আরও ফরম্যাটে সেভ করতে পারবেন।</string>
+    <string name="timeline_open_result">তৈরি সিন খুলুন</string>
+    <string name="result_noise_removed">ঘরের নয়েজ সরানো হয়েছে (%1$s)</string>
+    <string name="result_noise_off">ঘরের নয়েজ সরানো হয়নি (বন্ধ)</string>
+    <string name="result_auto_level_on">অটো ভলিউম (−18 LUFS)</string>
+    <string name="result_auto_level_off">অটো ভলিউম বন্ধ</string>
+    <string name="result_takes_joined">%1$d টা টেক জোড়া দিয়ে একটা সিন</string>
+    <string name="result_listen">শুনুন</string>
+    <string name="result_missing">তৈরি সিনের ফাইল পাওয়া যাচ্ছে না। টাইমলাইনে ফিরে আবার এক্সপোর্ট করুন।</string>
+    <string name="result_back_to_timeline">টাইমলাইনে ফিরুন</string>
+    <string name="result_download">ডাউনলোড</string>
+    <string name="result_format">ফরম্যাট</string>
+    <string name="result_quality">কোয়ালিটি</string>
+    <string name="result_bitrate">%1$d kbps</string>
+    <string name="result_lossless_note">পুরো কোয়ালিটি (lossless), ফাইল বড়।</string>
+    <string name="result_lossy_note">ফাইল ছোট, কোয়ালিটি একটু কম।</string>
+    <string name="result_save">ফোনে সেভ করুন</string>
+    <string name="result_saved">%1$s হিসেবে সেভ হয়েছে</string>
+    <string name="result_share">শেয়ার করুন</string>
+    <string name="result_more_options">আলাদা ট্র্যাক ও আরও WAV অপশন</string>
 </resources>

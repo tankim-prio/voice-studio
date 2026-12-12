@@ -21,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,10 +64,14 @@ import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
  * without scrolling (owner's decision): scene line, speaker and script, recorder with a listen row, controls.
  */
 
-/** "Scene 02 · School   Recorded 1 of 2 · Speaker 2 / 2" on one line and a thin progress bar. */
+/**
+ * "Scene 02 · School      Speaker 2 / 4" on one line and a thin bar of the recorded share. The scene name
+ * gets the room (it was squeezed to "S…" next to longer text); the next step is a button of its own.
+ */
 @Composable
-internal fun SceneLine(timeline: SceneTimeline, index: Int, onOpenTimeline: (() -> Unit)?) {
+internal fun SceneLine(timeline: SceneTimeline, index: Int) {
     val fraction = timeline.recordedTakes.toFloat() / timeline.requiredTakes.coerceAtLeast(1)
+    val progressText = stringResource(R.string.record_progress, timeline.recordedTakes, timeline.requiredTakes)
     StudioCard(Modifier.fillMaxWidth(), padding = 10.dp) {
         // One line: the scene on the left, the progress (or the way to the timeline when done) on the right.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -80,22 +83,18 @@ internal fun SceneLine(timeline: SceneTimeline, index: Int, onOpenTimeline: (() 
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             Text(
-                stringResource(R.string.record_progress, timeline.recordedTakes, timeline.requiredTakes) + " · " +
-                    stringResource(R.string.record_position, index + 1, timeline.slots.size),
+                stringResource(R.string.record_position, index + 1, timeline.slots.size),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
-            if (onOpenTimeline != null) {
-                TextButton(onClick = onOpenTimeline) {
-                    Text(stringResource(R.string.record_timeline_link))
-                    Icon(StudioIcons.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp))
-                }
-            }
         }
         LinearProgressIndicator(
             progress = { fraction },
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp)
+                .semantics { contentDescription = progressText },
             color = if (timeline.isComplete) StudioTheme.colors.successText else MaterialTheme.colorScheme.primary,
         )
     }
@@ -391,6 +390,8 @@ internal fun RecorderControls(
     busy: Boolean,
     canGoBack: Boolean,
     canGoOn: Boolean,
+    /** On the last speaker of a fully recorded scene the › arrow opens the timeline. */
+    nextIsTimeline: Boolean,
     onPrevious: () -> Unit,
     onPause: () -> Unit,
     onRecord: () -> Unit,
@@ -438,7 +439,10 @@ internal fun RecorderControls(
         }
         LabeledControl("") {
             OutlinedIconButton(onClick = onNext, enabled = canGoOn, modifier = Modifier.size(48.dp)) {
-                Icon(StudioIcons.ChevronRight, contentDescription = stringResource(R.string.cd_next_speaker))
+                Icon(
+                    StudioIcons.ChevronRight,
+                    contentDescription = stringResource(if (nextIsTimeline) R.string.cd_open_timeline else R.string.cd_next_speaker),
+                )
             }
         }
     }

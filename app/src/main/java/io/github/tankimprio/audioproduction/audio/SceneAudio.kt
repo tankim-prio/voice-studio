@@ -233,13 +233,27 @@ object SceneAudio {
         stream.flush()
     }
 
+    /** Writes the whole [source] with [gain] into an encoder [sink] (FLAC, MP3, AAC, Opus or WAV). */
+    suspend fun encode(source: PlaybackSource, gain: Float, sink: AudioSink, progress: (Float) -> Unit) = withContext(Dispatchers.IO) {
+        val channels = source.channels
+        val planar = Array(channels) { FloatArray(PUMP_FRAMES) }
+        pump(source, gain, null) { buf, count, fraction ->
+            val frames = count / channels
+            for (f in 0 until frames) for (c in 0 until channels) planar[c][f] = buf[f * channels + c]
+            sink.write(planar, frames)
+            progress(fraction)
+        }
+    }
+
+    private const val PUMP_FRAMES = 8192
+
     /**
      * Reads the whole source with [gain] applied. When [channels] differs from the source (mono ↔ stereo),
      * the audio is converted: stereo to mono averages, mono to stereo copies.
      */
     private suspend fun pump(source: PlaybackSource, gain: Float, channels: Int?, sink: (FloatArray, Int, Float) -> Unit) {
         source.seek(0)
-        val frames = 8192
+        val frames = PUMP_FRAMES
         val inCh = source.channels
         val outCh = channels ?: inCh
         val buf = FloatArray(frames * inCh)

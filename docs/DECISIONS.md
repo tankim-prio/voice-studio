@@ -111,6 +111,19 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   not recording; Previous / Next are arrow buttons at both ends of the control row.
 - **Countdown 2, 1** before every take and the room tone (owner's choice, was 3, 2, 1).
 
+## 2026-12-12 — After recording: timeline, noise graph, export and the finished scene
+- **Owner's request (phone video):** after the last dialogue nothing showed the next step. Now a full-width
+  "All N recorded · Next: Timeline" button appears on the recording screen, and › on the last speaker opens
+  the timeline.
+- **Timeline order:** timeline, then the noise card (room tone level, a 48-band frequency graph of the room tone
+  measured from the recording, the strongest frequency, Listen, strength), then arrangement, then Export.
+- **Export = Confirm:** one Export button removes the noise, applies the automatic volume, joins the takes into
+  the scene file (this is the former Confirm) and opens the finished-scene screen. One step less for beginners.
+- **Finished scene:** lists what was done (honestly shows when noise removal or automatic volume is off), plays
+  the scene file, and downloads WAV / FLAC (24 or 16-bit), MP3 (LAME), M4A (AAC) or Opus at 48 kHz, the
+  scene's own rate (no resampling). The formats reuse the Edit Studio's encoders; a format the phone cannot
+  encode is not offered. Saved through the system file picker (no storage permission), then Share.
+
 ## 2026-12-12 — Microphone mode and automatic volume
 - **Problem (owner's phone test):** takes played back far too quietly, even at full phone volume, while other
   apps recorded at a normal level. Cause: the raw UNPROCESSED input with the phone's automatic gain switched

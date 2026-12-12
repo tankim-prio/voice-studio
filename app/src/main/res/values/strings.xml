@@ -350,14 +350,11 @@
     <string name="timeline_gap_hint">Each dialogue starts right after the previous one ends, plus this gap.</string>
     <string name="timeline_trim">Trim silence</string>
     <string name="timeline_trim_hint">Skips the silence at the start and end of each take on the timeline. The takes themselves are not changed.</string>
-    <string name="timeline_confirm_title">Confirm the scene</string>
-    <string name="timeline_confirm_body">Listen to the whole scene. When it sounds right, confirm it: the final scene file is made and the scene becomes Completed.</string>
-    <string name="timeline_confirm_needs_all">Record every speaker\'s take first; then the scene can be confirmed.</string>
-    <string name="timeline_confirm_action">Confirm scene</string>
+    <string name="timeline_confirm_needs_all">Record every speaker\'s take first; then the scene can be exported.</string>
     <string name="timeline_rendering">Making the final scene…</string>
     <string name="timeline_render_failed">The scene could not be made. Check the free space and try again.</string>
     <string name="timeline_completed_title">Scene completed</string>
-    <string name="timeline_completed_body">Final scene: %1$s. Changing a take, the gap or a clip makes it In progress until you confirm again.</string>
+    <string name="timeline_completed_body">Finished scene: %1$s. Changing a take, the gap, a clip or the noise removal makes it In progress until you export again.</string>
     <string name="clip_title">%1$s · %2$s</string>
     <string name="clip_take">Take used on the timeline</string>
     <string name="clip_take_row">Take %1$s · %2$s</string>
@@ -389,7 +386,7 @@
     <string name="export_stereo">Stereo</string>
     <string name="export_stereo_note">Nothing is panned, so mono sounds exactly the same and the file is half the size.</string>
     <string name="export_stereo_note_panned">Some clips are panned: choose stereo to keep left and right.</string>
-    <string name="export_formats_later">WAV in this version. FLAC, AAC and MP3 come with the export update.</string>
+    <string name="export_formats_later">Here: WAV for the whole scene or separate tracks. MP3, FLAC, M4A and Opus: use Download on the finished scene.</string>
     <string name="export_action">Choose where to save</string>
     <string name="export_working">Exporting…</string>
     <string name="export_failed">The export did not finish. Check the free space and try again.</string>
@@ -480,7 +477,6 @@
     <string name="record_record">Record</string>
     <string name="record_stop">Stop</string>
     <string name="record_mic_test_short">Mic test</string>
-    <string name="record_timeline_link">Timeline</string>
     <string name="takes_sheet_title">%1$s · takes (%2$d)</string>
     <string name="room_quiet">Quiet</string>
     <string name="room_some_noise">Some noise</string>
@@ -514,6 +510,8 @@
     <string name="noise_cleaning">Removing background noise…</string>
 
     <string name="cd_previous_speaker">Previous speaker</string>
+    <string name="record_next_step">All %1$d recorded · Next: Timeline ›</string>
+    <string name="cd_open_timeline">Next step: open the timeline</string>
     <string name="cd_next_speaker">Next speaker</string>
     <string name="cd_play_take">Play %1$s</string>
     <string name="cd_pause_take">Pause %1$s</string>
@@ -1058,4 +1056,30 @@
         <item quantity="other">%1$d files picked</item>
     </plurals>
     <!-- EDIT STUDIO END -->
+    <string name="title_scene_result">Finished scene</string>
+    <string name="noise_spectrum_title">Noise in the room (frequencies)</string>
+    <string name="noise_spectrum_strongest">Strongest at about %1$s. Low hum is on the left, hiss on the right.</string>
+    <string name="room_tone_listen">Listen</string>
+    <string name="room_tone_stop_listening">Stop</string>
+    <string name="export_scene_title">Export the scene</string>
+    <string name="export_scene_body">Room noise is removed, every take gets its automatic volume and all takes are joined into one scene. Then you can listen to it and save it as WAV, MP3 and more.</string>
+    <string name="timeline_open_result">Open the finished scene</string>
+    <string name="result_noise_removed">Room noise removed (%1$s)</string>
+    <string name="result_noise_off">Room noise not removed (switched off)</string>
+    <string name="result_auto_level_on">Automatic volume (−18 LUFS)</string>
+    <string name="result_auto_level_off">Automatic volume is off</string>
+    <string name="result_takes_joined">%1$d takes joined into one scene</string>
+    <string name="result_listen">Listen</string>
+    <string name="result_missing">The finished scene file is missing. Go back to the timeline and export again.</string>
+    <string name="result_back_to_timeline">Back to the timeline</string>
+    <string name="result_download">Download</string>
+    <string name="result_format">Format</string>
+    <string name="result_quality">Quality</string>
+    <string name="result_bitrate">%1$d kbps</string>
+    <string name="result_lossless_note">Full quality (lossless), larger file.</string>
+    <string name="result_lossy_note">Smaller file, slightly lower quality.</string>
+    <string name="result_save">Save to phone</string>
+    <string name="result_saved">Saved as %1$s</string>
+    <string name="result_share">Share</string>
+    <string name="result_more_options">Separate tracks and more WAV options</string>
 </resources>

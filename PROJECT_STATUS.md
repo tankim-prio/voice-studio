@@ -82,6 +82,9 @@ recording screen without scrolling, live input meter before recording.
 | Countdown before every take and the room tone: 2, 1 (was 3, 2, 1) | Completed — not yet tested on a phone |
 | Fixes: meter scale labels no longer overlap ("−60 dB"); room level says "Measuring…" instead of "—" at first | Completed — not yet tested on a phone |
 | Microphone mode in Settings: Normal (default, louder, like other apps) / Studio (raw) | Completed — not yet tested on a phone |
+| Recording screen: when every speaker is recorded, a "Next: Timeline" button appears (and › on the last speaker opens the timeline); scene name no longer squeezed to "S…" | Completed — not yet tested on a phone |
+| Timeline: noise card right under the timeline with the room tone's frequency graph, strongest frequency, Listen, strength; one Export button (processes and confirms the scene) | Completed — not yet tested on a phone |
+| Finished-scene screen: what was done, player, Download as WAV / FLAC (16/24-bit), MP3 / M4A (AAC) / Opus (bitrate choice), Share; separate tracks via the WAV sheet | Completed — not yet tested on a phone |
 | Automatic volume (on by default): every take towards −18 LUFS without passing −1 dBFS, in playback, timeline, Confirm and export; originals untouched | Tested — 6 JVM unit tests (BS.1770 reference level, target reached, peak ceiling, limits, silence); phone test pending |
 | Live input meter before recording, with dB value and Good / Loud / Clipping in green / yellow / red | Completed — not yet tested on a phone |
 | Android build on Actions (unit tests, signed release APK, lint) | Tested — run 48961129115 succeeded (unit tests, signed release APK, lint) |

@@ -92,7 +92,13 @@ fun RoomToneChip(tone: SceneRoomTone, onClick: () -> Unit, enabled: Boolean, mod
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun RoomToneCard(tone: SceneRoomTone, onLevel: (NoiseCleanLevel) -> Unit, onRecord: () -> Unit) {
+fun RoomToneCard(
+    tone: SceneRoomTone,
+    onLevel: (NoiseCleanLevel) -> Unit,
+    onRecord: () -> Unit,
+    listening: Boolean,
+    onListen: () -> Unit,
+) {
     StudioCard(Modifier.fillMaxWidth()) {
         SectionHeader(stringResource(R.string.noise_title))
         if (tone.state == RoomToneState.RECORDED) {
@@ -104,6 +110,8 @@ fun RoomToneCard(tone: SceneRoomTone, onLevel: (NoiseCleanLevel) -> Unit, onReco
                 db = dbText(tone.noiseDb),
                 modifier = Modifier.padding(top = 8.dp),
             )
+            // What the noise was made of, from the room tone recorded at the start of the scene.
+            NoiseSpectrum(tone, Modifier.padding(top = 10.dp))
             Text(
                 stringResource(R.string.noise_level_label),
                 style = MaterialTheme.typography.labelLarge,
@@ -120,12 +128,20 @@ fun RoomToneCard(tone: SceneRoomTone, onLevel: (NoiseCleanLevel) -> Unit, onReco
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
             )
-            QuietButton(
-                text = stringResource(R.string.room_tone_record_again),
-                icon = StudioIcons.Mic,
-                onClick = onRecord,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                QuietButton(
+                    text = stringResource(if (listening) R.string.room_tone_stop_listening else R.string.room_tone_listen),
+                    icon = if (listening) StudioIcons.Pause else StudioIcons.Play,
+                    onClick = onListen,
+                    modifier = Modifier.weight(1f),
+                )
+                QuietButton(
+                    text = stringResource(R.string.room_tone_record_again),
+                    icon = StudioIcons.Mic,
+                    onClick = onRecord,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         } else {
             Text(
                 stringResource(R.string.noise_none_body, RoomTone.CAPTURE_SECONDS),

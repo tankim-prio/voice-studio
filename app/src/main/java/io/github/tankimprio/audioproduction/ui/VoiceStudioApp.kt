@@ -62,6 +62,7 @@ import io.github.tankimprio.audioproduction.ui.screens.project.ScenesScreen
 import io.github.tankimprio.audioproduction.ui.screens.project.VoiceProfileScreen
 import io.github.tankimprio.audioproduction.ui.screens.record.RecordingStudioScreen
 import io.github.tankimprio.audioproduction.ui.screens.record.RoomToneScreen
+import io.github.tankimprio.audioproduction.ui.screens.timeline.SceneResultScreen
 import io.github.tankimprio.audioproduction.ui.screens.timeline.TimelineScreen
 import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
 import kotlinx.coroutines.launch
@@ -83,6 +84,7 @@ object Routes {
     const val SPEAKER = "speaker"
     const val RECORD = "scene/{sceneId}/record?dialogue={dialogue}&speaker={speaker}"
     const val TIMELINE = "scene/{sceneId}/timeline"
+    const val RESULT = "scene/{sceneId}/result"
     const val NEXT = "next"
     const val ROOM_TONE = "scene/{sceneId}/room-tone?dialogue={dialogue}&speaker={speaker}&next={next}"
 
@@ -104,6 +106,7 @@ object Routes {
         if (params.isNotEmpty()) append("?" + params.joinToString("&"))
     }
     fun timeline(sceneId: String) = "scene/$sceneId/timeline"
+    fun result(sceneId: String) = "scene/$sceneId/result"
     fun roomTone(sceneId: String, next: String, dialogueId: String? = null, characterId: String? = null) = buildString {
         append("scene/$sceneId/room-tone?next=$next")
         dialogueId?.let { append("&dialogue=$it") }
@@ -127,6 +130,7 @@ object Routes {
         SCENE -> R.string.title_scene
         RECORD -> R.string.title_recording
         TIMELINE -> R.string.title_timeline
+        RESULT -> R.string.title_scene_result
         ROOM_TONE -> R.string.title_room_tone
         VOICE -> R.string.title_voice
         else -> Tabs.firstOrNull { it.route == route }?.label ?: R.string.app_name
@@ -289,6 +293,14 @@ fun VoiceStudioApp(
                     sceneId = sceneId,
                     onRecord = { dialogueId, characterId -> openRecorder(sceneId, dialogueId, characterId) },
                     onRoomTone = { navController.navigate(Routes.roomTone(sceneId, Routes.NEXT_BACK)) },
+                    onResult = { navController.navigate(Routes.result(sceneId)) { launchSingleTop = true } },
+                    onGone = { navController.leave(entry) },
+                )
+            }
+            composable(Routes.RESULT, arguments = listOf(navArgument(Routes.SCENE_ID) { type = NavType.StringType })) { entry ->
+                SceneResultScreen(
+                    sceneId = entry.requireArg(Routes.SCENE_ID),
+                    onBackToTimeline = { navController.popBackStack() },
                     onGone = { navController.leave(entry) },
                 )
             }

@@ -22,8 +22,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** Export choices offered in V1 (blueprint Part 15). FLAC / AAC / MP3 arrive with the export step. */
+/** A file format with its quality: [bits] for WAV / FLAC, [bitrateKbps] for MP3, M4A and Opus. */
+data class FileChoice(val format: ExportFormat, val bits: Int = 24, val bitrateKbps: Int = 192)
+
 data class ExportOptions(val sampleRate: Int = StudioAudio.SAMPLE_RATE, val bits: Int = 24, val stereo: Boolean = false) {
     val settings: SceneAudio.ExportSettings
         get() = SceneAudio.ExportSettings(sampleRate, if (bits == 16) SampleFormat.PCM_16 else SampleFormat.PCM_24, if (stereo) 2 else 1)
@@ -59,6 +63,63 @@ class Exporter(
 
     fun cancel() {
         job?.cancel()
+    }
+
+    /**
+     * The complete scene as one file in any format (the finished-scene screen): WAV and FLAC lossless,
+     * MP3 / M4A (AAC) / Opus lossy. Always 48 kHz, the scene's own rate, so nothing is resampled.
+     */
+    fun exportSceneAs(timeline: SceneTimeline, uri: Uri, choice: FileChoice, title: String) = launchExport {
+        val cleaned = cleaner.prepare(timeline) { report(it * 0.2f) }
+        val channels = if (SceneAudio.needsStereo(cleaned)) 2 else 1
+        SceneAudio.openScene(cleaned, channels).use { source ->
+            val gain = SafetyGain.forPeak(SceneAudio.measurePeakDb(source) { report(0.2f + it * 0.2f) })
+            encodeTo(uri, choice, channels, source.totalSamples, title) { sink ->
+                SceneAudio.encode(source, gain, sink) { report(0.4f + 0.6f * it) }
+            }
+        }
+        1
+    }
+
+    private suspend fun encodeTo(
+        uri: Uri,
+        choice: FileChoice,
+        channels: Int,
+        totalFrames: Long,
+        title: String,
+        body: suspend (AudioSink) -> Unit,
+    ) = withContext(Dispatchers.IO) {
+        val rate = StudioAudio.SAMPLE_RATE
+        val tags = mapOf("title" to title, "encoder" to "Voice Studio")
+        // MediaCodec formats are written by MediaMuxer, which needs a real file first.
+        val viaTemp = choice.format == ExportFormat.M4A || choice.format == ExportFormat.OPUS
+        val temp = File(context.cacheDir, "scene-export.${choice.format.extension}")
+        val out = if (viaTemp) null else context.contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("Cannot open $uri")
+        try {
+            val sink: AudioSink = when (choice.format) {
+                ExportFormat.WAV -> WavSink(out!!, rate, channels, if (choice.bits == 16) SampleFormat.PCM_16 else SampleFormat.PCM_24, totalFrames)
+                ExportFormat.FLAC -> FlacSink(out!!, rate, channels, if (choice.bits == 16) 16 else 24, totalFrames, tags)
+                ExportFormat.MP3 -> Mp3Sink(out!!, rate, channels, choice.bitrateKbps, tags)
+                ExportFormat.M4A, ExportFormat.OPUS -> MediaCodecSink(temp, choice.format, rate, channels, choice.bitrateKbps)
+            }
+            try {
+                body(sink)
+                sink.finish()
+            } catch (e: Throwable) {
+                sink.abort()
+                throw e
+            }
+        } finally {
+            runCatching {
+                out?.flush()
+                out?.close()
+            }
+        }
+        if (viaTemp) {
+            val dest = context.contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("Cannot open $uri")
+            dest.use { o -> temp.inputStream().use { it.copyTo(o, 1 shl 16) } }
+            temp.delete()
+        }
     }
 
     /** The complete scene as one file. */
@@ -151,5 +212,8 @@ class Exporter(
         /** A safe file name: no characters that file systems reject, and the .wav extension. */
         fun fileName(base: String): String =
             base.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim().take(120).ifEmpty { "Voice Studio" } + ".wav"
+
+        /** A safe file name with the extension of [format]. */
+        fun fileName(base: String, format: ExportFormat): String = fileName(base).removeSuffix(".wav") + "." + format.extension
     }
 }
