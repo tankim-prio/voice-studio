@@ -88,3 +88,21 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   effects and written to a chosen folder; the temporary copies are deleted afterwards.
 - **Owner decisions:** text size only Small/Medium/Large (90/100/120 %); day-mode main buttons black; status
   colours yellow (working) / green (done) / red (problem), always with words.
+
+## 2026-12-12 — Room tone and automatic noise removal
+- **Room tone, once per scene:** 20 s (owner's choice, instead of 10–15 s) of the silent room, recorded before
+  the first take. The first and last 0.5 s are ignored (tap, breath). It can be skipped, or recorded again from
+  the timeline; a new one only replaces the old one when it is complete.
+- **Stored as files, not in the database:** `scenes/<id>/roomtone/room-tone.wav` + `room-tone.properties`.
+  Avoids a Room migration (only schema 1 is committed); deleting a scene deletes its folder.
+- **Noise removal:** the existing spectral noise reduction with the room tone as its noise profile (more reliable
+  than guessing the noise from the takes). Strength Off / Light 6 dB / Medium 12 dB / Strong 18 dB; default
+  Medium as a gentle starting point. The look-ahead is compensated so a cleaned take keeps its exact length and
+  timing. Cleaned takes are a cache in `scenes/<id>/clean/<takeId>_<roomtone>-<level>.wav`, made once and used by
+  preview, Confirm, project playback and export alike; originals are never changed. Changing the room tone or
+  strength makes a confirmed scene "In progress" again.
+- **Live meter before recording:** the recorder can open the microphone only for the meter (nothing is written,
+  no audio focus, so other apps keep playing). It runs while the recording screen is visible and idle; starting a
+  take, the microphone test or leaving the screen closes it. Android shows its microphone indicator meanwhile.
+- **Recording screen:** fits on one screen on ordinary phones (takes in a sheet); on very small screens or with
+  very large text it scrolls instead of cutting content off.

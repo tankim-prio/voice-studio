@@ -69,10 +69,24 @@ no AI, $0). Nothing here is tested on a phone yet.
 | Android build on Actions (unit tests, signed release APK with MP3 native libraries, lint) | Tested — run 48361808205 succeeded |
 | AI features (voice cloning, AI noise removal, TTS) | Deferred — owner's decision: no AI, $0 |
 
+## Room tone, noise removal and one-screen recorder (branch `feat/edit-studio`)
+Owner's requests after testing: project page order, room tone per scene with automatic noise removal,
+recording screen without scrolling, live input meter before recording.
+
+| Item | Status |
+|---|---|
+| Project page: project, Characters, Scenes, then Progress (play + export) at the bottom | Completed — not yet tested on a phone |
+| Room tone: 20 s of the silent room before the first take of each scene (countdown, meter, start again / skip; re-record from the timeline) | Completed — not yet tested on a phone |
+| Automatic noise removal with the room tone (Off / Light / Medium / Strong, default Medium) in preview, Confirm, project playback and export; originals untouched | Tested — 7 JVM unit tests (length/alignment kept, noise lowered > 8 dB, voice kept); phone test pending |
+| Recording screen on one screen (takes in a sheet; scrolls only on very small screens or very large text) | Completed — not yet tested on a phone |
+| Live input meter before recording, with dB value and Good / Loud / Clipping in green / yellow / red | Completed — not yet tested on a phone |
+| Android build on Actions | Pending — run started |
+
 ## Next
 Owner phone test of the Edit Studio (and the Project Studio). Then real-device fixes and release (step 8).
 
 ## Owner actions
-1. Install the new APK and try: record every speaker of a scene → listen on the timeline → confirm → export.
+1. Install the new APK and try: Start recording in a scene → stay silent for the 20 s room tone → record every
+   speaker (watch the live meter) → listen on the timeline, compare noise removal Off / Medium → confirm → export.
 2. Try the microphone test in a quiet and in a noisy place.
 3. Report anything that looks wrong or confusing (screenshots help).

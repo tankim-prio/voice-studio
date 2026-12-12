@@ -898,9 +898,12 @@ class EditorViewModel(private val container: AppContainer, private val editId: S
      * Brings a Project Studio scene in: each character's chosen takes on their own track, at the places
      * the automatic arrangement gave them, so the scene can be mixed and finished here.
      */
-    fun importScene(timeline: io.github.tankimprio.audioproduction.data.SceneTimeline) {
+    fun importScene(scene: io.github.tankimprio.audioproduction.data.SceneTimeline) {
         runWork(WorkKind.IMPORTING) { progress ->
             var p = saved ?: return@runWork null
+            // The takes as the scene sounds in Project Studio: with its room noise removed.
+            val share = if (scene.roomTone.cleans) 0.3f else 0f
+            val timeline = container.cleaner.prepare(scene) { f -> progress(f * share) }
             val start = _ui.value.playhead
             val slots = timeline.slots.filter { it.selected != null }
             if (slots.isEmpty()) return@runWork WorkKind.NOTHING_SELECTED
@@ -909,7 +912,7 @@ class EditorViewModel(private val container: AppContainer, private val editId: S
                 val take = slot.selected!!
                 val placed = timeline.arrangement.clip(slot.clipId) ?: return@forEachIndexed
                 val (id, file) = newSourceFile(p)
-                val r = container.editImporter.importWav(take.file, file) { f -> progress((i + f) / slots.size) }
+                val r = container.editImporter.importWav(take.file, file) { f -> progress(share + (1 - share) * (i + f) / slots.size) }
                 if (r !is EditImporter.Result.Imported) return@forEachIndexed
                 p = p.copy(sources = p.sources + EditSource(id, file.name, r.channels, r.frames, slot.character.name))
                 val tid = trackFor.getOrPut(slot.character.id) {
