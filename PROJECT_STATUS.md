@@ -91,7 +91,7 @@ recording screen without scrolling, live input meter before recording.
 | Finishing steps, one screen each: Timeline → Background noise → Arrangement → Export (Continue at the bottom, "Step n of 4"), then the finished scene; Done returns to the scene's screen. Scene screen: "Record again" is now "Edit". Recorder: › stays off until the speaker has a take, then turns solid white (night) / black (day) | Completed — not yet tested on a phone |
 | Simpler finishing screens (owner's phone test): scene screen keeps only Timeline + Edit, Add centred, newest dialogue on top; noise step and finished scene fit one screen with fewer words; last step is Render, then Export opens the finished scene; Done returns to the project's scene list | Completed — not yet tested on a phone |
 | Owner's follow-up: Start recording is yellow at night / black by day; ▶ on each dialogue plays its chosen takes; room tone starts with a Start button, no countdown, 15 s; Render and then Export sit at the bottom of the Arrangement step (3 steps) | Completed — not yet tested on a phone |
-| Android build on Actions (unit tests, signed release APK, lint) | Tested — run 48995834993 succeeded (unit tests, signed release APK, lint) |
+| Android build on Actions (unit tests, signed release APK, lint) | Tested — run 48999201428 succeeded (unit tests, signed release APK, lint) |
 
 ## Next
 Owner phone test of the Edit Studio (and the Project Studio). Then real-device fixes and release (step 8).
