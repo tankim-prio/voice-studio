@@ -1,6 +1,10 @@
 package io.github.tankimprio.audioproduction.ui.screens.project
 
 import androidx.compose.foundation.background
+import io.github.tankimprio.audioproduction.audio.SceneAudio
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,6 +97,9 @@ fun SceneScreen(
     val dialogues = rememberLoaded(sceneId) { repository.dialogues(sceneId) }?.value
     val loadedCharacters = rememberLoaded(sceneId) { repository.charactersForScene(sceneId) }
     val timeline = rememberLoaded(sceneId) { container.takes.timeline(sceneId) }?.value
+    val player = container.player
+    val playerState by player.state.collectAsStateWithLifecycle()
+    DisposableEffect(Unit) { onDispose { player.stop() } }
     val characters = loadedCharacters?.value.orEmpty()
 
     var showCreate by rememberSaveable { mutableStateOf(false) }
@@ -274,6 +281,10 @@ fun SceneScreen(
                         onRecord = { characterId -> onRecord(dialogue.id, characterId) },
                         onMove = { up -> container.appScope.launch { repository.moveDialogue(scene.id, dialogue.id, !up) } },
                         onDelete = { deletingId = dialogue.id },
+                        playing = playerState.playing && playerState.key == "dialogue:${dialogue.id}",
+                        onPlay = timeline?.takeIf { t -> t.dialogues.any { it.id == dialogue.id && it.speakers.any { s -> s.selected != null } } }?.let { t ->
+                            { player.toggle("dialogue:${dialogue.id}") { SceneAudio.openDialogue(t, dialogue.id) ?: error("Missing take file") } }
+                        },
                     )
                 }
             }
@@ -390,7 +401,7 @@ private fun RecordActionButton(text: String, onClick: () -> Unit, modifier: Modi
     Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = 52.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = StudioTheme.colors.record, contentColor = StudioTheme.colors.onRecord),
+        colors = ButtonDefaults.buttonColors(containerColor = StudioTheme.colors.startRecord, contentColor = StudioTheme.colors.onStartRecord),
         shape = MaterialTheme.shapes.medium,
     ) {
         Icon(StudioIcons.Mic, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -422,6 +433,9 @@ private fun DialogueRow(
     onRecord: (characterId: String) -> Unit,
     onMove: (up: Boolean) -> Unit,
     onDelete: () -> Unit,
+    /** Plays this dialogue's chosen takes; null until it is recorded. */
+    playing: Boolean = false,
+    onPlay: (() -> Unit)? = null,
 ) {
     val number = dialogueNumber(dialogue.position)
     StudioCard(modifier = Modifier.fillMaxWidth(), onClick = onEdit) {
@@ -458,6 +472,14 @@ private fun DialogueRow(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+            if (onPlay != null) {
+                IconButton(onClick = onPlay) {
+                    Icon(
+                        if (playing) StudioIcons.Pause else StudioIcons.Play,
+                        contentDescription = stringResource(if (playing) R.string.cd_pause_dialogue else R.string.cd_play_dialogue, number),
                     )
                 }
             }

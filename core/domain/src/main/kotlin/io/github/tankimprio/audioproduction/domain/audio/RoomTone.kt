@@ -19,13 +19,13 @@ enum class NoiseCleanLevel(val storageId: String, val reductionDb: Double) {
 }
 
 /**
- * Room tone: about 20 seconds of the room with nobody speaking, recorded once at the start of a scene.
+ * Room tone: 15 seconds of the room (owner's decision; 20 felt too long) with nobody speaking, recorded once at the start of a scene.
  * Its spectrum (the noise profile) tells the noise reduction exactly what to remove from every take of
  * the scene, which works better than guessing the noise from the takes themselves.
  */
 object RoomTone {
     /** Length of the room-tone recording. */
-    const val CAPTURE_SECONDS = 20
+    const val CAPTURE_SECONDS = 15
 
     /** A shorter room tone is not trusted (e.g. stopped after a second). */
     const val MIN_SECONDS = 3

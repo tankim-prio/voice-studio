@@ -111,6 +111,39 @@ object SceneAudio {
     }
 
     /**
+     * One dialogue as it sounds in the scene (its chosen takes, together when simultaneous), starting at 0;
+     * null when none of its speakers has a take yet.
+     */
+    fun openDialogue(timeline: SceneTimeline, dialogueId: String): MixSource? {
+        val dialogue = timeline.dialogues.firstOrNull { it.id == dialogueId } ?: return null
+        val parts = dialogue.speakers.mapNotNull { slot ->
+            val take = slot.selected ?: return@mapNotNull null
+            val placed = timeline.arrangement.clip(slot.clipId) ?: return@mapNotNull null
+            Triple(slot, take, placed)
+        }
+        if (parts.isEmpty()) return null
+        val start = parts.minOf { it.third.start }
+        val end = parts.maxOf { it.third.start + it.third.length }
+        val readers = mutableListOf<WavFileReader>()
+        val clips = parts.mapNotNull { (slot, take, placed) ->
+            val reader = WavFileReader.open(take.file) ?: return@mapNotNull null
+            readers += reader
+            MixClip(
+                source = reader,
+                timelineStart = placed.start - start,
+                sourceStart = ProjectRepositoryLengths.firstSample(take, timeline.scene.trimSilence),
+                length = placed.length,
+                volumeDb = slot.volumeDb + TakeLevels.gainDb(take.file),
+                pan = slot.pan,
+                voice = timeline.voiceOf(slot.character.id),
+            )
+        }
+        if (clips.isEmpty()) return null
+        val channels = if (parts.any { it.first.pan != 0.0 }) 2 else 1
+        return MixSource(SceneMixer(clips, channels, end - start), readers)
+    }
+
+    /**
      * One take, with or without a character's voice settings (for review and voice preview), at its
      * automatic volume like in the scene.
      */

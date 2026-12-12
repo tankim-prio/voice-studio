@@ -39,7 +39,6 @@ import io.github.tankimprio.audioproduction.data.SceneTimeline
 import io.github.tankimprio.audioproduction.domain.audio.TimeText
 import io.github.tankimprio.audioproduction.domain.project.WorkStatus
 import io.github.tankimprio.audioproduction.ui.components.ActionButton
-import io.github.tankimprio.audioproduction.ui.components.StudioCard
 import io.github.tankimprio.audioproduction.ui.components.WorkProgress
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
 import io.github.tankimprio.audioproduction.ui.rememberLoaded
@@ -49,18 +48,19 @@ import kotlinx.coroutines.launch
 
 /*
  * Finishing a scene, one screen per step (owner's decision 2026-12-12):
- * 1 Timeline → 2 Background noise → 3 Arrangement → 4 Export → finished scene.
+ * 1 Timeline → 2 Background noise → 3 Arrangement with Render → Export → finished scene.
  */
 
-internal const val STEP_COUNT = 4
+internal const val STEP_COUNT = 3
 
-/** One step: the step line on top, the content scrolling under it and Continue fixed at the bottom. */
+/** One step: the step line on top, the content under it, and Continue (or [bottom]) fixed at the bottom. */
 @Composable
 internal fun StepFrame(
     step: Int,
     name: String,
     continueEnabled: Boolean,
     onContinue: (() -> Unit)?,
+    bottom: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
@@ -82,11 +82,13 @@ internal fun StepFrame(
                 enabled = continueEnabled,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             )
+        } else if (bottom != null) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), content = bottom)
         }
     }
 }
 
-/** "Step 2 of 4 · Background noise" with four short bars; the words carry the meaning, not the colour. */
+/** "Step 2 of 3 · Background noise" with short bars; the words carry the meaning, not the colour. */
 @Composable
 private fun StepLine(step: Int, name: String) {
     val text = stringResource(R.string.step_line, step, STEP_COUNT, name)
@@ -157,48 +159,16 @@ fun NoiseStepScreen(sceneId: String, onRoomTone: () -> Unit, onContinue: () -> U
     }
 }
 
-/** Step 3: the gap between dialogues and silence trimming. */
-@Composable
-fun ArrangementStepScreen(sceneId: String, onContinue: () -> Unit, onGone: () -> Unit) {
-    val container = LocalAppContainer.current
-    var customGap by remember { mutableStateOf(false) }
-
-    SceneStep(sceneId, onGone) { timeline ->
-        val scene = timeline.scene
-        StepFrame(
-            step = 3,
-            name = stringResource(R.string.step_arrangement),
-            continueEnabled = true,
-            onContinue = onContinue,
-        ) {
-            ArrangementCard(
-                timeline = timeline,
-                onGap = { ms -> container.appScope.launch { container.takes.setGap(scene.id, ms) } },
-                onCustomGap = { customGap = true },
-                onTrim = { on -> container.appScope.launch { container.takes.setTrimSilence(scene.id, on) } },
-            )
-        }
-        if (customGap) {
-            CustomGapSheet(
-                initial = scene.gapMs,
-                onApply = { ms ->
-                    customGap = false
-                    container.appScope.launch { container.takes.setGap(scene.id, ms) }
-                },
-                onDismiss = { customGap = false },
-            )
-        }
-    }
-}
-
 /**
- * Step 4: Render removes the noise, sets the volume and joins the takes into one file (this confirms the scene).
- * Only once it is rendered does Export appear, which opens the finished scene to listen to and save.
+ * Step 3: the gap between dialogues and silence trimming, then Render at the bottom (owner's decision): it
+ * removes the noise, sets the volume and joins the takes into one file (this confirms the scene). Only once
+ * it is rendered does Export appear, which opens the finished scene to listen to and save.
  */
 @Composable
-fun ExportStepScreen(sceneId: String, onResult: () -> Unit, onGone: () -> Unit) {
+fun ArrangementStepScreen(sceneId: String, onResult: () -> Unit, onGone: () -> Unit) {
     val container = LocalAppContainer.current
     val player = container.player
+    var customGap by remember { mutableStateOf(false) }
     var renderProgress by remember { mutableStateOf<Float?>(null) }
     var renderFailed by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { player.stop() } }
@@ -208,8 +178,12 @@ fun ExportStepScreen(sceneId: String, onResult: () -> Unit, onGone: () -> Unit) 
         // A finished render keeps its full bar until the confirmed scene arrives, so Render never flashes back.
         LaunchedEffect(scene.confirmed) { if (scene.confirmed) renderProgress = null }
         val rendered = scene.confirmed && scene.status == WorkStatus.COMPLETED && renderProgress == null
-        StepFrame(step = 4, name = stringResource(R.string.step_export), continueEnabled = false, onContinue = null) {
-            StudioCard(Modifier.fillMaxWidth()) {
+        StepFrame(
+            step = 3,
+            name = stringResource(R.string.step_arrangement),
+            continueEnabled = false,
+            onContinue = null,
+            bottom = {
                 val progress = renderProgress
                 when {
                     progress != null -> WorkProgress(stringResource(R.string.timeline_rendering), progress)
@@ -217,12 +191,12 @@ fun ExportStepScreen(sceneId: String, onResult: () -> Unit, onGone: () -> Unit) 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(bottom = 12.dp),
+                            modifier = Modifier.padding(bottom = 8.dp),
                         ) {
                             Icon(StudioIcons.Check, contentDescription = null, tint = StudioTheme.colors.successText)
                             Text(
                                 stringResource(R.string.render_done, TimeText.of(scene.renderSamples)),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleSmall,
                             )
                         }
                         ActionButton(
@@ -268,7 +242,24 @@ fun ExportStepScreen(sceneId: String, onResult: () -> Unit, onGone: () -> Unit) 
                         )
                     }
                 }
-            }
+            },
+        ) {
+            ArrangementCard(
+                timeline = timeline,
+                onGap = { ms -> container.appScope.launch { container.takes.setGap(scene.id, ms) } },
+                onCustomGap = { customGap = true },
+                onTrim = { on -> container.appScope.launch { container.takes.setTrimSilence(scene.id, on) } },
+            )
+        }
+        if (customGap) {
+            CustomGapSheet(
+                initial = scene.gapMs,
+                onApply = { ms ->
+                    customGap = false
+                    container.appScope.launch { container.takes.setGap(scene.id, ms) }
+                },
+                onDismiss = { customGap = false },
+            )
         }
     }
 }

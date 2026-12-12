@@ -1062,7 +1062,6 @@
     <string name="step_line">ধাপ %1$d / %2$d · %3$s</string>
     <string name="step_noise">পেছনের শব্দ</string>
     <string name="step_arrangement">সাজানো</string>
-    <string name="step_export">রেন্ডার</string>
     <string name="action_render">রেন্ডার</string>
     <string name="render_done">সিন রেন্ডার হয়েছে · %1$s</string>
     <string name="result_short_noise">নয়েজ সরানো</string>
@@ -1070,4 +1069,6 @@
     <string name="result_short_level">অটো ভলিউম</string>
     <string name="result_short_level_off">রেকর্ডের ভলিউম</string>
     <string name="result_short_takes">%1$dটি টেক</string>
+    <string name="cd_play_dialogue">%1$s চালান</string>
+    <string name="cd_pause_dialogue">%1$s থামান</string>
 </resources>

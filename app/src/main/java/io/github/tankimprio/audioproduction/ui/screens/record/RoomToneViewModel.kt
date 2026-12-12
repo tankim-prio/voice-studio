@@ -2,7 +2,6 @@ package io.github.tankimprio.audioproduction.ui.screens.record
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.tankimprio.audioproduction.audio.RecordingSession
 import io.github.tankimprio.audioproduction.audio.StartResult
 import io.github.tankimprio.audioproduction.data.AppContainer
 import io.github.tankimprio.audioproduction.data.SceneRoomTone
@@ -12,7 +11,6 @@ import io.github.tankimprio.audioproduction.domain.audio.WavFileReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,7 +20,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Records a scene's room tone: a short "get ready" countdown, then [RoomTone.CAPTURE_SECONDS] seconds of the
+ * Records a scene's room tone: started by the user, [RoomTone.CAPTURE_SECONDS] seconds of the
  * room with nobody speaking. Only a complete recording is kept; an interrupted one is thrown away and the
  * user starts again. The scene's previous room tone (if any) stays until the new one is complete.
  */
@@ -33,7 +31,6 @@ class RoomToneViewModel(private val container: AppContainer, private val sceneId
 
     data class State(
         val phase: Phase = Phase.WAITING,
-        val countdown: Int = 0,
         val problem: Problem? = null,
         /** The saved room tone, once [Phase.DONE]. */
         val result: SceneRoomTone? = null,
@@ -49,7 +46,7 @@ class RoomToneViewModel(private val container: AppContainer, private val sceneId
 
     private var job: Job? = null
 
-    /** Starts (or starts again) the countdown and the recording. */
+    /** Starts (or starts again) the recording. */
     fun start() {
         val previous = job
         previous?.cancel()
@@ -72,13 +69,8 @@ class RoomToneViewModel(private val container: AppContainer, private val sceneId
         var part: File? = null
         var recording = false
         try {
-            _state.value = State(Phase.GET_READY, countdown = RecordingSession.COUNTDOWN_SECONDS)
-            // The meter already moves during the countdown, so the user sees the room is being heard.
-            recorder.startMonitor(null)
-            for (second in RecordingSession.COUNTDOWN_SECONDS downTo 1) {
-                _state.value = State(Phase.GET_READY, countdown = second)
-                delay(1_000)
-            }
+            // No countdown (owner's decision): Start records the room at once.
+            _state.value = State(Phase.GET_READY)
             val file = roomTones.captureFile(sceneId) ?: return fail(Problem.SAVE_FAILED)
             part = file
             when (val started = recorder.start(file, null)) {

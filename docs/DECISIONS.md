@@ -171,3 +171,8 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   noise step drops "Record room tone again" and its hint and fits one screen. Step 4 is **Render**; only
   after rendering does **Export** appear, which opens the finished scene. The finished scene fits one screen
   (short status marks, one row per choice) and **Done** goes to the project's scene list.
+- **Second update (owner's phone test):** Start recording on the scene screen is yellow at night and black
+  by day (the round Record button in the recorder stays red). Each recorded dialogue has ▶ left of its menu,
+  playing its chosen takes as in the scene. Room tone: no automatic start and no countdown; Start records at
+  once, for **15 s** (was 20 s; 3 s is still the minimum for a profile). The separate Render step is merged
+  into Arrangement: Render replaces Continue there, then Export opens the finished scene (3 steps).

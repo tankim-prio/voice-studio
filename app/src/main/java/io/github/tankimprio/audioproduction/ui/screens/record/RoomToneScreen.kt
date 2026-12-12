@@ -84,10 +84,7 @@ fun RoomToneScreen(sceneId: String, onContinue: () -> Unit, onGone: () -> Unit) 
         denied = !granted
         if (granted) vm.start()
     }
-    // Starts by itself when the microphone may be used: the user has just pressed "Start recording".
-    LaunchedEffect(Unit) {
-        if (state.phase == Phase.WAITING && container.recorder.hasPermission()) vm.start()
-    }
+    // Nothing starts by itself: the user presses Start (owner's decision).
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) vm.stopForBackground() }
@@ -229,7 +226,8 @@ private fun RingCentre(state: RoomToneViewModel.State, elapsed: Long) {
                 Caption(stringResource(R.string.room_tone_seconds))
             }
             Phase.GET_READY -> {
-                BigNumber(state.countdown)
+                // The microphone is opening (a moment); the capture has not started yet.
+                BigNumber(RoomTone.CAPTURE_SECONDS)
                 Caption(stringResource(R.string.room_tone_get_ready), StudioTheme.colors.warningText)
             }
             Phase.LISTENING -> {

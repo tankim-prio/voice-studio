@@ -1066,7 +1066,6 @@
     <string name="step_line">Step %1$d of %2$d · %3$s</string>
     <string name="step_noise">Background noise</string>
     <string name="step_arrangement">Arrangement</string>
-    <string name="step_export">Render</string>
     <string name="action_render">Render</string>
     <string name="render_done">Scene rendered · %1$s</string>
     <string name="result_short_noise">Noise removed</string>
@@ -1074,4 +1073,6 @@
     <string name="result_short_level">Auto volume</string>
     <string name="result_short_level_off">Volume as recorded</string>
     <string name="result_short_takes">%1$d takes</string>
+    <string name="cd_play_dialogue">Play %1$s</string>
+    <string name="cd_pause_dialogue">Pause %1$s</string>
 </resources>

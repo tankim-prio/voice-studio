@@ -63,7 +63,6 @@ import io.github.tankimprio.audioproduction.ui.screens.project.VoiceProfileScree
 import io.github.tankimprio.audioproduction.ui.screens.record.RecordingStudioScreen
 import io.github.tankimprio.audioproduction.ui.screens.record.RoomToneScreen
 import io.github.tankimprio.audioproduction.ui.screens.timeline.ArrangementStepScreen
-import io.github.tankimprio.audioproduction.ui.screens.timeline.ExportStepScreen
 import io.github.tankimprio.audioproduction.ui.screens.timeline.NoiseStepScreen
 import io.github.tankimprio.audioproduction.ui.screens.timeline.SceneResultScreen
 import io.github.tankimprio.audioproduction.ui.screens.timeline.TimelineScreen
@@ -90,7 +89,6 @@ object Routes {
     const val RESULT = "scene/{sceneId}/result"
     const val STEP_NOISE = "scene/{sceneId}/noise"
     const val STEP_ARRANGEMENT = "scene/{sceneId}/arrangement"
-    const val STEP_EXPORT = "scene/{sceneId}/export"
     const val NEXT = "next"
     const val ROOM_TONE = "scene/{sceneId}/room-tone?dialogue={dialogue}&speaker={speaker}&next={next}"
 
@@ -115,7 +113,6 @@ object Routes {
     fun result(sceneId: String) = "scene/$sceneId/result"
     fun noiseStep(sceneId: String) = "scene/$sceneId/noise"
     fun arrangementStep(sceneId: String) = "scene/$sceneId/arrangement"
-    fun exportStep(sceneId: String) = "scene/$sceneId/export"
     fun roomTone(sceneId: String, next: String, dialogueId: String? = null, characterId: String? = null) = buildString {
         append("scene/$sceneId/room-tone?next=$next")
         dialogueId?.let { append("&dialogue=$it") }
@@ -142,7 +139,6 @@ object Routes {
         RESULT -> R.string.title_scene_result
         STEP_NOISE -> R.string.step_noise
         STEP_ARRANGEMENT -> R.string.step_arrangement
-        STEP_EXPORT -> R.string.step_export
         ROOM_TONE -> R.string.title_room_tone
         VOICE -> R.string.title_voice
         else -> Tabs.firstOrNull { it.route == route }?.label ?: R.string.app_name
@@ -305,7 +301,7 @@ fun VoiceStudioApp(
                     onGone = { navController.leave(entry) },
                 )
             }
-            // Finishing a scene, one screen per step: timeline → noise → arrangement → export → result.
+            // Finishing a scene, one screen per step: timeline → noise → arrangement (Render, then Export) → result.
             composable(Routes.STEP_NOISE, arguments = listOf(navArgument(Routes.SCENE_ID) { type = NavType.StringType })) { entry ->
                 val sceneId = entry.requireArg(Routes.SCENE_ID)
                 NoiseStepScreen(
@@ -318,14 +314,6 @@ fun VoiceStudioApp(
             composable(Routes.STEP_ARRANGEMENT, arguments = listOf(navArgument(Routes.SCENE_ID) { type = NavType.StringType })) { entry ->
                 val sceneId = entry.requireArg(Routes.SCENE_ID)
                 ArrangementStepScreen(
-                    sceneId = sceneId,
-                    onContinue = { navController.navigate(Routes.exportStep(sceneId)) { launchSingleTop = true } },
-                    onGone = { navController.leave(entry) },
-                )
-            }
-            composable(Routes.STEP_EXPORT, arguments = listOf(navArgument(Routes.SCENE_ID) { type = NavType.StringType })) { entry ->
-                val sceneId = entry.requireArg(Routes.SCENE_ID)
-                ExportStepScreen(
                     sceneId = sceneId,
                     onResult = { navController.navigate(Routes.result(sceneId)) { launchSingleTop = true } },
                     onGone = { navController.leave(entry) },
