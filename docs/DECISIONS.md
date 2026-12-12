@@ -192,3 +192,8 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
 - **Update:** Edit Studio clips use a peak waveform instead (owner's sample, editor style): one line per
   pixel in mint green #45D69A, a smooth filled shape. The coloured bars stay in the overview above Play, whose
   view box and playhead are now white at night (dark by day).
+
+- 2026-12-13 — Edit Studio tracks (owner's request): taller tracks (100 dp) and a taller overview; the overview's
+  playhead line is red inside the white view box. An empty lane is always shown below the last track; dropping a
+  dragged clip there makes a new track (one undo step), so any number of tracks can be made. Lanes scroll up and
+  down, and also scroll by themselves while a clip is dragged near the top or bottom edge.

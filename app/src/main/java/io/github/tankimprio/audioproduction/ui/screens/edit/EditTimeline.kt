@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -66,7 +67,7 @@ import kotlin.math.roundToInt
 
 private val RULER_H = 24.dp
 private val LABELS_H = 20.dp
-private val TRACK_H = 64.dp
+private val TRACK_H = 100.dp
 private val HEADER_H = 20.dp
 private val HANDLE_W = 18.dp
 
@@ -92,6 +93,8 @@ fun EditTimeline(
     val outline = MaterialTheme.colorScheme.outlineVariant
     val gold = StudioTheme.colors.warningText
     var scrollY by remember { mutableFloatStateOf(0f) }
+    // True while a dragged clip is over the empty lane below the last track (drop there = new track).
+    var overNewLane by remember { mutableStateOf(false) }
     val state by rememberUpdatedState(ui)
     val haptics = LocalHapticFeedback.current
     val proj by rememberUpdatedState(project)
@@ -106,7 +109,8 @@ fun EditTimeline(
         val headerPx = with(density) { HEADER_H.toPx() }
         val handlePx = with(density) { HANDLE_W.toPx() }
         val topPx = rulerPx + labelsPx
-        val contentH = project.tracks.size * trackPx
+        // One empty lane below the last track, so a clip can always be dragged onto a new track.
+        val contentH = (project.tracks.size + 1) * trackPx
         val maxScroll = max(0f, contentH - (heightPx - topPx))
         if (scrollY > maxScroll) scrollY = maxScroll
 
@@ -182,13 +186,19 @@ fun EditTimeline(
                                         trimStart -> vm.trimClip(sel!!.id, frameAt(x), start = true, finished = true)
                                         trimEnd -> vm.trimClip(sel!!.id, frameAt(x), start = false, finished = true)
                                         moving -> {
-                                            val targetIndex = trackAt(up?.position?.y ?: startY).coerceIn(0, p0.tracks.size - 1)
+                                            val targetIndex = trackAt(up?.position?.y ?: startY).coerceIn(0, p0.tracks.size)
                                             val delta = ((x - startX) / px * s0.framesPerDp).toLong()
-                                            vm.moveClip(hitClip!!.id, clipStartPos + delta, p0.tracks[targetIndex].id, finished = true)
+                                            overNewLane = false
+                                            if (targetIndex == p0.tracks.size) {
+                                                vm.moveClipToNewTrack(hitClip!!.id, clipStartPos + delta)
+                                            } else {
+                                                vm.moveClip(hitClip!!.id, clipStartPos + delta, p0.tracks[targetIndex].id, finished = true)
+                                            }
                                         }
                                     }
                                 }
                                 if (wasPlaying) vm.togglePlay()
+                                overNewLane = false
                                 break
                             }
                             if (pressed.size > 1) {
@@ -217,9 +227,15 @@ fun EditTimeline(
                                     trimStart -> vm.trimClip(sel!!.id, frameAt(x), start = true, finished = false)
                                     trimEnd -> vm.trimClip(sel!!.id, frameAt(x), start = false, finished = false)
                                     moving -> {
-                                        val targetIndex = trackAt(ch.position.y).coerceIn(0, p0.tracks.size - 1)
+                                        // Near the top or bottom edge the lanes scroll, so any track can be reached.
+                                        val edge = trackPx * 0.4f
+                                        if (ch.position.y > heightPx - edge) scrollY = (scrollY + 8 * px).coerceIn(0f, maxScroll)
+                                        if (ch.position.y < topPx + edge) scrollY = (scrollY - 8 * px).coerceIn(0f, maxScroll)
+                                        val targetIndex = trackAt(ch.position.y).coerceIn(0, p0.tracks.size)
+                                        overNewLane = targetIndex == p0.tracks.size
                                         val delta = ((x - startX) / px * s0.framesPerDp).toLong()
-                                        vm.moveClip(hitClip!!.id, clipStartPos + delta, p0.tracks[targetIndex].id, finished = false)
+                                        // Over the empty lane the clip stays on its own track until it is dropped.
+                                        vm.moveClip(hitClip!!.id, clipStartPos + delta, p0.tracks.getOrNull(targetIndex)?.id, finished = false)
                                     }
                                     else -> {
                                         val dx = x - lastX
@@ -302,6 +318,10 @@ fun EditTimeline(
                         }
                     }
                 }
+                // The empty lane below the last track; highlighted while a clip is dragged over it.
+                val laneTop = topPx + project.tracks.size * trackPx - scrollY
+                if (overNewLane) drawRect(accent.copy(alpha = 0.15f), Offset(0f, laneTop), Size(w, trackPx))
+                drawLine(outline, Offset(0f, laneTop + trackPx), Offset(w, laneTop + trackPx), strokeWidth = 1f)
                 // Silences found by the Silence tool.
                 for (r in s.silences) {
                     val a = xOf(r.start, s); val b = xOf(r.end, s)
@@ -334,6 +354,16 @@ fun EditTimeline(
                 MiniToggle("M", tr.muted, stringResource(R.string.ed_mute_track)) { vm.updateTrack(tr.id) { it.copy(muted = !it.muted) } }
                 MiniToggle("S", tr.solo, stringResource(R.string.ed_solo_track)) { vm.updateTrack(tr.id) { it.copy(solo = !it.solo) } }
             }
+        }
+        // The next track's name on the empty lane, so it is clear a clip can be dropped there.
+        val laneTop = topPx + project.tracks.size * trackPx - scrollY
+        if (laneTop + headerPx >= topPx && laneTop <= heightPx) {
+            Text(
+                stringResource(R.string.ed_track_n, project.tracks.size + 1),
+                style = MaterialTheme.typography.labelSmall,
+                color = muted.copy(alpha = 0.6f),
+                modifier = Modifier.offset(x = 6.dp, y = with(density) { laneTop.toDp() }).height(HEADER_H),
+            )
         }
     }
 }

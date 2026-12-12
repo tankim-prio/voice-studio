@@ -498,7 +498,17 @@ class EditorViewModel(private val container: AppContainer, private val editId: S
 
     /** Moves a clip on the timeline (drag); snapping to clip edges, labels and the playhead. */
     fun moveClip(id: String, newPosition: Long, toTrackId: String?, finished: Boolean) {
-        val base = history?.current ?: return
+        moveClipIn(history?.current ?: return, id, newPosition, toTrackId, finished)
+    }
+
+    /** Drops a clip on the empty lane below the last track: a new track is made for it (one undo step). */
+    fun moveClipToNewTrack(id: String, newPosition: Long) {
+        val (withTrack, trackId) = EditOps.addTrack(history?.current ?: return, "")
+        moveClipIn(withTrack, id, newPosition, trackId, finished = true)
+        _ui.update { it.copy(selectedTrackId = trackId) }
+    }
+
+    private fun moveClipIn(base: EditProject, id: String, newPosition: Long, toTrackId: String?, finished: Boolean) {
         val clip = base.clip(id) ?: return
         var pos = max(0, newPosition)
         if (_ui.value.snap) {

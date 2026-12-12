@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.tankimprio.audioproduction.R
 import io.github.tankimprio.audioproduction.ui.components.waveColor
+import androidx.compose.ui.graphics.Color
 import io.github.tankimprio.audioproduction.audio.Waveforms
 import io.github.tankimprio.audioproduction.data.LocalAppContainer
 import io.github.tankimprio.audioproduction.domain.edit.EditJobs
@@ -243,7 +244,7 @@ private fun SmallIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, des
 /** A small picture of the whole edit with the visible window marked; tap or drag to jump. */
 @Composable
 private fun Overview(project: EditProject, ui: EditorUi, vm: EditorViewModel) {
-    // The view box and playhead line in white at night (owner's decision), dark by day; dragging moves them.
+    // The view box in white at night (owner's decision), dark by day; dragging moves them.
     val marker = MaterialTheme.colorScheme.onBackground
     val bars = 160
     val levels = remember(project, ui.peaks) { overviewLevels(project, ui.peaks, bars) }
@@ -251,7 +252,7 @@ private fun Overview(project: EditProject, ui: EditorUi, vm: EditorViewModel) {
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(36.dp)
+            .height(46.dp)
             .semantics { contentDescription = "overview" }
             .pointerInput(total) {
                 detectTapGestures { o -> vm.seek((o.x / size.width * total).toLong()) }
@@ -273,9 +274,12 @@ private fun Overview(project: EditProject, ui: EditorUi, vm: EditorViewModel) {
         val b = ((ui.playhead + visible / 2) / total * w).coerceIn(0f, w)
         drawRoundRect(marker, Offset(a, 1f), Size(max(4f, b - a), h - 2), CornerRadius(6f), style = Stroke(2 * density))
         val px = ui.playhead.toFloat() / total * w
-        drawLine(marker, Offset(px, 0f), Offset(px, h), strokeWidth = 2 * density)
+        drawLine(PLAYHEAD_RED, Offset(px, 0f), Offset(px, h), strokeWidth = 2 * density)
     }
 }
+
+/** The overview's playhead line in red (owner's decision), easy to see inside the white view box. */
+private val PLAYHEAD_RED = Color(0xFFE5484D)
 
 private fun overviewLevels(project: EditProject, peaks: Map<String, FloatArray>, bars: Int): FloatArray {
     val out = FloatArray(bars)
