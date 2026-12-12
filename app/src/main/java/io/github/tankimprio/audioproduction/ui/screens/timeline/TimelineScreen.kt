@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -80,7 +79,6 @@ import io.github.tankimprio.audioproduction.domain.audio.GapRules
 import io.github.tankimprio.audioproduction.domain.audio.StudioAudio
 import io.github.tankimprio.audioproduction.domain.audio.TimeText
 import io.github.tankimprio.audioproduction.domain.project.NameRules
-import io.github.tankimprio.audioproduction.domain.project.WorkStatus
 import io.github.tankimprio.audioproduction.ui.components.ActionButton
 import io.github.tankimprio.audioproduction.ui.components.FormSheet
 import io.github.tankimprio.audioproduction.ui.components.PhotoAvatar
@@ -97,9 +95,7 @@ import io.github.tankimprio.audioproduction.ui.dialogueNumber
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
 import io.github.tankimprio.audioproduction.ui.rememberLoaded
 import io.github.tankimprio.audioproduction.ui.sceneLabel
-import io.github.tankimprio.audioproduction.ui.screens.record.RoomToneCard
 import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -111,16 +107,15 @@ private val RULER_HEIGHT = 28.dp
 private val LABEL_WIDTH = 84.dp
 
 /**
- * Automatic Timeline (blueprint Part 10): the chosen takes arranged one after another (or together for
- * simultaneous dialogues) on one lane per character. Preview, see the room's noise, adjust a clip, then
- * Export: the scene is processed (and confirmed) and the finished scene opens to listen to and save.
+ * Automatic Timeline (blueprint Part 10), step 1 of the finishing steps: the chosen takes arranged one after
+ * another (or together for simultaneous dialogues) on one lane per character. Preview, adjust or trim a clip,
+ * then Continue to the background noise, the arrangement and the export, one screen each (owner's decision).
  */
 @Composable
 fun TimelineScreen(
     sceneId: String,
     onRecord: (dialogueId: String?, characterId: String?) -> Unit,
-    onRoomTone: () -> Unit,
-    onResult: () -> Unit,
+    onContinue: () -> Unit,
     onGone: () -> Unit,
 ) {
     val container = LocalAppContainer.current
@@ -130,13 +125,10 @@ fun TimelineScreen(
     var zoom by rememberSaveable { mutableIntStateOf(1) }
     var cursor by remember { mutableStateOf(0L) }
     var clipSheet by rememberSaveable { mutableStateOf<String?>(null) }
-    var customGap by remember { mutableStateOf(false) }
     // Trimming one clip (owner's request): which clip, and its trim while the handles are dragged.
     var trimClip by rememberSaveable { mutableStateOf<String?>(null) }
     var trimDraft by remember { mutableStateOf<ClipTrim?>(null) }
     val haptics = LocalHapticFeedback.current
-    var renderProgress by remember { mutableStateOf<Float?>(null) }
-    var renderFailed by remember { mutableStateOf(false) }
     // Removing room noise before the first preview (null when not working).
     var cleaning by remember { mutableStateOf<Float?>(null) }
     val scope = rememberCoroutineScope()
@@ -179,12 +171,16 @@ fun TimelineScreen(
         if (isLoaded) player.seek(target)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    StepFrame(
+        step = 1,
+        name = stringResource(R.string.title_timeline),
+        continueEnabled = timeline.isComplete && total > 0,
+        onContinue = {
+            player.stop()
+            trimClip = null
+            trimDraft = null
+            onContinue()
+        },
     ) {
         // --- Header ---
         StudioCard(Modifier.fillMaxWidth()) {
@@ -316,113 +312,6 @@ fun TimelineScreen(
                 }
             }
         }
-
-        // --- Background noise (room tone), right under the timeline: what was in the room and how much is removed ---
-        val roomKey = "roomtone:${scene.id}"
-        RoomToneCard(
-            tone = timeline.roomTone,
-            onLevel = { level -> container.appScope.launch { container.roomTones.setLevel(scene.id, level) } },
-            onRecord = {
-                player.stop()
-                onRoomTone()
-            },
-            listening = playerState.key == roomKey && playerState.playing,
-            onListen = {
-                timeline.roomTone.file?.let { file ->
-                    player.toggle(roomKey) { SceneAudio.openFile(file) ?: error("Missing room tone file") }
-                }
-            },
-        )
-
-        // --- Arrangement settings ---
-        ArrangementCard(
-            timeline = timeline,
-            onGap = { ms -> container.appScope.launch { container.takes.setGap(scene.id, ms) } },
-            onCustomGap = { customGap = true },
-            onTrim = { on -> container.appScope.launch { container.takes.setTrimSilence(scene.id, on) } },
-        )
-
-        // --- Export: one button removes the noise, sets the volume, joins the takes (this confirms the
-        // scene) and opens the finished scene to listen to and save (owner's decision). ---
-        StudioCard(Modifier.fillMaxWidth()) {
-            val finished = scene.confirmed && scene.status == WorkStatus.COMPLETED
-            if (finished) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(StudioIcons.Check, contentDescription = null, tint = StudioTheme.colors.successText)
-                    Text(stringResource(R.string.timeline_completed_title), style = MaterialTheme.typography.titleMedium)
-                }
-                Text(
-                    stringResource(R.string.timeline_completed_body, TimeText.of(scene.renderSamples)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
-                )
-            } else {
-                Text(stringResource(R.string.export_scene_title), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(if (timeline.isComplete) R.string.export_scene_body else R.string.timeline_confirm_needs_all),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
-                )
-            }
-            val progress = renderProgress
-            if (progress != null) {
-                WorkProgress(stringResource(R.string.timeline_rendering), progress)
-            } else {
-                if (renderFailed) {
-                    Text(
-                        stringResource(R.string.timeline_render_failed),
-                        color = StudioTheme.colors.dangerText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                }
-                ActionButton(
-                    text = stringResource(R.string.action_export),
-                    enabled = timeline.isComplete,
-                    onClick = {
-                        player.stop()
-                        renderFailed = false
-                        renderProgress = 0f
-                        // The work runs in the app scope (leaving the screen does not stop it); the result
-                        // screen opens only while this screen is still shown.
-                        val work = container.appScope.async {
-                            runCatching {
-                                val file = container.files.render(scene.projectId, scene.id, "scene-${System.currentTimeMillis()}.wav")
-                                // Room noise is removed first (a share of the bar only when there is any to remove).
-                                val share = if (timeline.roomTone.cleans) 0.3f else 0f
-                                val cleaned = container.cleaner.prepare(timeline) { renderProgress = it * share }
-                                val channels = if (SceneAudio.needsStereo(cleaned)) 2 else 1
-                                val result = SceneAudio.openScene(cleaned, channels).use { source ->
-                                    SceneAudio.renderToFile(source, file) { renderProgress = share + (1 - share) * it }
-                                }
-                                container.takes.confirmScene(scene.id, file, result.samples)
-                            }.isSuccess
-                        }
-                        scope.launch {
-                            val ok = work.await()
-                            renderFailed = !ok
-                            renderProgress = null
-                            if (ok) onResult()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (finished) {
-                    QuietButton(
-                        text = stringResource(R.string.timeline_open_result),
-                        icon = StudioIcons.Play,
-                        onClick = {
-                            player.stop()
-                            onResult()
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
     }
 
     clipSheet?.let { id ->
@@ -440,16 +329,6 @@ fun TimelineScreen(
                 onDismiss = { clipSheet = null },
             )
         }
-    }
-    if (customGap) {
-        CustomGapSheet(
-            initial = scene.gapMs,
-            onApply = { ms ->
-                customGap = false
-                container.appScope.launch { container.takes.setGap(scene.id, ms) }
-            },
-            onDismiss = { customGap = false },
-        )
     }
 }
 
@@ -840,7 +719,7 @@ private fun TrimBar(name: String, kept: Long, full: Long, onWhole: () -> Unit, o
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ArrangementCard(
+internal fun ArrangementCard(
     timeline: SceneTimeline,
     onGap: (Long) -> Unit,
     onCustomGap: () -> Unit,
@@ -894,7 +773,7 @@ private fun ArrangementCard(
 }
 
 @Composable
-private fun CustomGapSheet(initial: Long, onApply: (Long) -> Unit, onDismiss: () -> Unit) {
+internal fun CustomGapSheet(initial: Long, onApply: (Long) -> Unit, onDismiss: () -> Unit) {
     var ms by remember { mutableFloatStateOf(initial.toFloat()) }
     FormSheet(title = stringResource(R.string.timeline_gap_custom_title), onDismiss = onDismiss) {
         ValueSlider(

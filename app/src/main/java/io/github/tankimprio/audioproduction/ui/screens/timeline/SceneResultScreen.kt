@@ -65,7 +65,7 @@ import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
  * the scene file with the room noise removed, the automatic volume and every take joined.
  */
 @Composable
-fun SceneResultScreen(sceneId: String, onBackToTimeline: () -> Unit, onGone: () -> Unit) {
+fun SceneResultScreen(sceneId: String, onBackToTimeline: () -> Unit, onDone: () -> Unit, onGone: () -> Unit) {
     val container = LocalAppContainer.current
     val player = container.player
     val exporter = container.exporter
@@ -267,6 +267,16 @@ fun SceneResultScreen(sceneId: String, onBackToTimeline: () -> Unit, onGone: () 
                 )
             }
         }
+        // Done: back to this scene's screen (owner's decision).
+        ActionButton(
+            text = stringResource(R.string.action_done),
+            onClick = {
+                player.stop()
+                onDone()
+            },
+            enabled = status !is Exporter.Status.Working,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.height(8.dp))
     }
 

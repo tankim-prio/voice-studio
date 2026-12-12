@@ -200,8 +200,8 @@ fun SceneScreen(
                     )
                     if (complete) {
                         QuietButton(
-                            text = stringResource(R.string.scene_record_more),
-                            icon = StudioIcons.Mic,
+                            text = stringResource(R.string.scene_edit),
+                            icon = StudioIcons.Edit,
                             onClick = { onRecord(null, null) },
                             modifier = Modifier.weight(1f),
                         )

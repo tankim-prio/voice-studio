@@ -318,10 +318,10 @@
     <string name="scene_stat_duration">দৈর্ঘ্য</string>
     <string name="scene_start_recording">রেকর্ডিং শুরু করুন</string>
     <string name="scene_continue_recording">রেকর্ডিং চালিয়ে যান</string>
-    <string name="scene_record_more">আবার রেকর্ড</string>
+    <string name="scene_edit">এডিট</string>
     <string name="scene_open_timeline">টাইমলাইন</string>
     <string name="scene_completed_note">এই সিনটি সম্পন্ন। যেকোনো সময় বদলাতে পারবেন – তখন আবার কনফার্ম করতে হবে।</string>
-    <string name="scene_ready_to_confirm">সব টেক রেকর্ড হয়েছে। শুনে সিন কনফার্ম করতে টাইমলাইন খুলুন।</string>
+    <string name="scene_ready_to_confirm">সব টেক রেকর্ড হয়েছে। টাইমলাইন খুলে শুনুন, তারপর ধাপে ধাপে এক্সপোর্ট পর্যন্ত যান।</string>
     <string name="scene_create_next">পরের সিন তৈরি করুন</string>
     <string name="scene_dialogues_title">ডায়ালগ</string>
     <string name="scene_row_progress">%1$d/%2$d টেক · %3$s</string>
@@ -1085,4 +1085,8 @@
     <string name="trim_status">%1$s ট্রিম: %3$s থেকে %2$s</string>
     <string name="trim_hint">দুই পাশের হলুদ হাতল টানুন। হালকা অংশ বাদ যাবে; আসল রেকর্ডিং থেকে যাবে।</string>
     <string name="trim_whole">পুরো ক্লিপ</string>
+    <string name="step_line">ধাপ %1$d / %2$d · %3$s</string>
+    <string name="step_noise">পেছনের শব্দ</string>
+    <string name="step_arrangement">সাজানো</string>
+    <string name="step_export">এক্সপোর্ট</string>
 </resources>

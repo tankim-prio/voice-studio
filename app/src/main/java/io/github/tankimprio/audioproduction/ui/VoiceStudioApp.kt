@@ -62,6 +62,9 @@ import io.github.tankimprio.audioproduction.ui.screens.project.ScenesScreen
 import io.github.tankimprio.audioproduction.ui.screens.project.VoiceProfileScreen
 import io.github.tankimprio.audioproduction.ui.screens.record.RecordingStudioScreen
 import io.github.tankimprio.audioproduction.ui.screens.record.RoomToneScreen
+import io.github.tankimprio.audioproduction.ui.screens.timeline.ArrangementStepScreen
+import io.github.tankimprio.audioproduction.ui.screens.timeline.ExportStepScreen
+import io.github.tankimprio.audioproduction.ui.screens.timeline.NoiseStepScreen
 import io.github.tankimprio.audioproduction.ui.screens.timeline.SceneResultScreen
 import io.github.tankimprio.audioproduction.ui.screens.timeline.TimelineScreen
 import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
@@ -85,6 +88,9 @@ object Routes {
     const val RECORD = "scene/{sceneId}/record?dialogue={dialogue}&speaker={speaker}"
     const val TIMELINE = "scene/{sceneId}/timeline"
     const val RESULT = "scene/{sceneId}/result"
+    const val STEP_NOISE = "scene/{sceneId}/noise"
+    const val STEP_ARRANGEMENT = "scene/{sceneId}/arrangement"
+    const val STEP_EXPORT = "scene/{sceneId}/export"
     const val NEXT = "next"
     const val ROOM_TONE = "scene/{sceneId}/room-tone?dialogue={dialogue}&speaker={speaker}&next={next}"
 
@@ -107,6 +113,9 @@ object Routes {
     }
     fun timeline(sceneId: String) = "scene/$sceneId/timeline"
     fun result(sceneId: String) = "scene/$sceneId/result"
+    fun noiseStep(sceneId: String) = "scene/$sceneId/noise"
+    fun arrangementStep(sceneId: String) = "scene/$sceneId/arrangement"
+    fun exportStep(sceneId: String) = "scene/$sceneId/export"
     fun roomTone(sceneId: String, next: String, dialogueId: String? = null, characterId: String? = null) = buildString {
         append("scene/$sceneId/room-tone?next=$next")
         dialogueId?.let { append("&dialogue=$it") }
@@ -131,6 +140,9 @@ object Routes {
         RECORD -> R.string.title_recording
         TIMELINE -> R.string.title_timeline
         RESULT -> R.string.title_scene_result
+        STEP_NOISE -> R.string.step_noise
+        STEP_ARRANGEMENT -> R.string.step_arrangement
+        STEP_EXPORT -> R.string.step_export
         ROOM_TONE -> R.string.title_room_tone
         VOICE -> R.string.title_voice
         else -> Tabs.firstOrNull { it.route == route }?.label ?: R.string.app_name
@@ -292,15 +304,42 @@ fun VoiceStudioApp(
                 TimelineScreen(
                     sceneId = sceneId,
                     onRecord = { dialogueId, characterId -> openRecorder(sceneId, dialogueId, characterId) },
+                    onContinue = { navController.navigate(Routes.noiseStep(sceneId)) { launchSingleTop = true } },
+                    onGone = { navController.leave(entry) },
+                )
+            }
+            // Finishing a scene, one screen per step: timeline → noise → arrangement → export → result.
+            composable(Routes.STEP_NOISE, arguments = listOf(navArgument(Routes.SCENE_ID) { type = NavType.StringType })) { entry ->
+                val sceneId = entry.requireArg(Routes.SCENE_ID)
+                NoiseStepScreen(
+                    sceneId = sceneId,
                     onRoomTone = { navController.navigate(Routes.roomTone(sceneId, Routes.NEXT_BACK)) },
+                    onContinue = { navController.navigate(Routes.arrangementStep(sceneId)) { launchSingleTop = true } },
+                    onGone = { navController.leave(entry) },
+                )
+            }
+            composable(Routes.STEP_ARRANGEMENT, arguments = listOf(navArgument(Routes.SCENE_ID) { type = NavType.StringType })) { entry ->
+                val sceneId = entry.requireArg(Routes.SCENE_ID)
+                ArrangementStepScreen(
+                    sceneId = sceneId,
+                    onContinue = { navController.navigate(Routes.exportStep(sceneId)) { launchSingleTop = true } },
+                    onGone = { navController.leave(entry) },
+                )
+            }
+            composable(Routes.STEP_EXPORT, arguments = listOf(navArgument(Routes.SCENE_ID) { type = NavType.StringType })) { entry ->
+                val sceneId = entry.requireArg(Routes.SCENE_ID)
+                ExportStepScreen(
+                    sceneId = sceneId,
                     onResult = { navController.navigate(Routes.result(sceneId)) { launchSingleTop = true } },
                     onGone = { navController.leave(entry) },
                 )
             }
             composable(Routes.RESULT, arguments = listOf(navArgument(Routes.SCENE_ID) { type = NavType.StringType })) { entry ->
+                val sceneId = entry.requireArg(Routes.SCENE_ID)
                 SceneResultScreen(
-                    sceneId = entry.requireArg(Routes.SCENE_ID),
+                    sceneId = sceneId,
                     onBackToTimeline = { navController.popBackStack() },
+                    onDone = { navController.finishAtScene(sceneId) },
                     onGone = { navController.leave(entry) },
                 )
             }
@@ -360,6 +399,18 @@ fun VoiceStudioApp(
 
 private fun NavBackStackEntry.requireArg(name: String): String =
     requireNotNull(arguments?.getString(name)) { "Missing navigation argument $name" }
+
+/**
+ * Done on the finished scene: back to that scene's screen, closing the finishing steps. When the scene's
+ * screen is not on the back stack, it replaces the steps.
+ */
+private fun NavHostController.finishAtScene(sceneId: String) {
+    if (popBackStack(Routes.SCENE, inclusive = false)) return
+    navigate(Routes.scene(sceneId)) {
+        popUpTo(Routes.TIMELINE) { inclusive = true }
+        launchSingleTop = true
+    }
+}
 
 /** Leaves a screen whose item was deleted, but only if that screen is still the one on top. */
 private fun NavHostController.leave(entry: NavBackStackEntry) {

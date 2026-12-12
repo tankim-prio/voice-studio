@@ -278,7 +278,8 @@ fun RecordingStudioScreen(
             countdown = countdown,
             busy = sessionState.busy,
             canGoBack = index > 0 && idle,
-            canGoOn = idle && (index < slots.lastIndex || timeline.isComplete),
+            // Next opens only once this speaker has a take (owner's rule); the last one leads to the timeline.
+            canGoOn = idle && slot.takes.isNotEmpty() && (index < slots.lastIndex || timeline.isComplete),
             nextIsTimeline = index == slots.lastIndex && timeline.isComplete,
             onPrevious = { goTo(slots[index - 1]) },
             onPause = { if (live.paused) session.resume() else session.pause() },

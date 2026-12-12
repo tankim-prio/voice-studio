@@ -13,9 +13,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
@@ -438,11 +440,23 @@ internal fun RecorderControls(
             }
         }
         LabeledControl("") {
-            OutlinedIconButton(onClick = onNext, enabled = canGoOn, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    StudioIcons.ChevronRight,
-                    contentDescription = stringResource(if (nextIsTimeline) R.string.cd_open_timeline else R.string.cd_next_speaker),
-                )
+            val nextDescription = stringResource(if (nextIsTimeline) R.string.cd_open_timeline else R.string.cd_next_speaker)
+            if (canGoOn) {
+                // Ready to move on: a solid, bright button (white at night, black by day) so it is clearly the next tap.
+                FilledIconButton(
+                    onClick = onNext,
+                    modifier = Modifier.size(52.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.onBackground,
+                        contentColor = MaterialTheme.colorScheme.background,
+                    ),
+                ) {
+                    Icon(StudioIcons.ChevronRight, contentDescription = nextDescription)
+                }
+            } else {
+                OutlinedIconButton(onClick = onNext, enabled = false, modifier = Modifier.size(48.dp)) {
+                    Icon(StudioIcons.ChevronRight, contentDescription = nextDescription)
+                }
             }
         }
     }

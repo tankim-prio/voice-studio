@@ -153,3 +153,15 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   timeline preview, Confirm, project playback and export, and as clip gain when a scene is imported into the
   Edit Studio; measured after noise removal. The microphone test plays the real level. On by default, can be
   switched off in Settings. Originals are never changed.
+
+## 2026-12-12 — Finishing a scene step by step
+- **Owner's decision:** finishing a scene is a row of screens, not one long page: 1 Timeline (preview, clip
+  sheet, trim) → 2 Background noise (room tone graph and strength, unchanged) → 3 Arrangement (gap, default
+  0.00 s, and trim silence, unchanged) → 4 Export → finished scene. Each step shows "Step n of 4" and has
+  Continue fixed at the bottom; Continue on the timeline needs every take. Back goes one step back.
+- **Done** on the finished scene returns to that scene's screen, closing the steps.
+- **Scene screen:** "Record again" is renamed "Edit" (same place: the recorder); from there every step can be
+  done again.
+- **Recorder:** the › button stays off until the current speaker has a take; then it turns solid (white at
+  night, black by day, the app's main-button colours) so it is clearly the next tap. On the last speaker it
+  opens the timeline once every take is recorded.

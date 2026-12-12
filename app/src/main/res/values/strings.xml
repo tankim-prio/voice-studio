@@ -322,10 +322,10 @@
     <string name="scene_stat_duration">Length</string>
     <string name="scene_start_recording">Start recording</string>
     <string name="scene_continue_recording">Continue recording</string>
-    <string name="scene_record_more">Record again</string>
+    <string name="scene_edit">Edit</string>
     <string name="scene_open_timeline">Timeline</string>
     <string name="scene_completed_note">This scene is completed. You can still change it at any time – it then needs to be confirmed again.</string>
-    <string name="scene_ready_to_confirm">Every take is recorded. Open the timeline to listen and confirm the scene.</string>
+    <string name="scene_ready_to_confirm">Every take is recorded. Open the timeline to listen, then go step by step to the export.</string>
     <string name="scene_create_next">Create the next scene</string>
     <string name="scene_dialogues_title">Dialogues</string>
     <string name="scene_row_progress">%1$d/%2$d takes · %3$s</string>
@@ -1089,4 +1089,8 @@
     <string name="trim_status">Trim %1$s: %2$s of %3$s</string>
     <string name="trim_hint">Drag the yellow handles at both ends. The faded part is left out; the recording itself is kept.</string>
     <string name="trim_whole">Whole clip</string>
+    <string name="step_line">Step %1$d of %2$d · %3$s</string>
+    <string name="step_noise">Background noise</string>
+    <string name="step_arrangement">Arrangement</string>
+    <string name="step_export">Export</string>
 </resources>
