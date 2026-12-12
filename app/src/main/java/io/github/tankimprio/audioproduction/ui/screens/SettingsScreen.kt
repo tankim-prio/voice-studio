@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tankimprio.audioproduction.data.LocalAppContainer
+import io.github.tankimprio.audioproduction.data.MicMode
 import io.github.tankimprio.audioproduction.data.RecordingSettings
 import io.github.tankimprio.audioproduction.domain.audio.GapRules
 import io.github.tankimprio.audioproduction.ui.components.QuietButton
@@ -30,14 +31,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -47,7 +46,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -56,7 +54,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.tankimprio.audioproduction.BuildConfig
@@ -65,6 +62,8 @@ import io.github.tankimprio.audioproduction.data.AppLanguageController
 import io.github.tankimprio.audioproduction.data.AppSettings
 import io.github.tankimprio.audioproduction.domain.settings.AppLanguage
 import io.github.tankimprio.audioproduction.domain.settings.TextScale
+import io.github.tankimprio.audioproduction.domain.settings.TextSize
+import io.github.tankimprio.audioproduction.ui.components.SegmentedChoice
 import io.github.tankimprio.audioproduction.domain.settings.ThemeMode
 import io.github.tankimprio.audioproduction.ui.components.ActionButton
 import io.github.tankimprio.audioproduction.ui.components.ChoiceRow
@@ -104,7 +103,7 @@ fun SettingsScreen(
         SettingsRow(
             icon = StudioIcons.TextSize,
             title = stringResource(R.string.settings_text_size),
-            value = stringResource(R.string.text_size_percent, settings.textScalePercent),
+            value = stringResource(textSizeLabel(TextSize.fromPercent(settings.textScalePercent))),
             onClick = { openSheet = OpenSheet.TEXT_SIZE },
         )
         ThemeCard(night = night, onSetTheme = onSetTheme)
@@ -276,11 +275,11 @@ private fun LanguageSheet(current: AppLanguage, onApply: (AppLanguage) -> Unit, 
     }
 }
 
-/** Text size bottom sheet: −/+ in 5 % steps (85–140 %), live preview, Default, Apply. */
+/** Text size bottom sheet: Small / Medium / Large, live preview, Apply (owner decision). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TextSizeSheet(currentPercent: Int, onApply: (Int) -> Unit, onDismiss: () -> Unit) {
-    var draft by rememberSaveable { mutableIntStateOf(currentPercent) }
+    var draft by rememberSaveable { mutableStateOf(TextSize.fromPercent(currentPercent)) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -294,48 +293,25 @@ private fun TextSizeSheet(currentPercent: Int, onApply: (Int) -> Unit, onDismiss
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SectionTitle(stringResource(R.string.text_size_sheet_title))
-
-            Row(
+            SegmentedChoice(
+                options = TextSize.entries.map { stringResource(textSizeLabel(it)) },
+                selected = draft.ordinal,
+                onSelect = { draft = TextSize.entries[it] },
+            )
+            TextSizePreview(draft.percent)
+            ActionButton(
+                text = stringResource(R.string.action_apply),
+                onClick = { onApply(draft.percent) },
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                FilledTonalIconButton(
-                    onClick = { draft = TextScale.decrease(draft) },
-                    enabled = TextScale.canDecrease(draft),
-                    modifier = Modifier.size(52.dp),
-                ) { Icon(StudioIcons.Minus, contentDescription = stringResource(R.string.cd_text_smaller)) }
-                Text(
-                    stringResource(R.string.text_size_percent, draft),
-                    style = MaterialTheme.typography.headlineSmall,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(min = 96.dp),
-                )
-                FilledTonalIconButton(
-                    onClick = { draft = TextScale.increase(draft) },
-                    enabled = TextScale.canIncrease(draft),
-                    modifier = Modifier.size(52.dp),
-                ) { Icon(StudioIcons.Plus, contentDescription = stringResource(R.string.cd_text_larger)) }
-            }
-
-            TextSizePreview(draft)
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                QuietButton(
-                    text = stringResource(R.string.action_default),
-                    icon = StudioIcons.Reset,
-                    onClick = { draft = TextScale.DEFAULT_PERCENT },
-                    enabled = draft != TextScale.DEFAULT_PERCENT,
-                    modifier = Modifier.weight(1f),
-                )
-                ActionButton(
-                    text = stringResource(R.string.action_apply),
-                    onClick = { onApply(draft) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            )
         }
     }
+}
+
+fun textSizeLabel(size: TextSize): Int = when (size) {
+    TextSize.SMALL -> R.string.text_size_small
+    TextSize.MEDIUM -> R.string.text_size_medium
+    TextSize.LARGE -> R.string.text_size_large
 }
 
 /** Shows the chosen size before it is applied, on top of the phone's own font size. */
@@ -372,6 +348,31 @@ private fun RecordingSettingsCard() {
             body = stringResource(R.string.settings_countdown_hint),
             checked = recording.countdown,
             onChange = { on -> container.appScope.launch { prefs.setCountdown(on) } },
+        )
+        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        // Normal is the default (owner's decision): the raw studio input is too quiet on many phones.
+        Text(stringResource(R.string.settings_mic_mode), style = MaterialTheme.typography.bodyLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            MicMode.entries.forEach { mode ->
+                StudioChip(
+                    stringResource(if (mode == MicMode.NORMAL) R.string.settings_mic_normal else R.string.settings_mic_studio),
+                    recording.micMode == mode,
+                    { container.appScope.launch { prefs.setMicMode(mode) } },
+                )
+            }
+        }
+        Text(
+            stringResource(if (recording.micMode == MicMode.NORMAL) R.string.settings_mic_normal_hint else R.string.settings_mic_studio_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        SwitchLine(
+            title = stringResource(R.string.settings_auto_level),
+            body = stringResource(R.string.settings_auto_level_hint),
+            checked = recording.autoLevel,
+            onChange = { on -> container.appScope.launch { prefs.setAutoLevel(on) } },
         )
         HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
         Text(stringResource(R.string.settings_default_gap), style = MaterialTheme.typography.bodyLarge)

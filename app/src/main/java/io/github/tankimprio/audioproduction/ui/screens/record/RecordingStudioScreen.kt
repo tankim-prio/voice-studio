@@ -9,24 +9,13 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,16 +27,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
@@ -55,46 +37,31 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tankimprio.audioproduction.R
-import io.github.tankimprio.audioproduction.audio.AudioImporter
 import io.github.tankimprio.audioproduction.audio.InputDevice
 import io.github.tankimprio.audioproduction.audio.RecordingSession
 import io.github.tankimprio.audioproduction.audio.SceneAudio
-import io.github.tankimprio.audioproduction.audio.StartResult
 import io.github.tankimprio.audioproduction.data.LocalAppContainer
 import io.github.tankimprio.audioproduction.data.RecordingSettings
-import io.github.tankimprio.audioproduction.data.SceneTimeline
 import io.github.tankimprio.audioproduction.data.SpeakerSlot
 import io.github.tankimprio.audioproduction.data.Take
-import io.github.tankimprio.audioproduction.domain.audio.TimeText
-import io.github.tankimprio.audioproduction.domain.project.DialogueMode
-import io.github.tankimprio.audioproduction.domain.project.NameRules
+import io.github.tankimprio.audioproduction.domain.audio.TakeFinding
 import io.github.tankimprio.audioproduction.ui.components.ActionButton
 import io.github.tankimprio.audioproduction.ui.components.ChoiceRow
 import io.github.tankimprio.audioproduction.ui.components.ConfirmDeleteDialog
 import io.github.tankimprio.audioproduction.ui.components.FormSheet
-import io.github.tankimprio.audioproduction.ui.components.LevelMeter
-import io.github.tankimprio.audioproduction.ui.components.LiveWaveform
-import io.github.tankimprio.audioproduction.ui.components.PhotoAvatar
-import io.github.tankimprio.audioproduction.ui.components.Pill
 import io.github.tankimprio.audioproduction.ui.components.QuietButton
-import io.github.tankimprio.audioproduction.ui.components.RecordButton
-import io.github.tankimprio.audioproduction.ui.components.SectionHeader
 import io.github.tankimprio.audioproduction.ui.components.StudioCard
-import io.github.tankimprio.audioproduction.ui.components.TimerText
 import io.github.tankimprio.audioproduction.ui.components.WorkProgress
-import io.github.tankimprio.audioproduction.ui.components.dbText
 import io.github.tankimprio.audioproduction.ui.dialogueNumber
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
-import io.github.tankimprio.audioproduction.ui.label
 import io.github.tankimprio.audioproduction.ui.rememberLoaded
-import io.github.tankimprio.audioproduction.ui.sceneLabel
-import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Recording Studio (blueprint Part 09): one speaker of one dialogue at a time, with the script, a live
- * waveform and level meter, takes that are never overwritten, and Previous / Next through the scene.
+ * Recording Studio (blueprint Part 09): one speaker of one dialogue at a time, on one screen without
+ * scrolling: the script, a live meter that works before recording starts, the recorder with a listen row,
+ * and ‹ Pause Record Mic test ›. Takes are never overwritten; the round-arrow button lists them in a sheet.
  */
 @Composable
 fun RecordingStudioScreen(
@@ -102,6 +69,7 @@ fun RecordingStudioScreen(
     startDialogueId: String?,
     startCharacterId: String?,
     onOpenTimeline: () -> Unit,
+    onRoomTone: () -> Unit,
     onGone: () -> Unit,
 ) {
     val container = LocalAppContainer.current
@@ -119,8 +87,11 @@ fun RecordingStudioScreen(
     var countdown by remember { mutableIntStateOf(0) }
     var showMics by remember { mutableStateOf(false) }
     var showMicTest by remember { mutableStateOf(false) }
+    var showTakes by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Take?>(null) }
     var permissionDenied by rememberSaveable { mutableStateOf(false) }
+    // Read again when the permission answer arrives, so the live meter starts at once.
+    var permissionAsked by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
 
     // Recording is not allowed in the background (no notification service in V1): leaving the app ends
@@ -141,6 +112,13 @@ fun RecordingStudioScreen(
             player.stop()
         }
     }
+
+    // The live input meter: the microphone is open (nothing is saved) whenever no take is being made.
+    val micAllowed = remember(permissionAsked) { container.recorder.hasPermission() }
+    InputMonitorEffect(
+        active = sessionState.phase == RecordingSession.Phase.IDLE && !showMicTest && micAllowed,
+        deviceId = deviceId,
+    )
 
     if (loaded == null) return
     val timeline = loaded.value
@@ -178,17 +156,17 @@ fun RecordingStudioScreen(
         dialogueId = target.dialogueId
         characterId = target.character.id
     }
-    val nextMissing = (1..slots.size).map { slots[(index + it) % slots.size] }.firstOrNull { it.selected == null && it !== slot }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permissionDenied = !granted
-        if (granted) countdown = if (settings.countdown) 3 else -1
+        permissionAsked++
+        if (granted) countdown = if (settings.countdown) RecordingSession.COUNTDOWN_SECONDS else -1
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) session.import(sceneId, slot.dialogueId, slot.character.id, uri)
     }
 
-    // Countdown: 3, 2, 1, then recording starts (−1 = start at once).
+    // Countdown: 2, 1, then recording starts (−1 = start at once).
     LaunchedEffect(countdown) {
         when {
             countdown > 0 -> {
@@ -205,7 +183,7 @@ fun RecordingStudioScreen(
 
     val recordingHere = sessionState.isFor(slot.dialogueId, slot.character.id)
     val recording = sessionState.phase == RecordingSession.Phase.RECORDING && recordingHere
-    val starting = sessionState.phase == RecordingSession.Phase.STARTING || countdown != 0
+    val idle = !sessionState.busy && countdown == 0
 
     fun onRecordPressed() {
         when {
@@ -216,222 +194,123 @@ fun RecordingStudioScreen(
             else -> {
                 player.stop()
                 session.clearOutcome()
-                countdown = if (settings.countdown) 3 else -1
+                countdown = if (settings.countdown) RecordingSession.COUNTDOWN_SECONDS else -1
             }
         }
     }
 
+    val outcome = sessionState.outcome?.takeIf { recordingHere }
+    // A good take is announced in the recorder's status line; only problems need a card of their own.
+    val savedCleanly = outcome is RecordingSession.Outcome.Saved &&
+        outcome.interruption == null && outcome.findings.all { it == TakeFinding.GOOD_LEVEL }
+    val chosen = slot.selected
+    val chosenKey = chosen?.let(::takeKey)
+
+    // One screen, no page scrolling (owner's decision): only the script scrolls inside itself when long.
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ProgressHeader(timeline, index)
-
-        SpeakerCard(slot, dialogue.mode, dialogueNumber(dialogue.position), dialogue.script, dialogue.speakers.filter { it !== slot }.map { it.character.name })
-
-        // --- Recorder ---
-        StudioCard(Modifier.fillMaxWidth()) {
-            val status = when {
-                countdown > 0 -> stringResource(R.string.record_status_countdown)
-                sessionState.phase == RecordingSession.Phase.STARTING -> stringResource(R.string.record_status_starting)
-                recording && live.paused -> stringResource(R.string.record_status_paused)
-                recording -> stringResource(R.string.record_status_recording)
-                sessionState.phase == RecordingSession.Phase.SAVING -> stringResource(R.string.record_status_saving)
-                else -> stringResource(R.string.record_status_ready)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    status,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (recording && !live.paused) StudioTheme.colors.dangerText else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                if (recording) {
-                    Pill(stringResource(R.string.take_label, takeNumber((slot.takes.maxOfOrNull { it.number } ?: 0) + 1)), emphasized = true)
-                }
-            }
-            Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                if (countdown > 0) {
-                    Text(
-                        countdown.toString(),
-                        style = MaterialTheme.typography.displayLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = StudioTheme.colors.record,
-                        modifier = Modifier.padding(vertical = 18.dp),
-                    )
-                } else {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        TimerText(TimeText.of(if (recording) live.elapsedSamples else 0))
-                        LiveWaveform(
-                            points = if (recording) live.waveform else emptyList(),
-                            color = if (live.clipping) StudioTheme.colors.dangerText else MaterialTheme.colorScheme.primary,
-                        )
+        SceneLine(timeline = timeline, index = index)
+        SpeakerCard(
+            slot = slot,
+            mode = dialogue.mode,
+            number = dialogueNumber(dialogue.position),
+            script = dialogue.script,
+            together = dialogue.speakers.filter { it !== slot }.map { it.character.name },
+            modifier = Modifier.weight(1f),
+            scriptFills = true,
+        )
+        RecorderCard(
+            live = live,
+            status = if (savedCleanly && idle && outcome is RecordingSession.Outcome.Saved) {
+                "✓ " + stringResource(R.string.take_saved, takeNumber(outcome.number))
+            } else {
+                recorderStatus(countdown, sessionState, recording, live.paused)
+            },
+            recording = recording,
+            countdown = countdown,
+            nextTake = (slot.takes.maxOfOrNull { it.number } ?: 0) + 1,
+            setup = sessionState.setup.takeIf { recording },
+            roomTone = timeline.roomTone,
+            idle = idle,
+            saved = savedCleanly && idle,
+            playback = TakePlayback(
+                take = chosen,
+                playing = chosenKey != null && playerState.key == chosenKey && playerState.playing,
+                positionSamples = if (chosenKey != null && playerState.key == chosenKey) playerState.positionSamples else 0L,
+                takeCount = slot.takes.size,
+                onPlay = {
+                    if (chosen != null && !sessionState.busy) {
+                        player.toggle(takeKey(chosen)) { SceneAudio.openTake(chosen) ?: error("Missing take file") }
                     }
-                }
-            }
-            LevelMeter(if (recording) live.peakDb else -120.0)
-            if (recording) {
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Readout(stringResource(R.string.record_peak), dbText(live.maxPeakDb), Modifier.weight(1f))
-                    Readout(stringResource(R.string.record_room), dbText(live.noiseDb), Modifier.weight(1f))
-                }
-                if (live.clipping) {
-                    Text(
-                        stringResource(R.string.record_clipping_now),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = StudioTheme.colors.dangerText,
-                        modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Assertive },
-                    )
-                }
-            } else {
-                Text(
-                    stringResource(R.string.record_target_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FilledTonalIconButton(
-                    onClick = { if (live.paused) session.resume() else session.pause() },
-                    enabled = recording,
-                    modifier = Modifier.size(56.dp),
-                ) {
-                    Icon(
-                        if (live.paused && recording) StudioIcons.Mic else StudioIcons.Pause,
-                        contentDescription = stringResource(if (live.paused) R.string.cd_resume_recording else R.string.cd_pause_recording),
-                    )
-                }
-                RecordButton(
-                    recording = recording || countdown > 0,
-                    enabled = recording || countdown != 0 || !sessionState.busy,
-                    onClick = ::onRecordPressed,
-                )
-                FilledTonalIconButton(
-                    onClick = { showMics = true },
-                    enabled = !sessionState.busy && countdown == 0,
-                    modifier = Modifier.size(56.dp),
-                ) {
-                    Icon(StudioIcons.Settings, contentDescription = stringResource(R.string.cd_microphone_options))
-                }
-            }
-            sessionState.setup?.takeIf { recording }?.let {
-                Text(
-                    stringResource(R.string.record_setup, sourceLabel(it.source), it.description.substringAfter(" · ")),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                )
-            }
-            if (starting && countdown == 0) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
-        }
-
-        if (permissionDenied) PermissionCard(context)
-
-        // --- What happened to the last take ---
-        sessionState.outcome?.takeIf { recordingHere }?.let { outcome ->
-            OutcomeCard(
-                outcome = outcome,
-                hasNext = nextMissing != null,
-                onNext = { nextMissing?.let(::goTo) },
-                onTimeline = onOpenTimeline,
-                complete = timeline.isComplete,
-            )
-        }
-        if (sessionState.phase == RecordingSession.Phase.IMPORTING && recordingHere) {
-            StudioCard(Modifier.fillMaxWidth()) { WorkProgress(stringResource(R.string.import_working), sessionState.importProgress) }
-        }
-
-        // --- Takes ---
-        StudioCard(Modifier.fillMaxWidth()) {
-            SectionHeader(
-                title = stringResource(R.string.takes_title_count, slot.takes.size),
-                action = {
-                    QuietButton(
-                        text = stringResource(R.string.take_import),
-                        icon = StudioIcons.Import,
-                        enabled = !sessionState.busy,
-                        onClick = { importLauncher.launch(arrayOf("audio/*")) },
-                    )
                 },
-            )
-            if (slot.takes.isEmpty()) {
-                Text(
-                    stringResource(R.string.takes_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            } else {
-                Text(
-                    stringResource(R.string.takes_keep_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-                )
-                slot.takes.sortedByDescending { it.number }.forEachIndexed { i, take ->
-                    if (i > 0) HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                    val key = "take:${take.id}"
-                    val isLoaded = playerState.key == key
-                    TakeRow(
-                        take = take,
-                        playing = isLoaded && playerState.playing,
-                        progress = if (isLoaded) playerState.positionSamples.toFloat() / playerState.totalSamples.coerceAtLeast(1) else null,
-                        onPlay = {
-                            if (!sessionState.busy) player.toggle(key) { SceneAudio.openTake(take) ?: error("Missing take file") }
-                        },
-                        onChoose = { container.appScope.launch { container.takes.selectTake(sceneId, take) } },
-                        onDelete = { deleting = take },
-                    )
-                }
-            }
-        }
+                onTakes = {
+                    player.stop()
+                    showTakes = true
+                },
+            ),
+            onRoomTone = onRoomTone,
+            onMicOptions = { showMics = true },
+        )
 
-        // --- Previous / Next ---
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuietButton(
-                text = stringResource(R.string.record_previous),
-                icon = StudioIcons.ChevronLeft,
-                enabled = index > 0 && !sessionState.busy,
-                onClick = { goTo(slots[index - 1]) },
-                modifier = Modifier.weight(1f),
-            )
-            QuietButton(
-                text = stringResource(R.string.record_next),
-                icon = StudioIcons.ChevronRight,
-                enabled = index < slots.lastIndex && !sessionState.busy,
-                onClick = { goTo(slots[index + 1]) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-        if (timeline.isComplete) {
-            ActionButton(
-                text = stringResource(R.string.record_open_timeline),
+        // --- What needs the user's attention now (one at a time) ---
+        when {
+            permissionDenied -> PermissionCard(context)
+            sessionState.phase == RecordingSession.Phase.IMPORTING && recordingHere ->
+                StudioCard(Modifier.fillMaxWidth(), padding = 12.dp) {
+                    WorkProgress(stringResource(R.string.import_working), sessionState.importProgress)
+                }
+            outcome != null && !savedCleanly -> OutcomeStrip(outcome)
+            // Every speaker is recorded: the next step is the timeline (owner's request).
+            timeline.isComplete && idle -> ActionButton(
+                text = stringResource(R.string.record_next_step, timeline.requiredTakes),
                 onClick = onOpenTimeline,
                 modifier = Modifier.fillMaxWidth(),
             )
-        } else {
-            QuietButton(
-                text = stringResource(R.string.record_mic_test),
-                icon = StudioIcons.Headphones,
-                enabled = !sessionState.busy,
-                onClick = { showMicTest = true },
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
-        Spacer(Modifier.height(8.dp))
+
+        RecorderControls(
+            recording = recording,
+            paused = live.paused,
+            countdown = countdown,
+            busy = sessionState.busy,
+            canGoBack = index > 0 && idle,
+            // Next opens only once this speaker has a take (owner's rule); the last one leads to the timeline.
+            canGoOn = idle && slot.takes.isNotEmpty() && (index < slots.lastIndex || timeline.isComplete),
+            nextIsTimeline = index == slots.lastIndex && timeline.isComplete,
+            onPrevious = { goTo(slots[index - 1]) },
+            onPause = { if (live.paused) session.resume() else session.pause() },
+            onRecord = ::onRecordPressed,
+            onMicTest = { showMicTest = true },
+            onNext = { if (index < slots.lastIndex) goTo(slots[index + 1]) else onOpenTimeline() },
+        )
     }
 
+    if (showTakes) {
+        TakesSheet(
+            slot = slot,
+            busy = sessionState.busy,
+            playingKey = playerState.key.takeIf { playerState.playing },
+            loadedKey = playerState.key,
+            progressOf = { playerState.positionSamples.toFloat() / playerState.totalSamples.coerceAtLeast(1) },
+            onPlay = { take ->
+                if (!sessionState.busy) player.toggle(takeKey(take)) { SceneAudio.openTake(take) ?: error("Missing take file") }
+            },
+            onChoose = { take -> container.appScope.launch { container.takes.selectTake(sceneId, take) } },
+            onDelete = { deleting = it },
+            onImport = {
+                showTakes = false
+                importLauncher.launch(arrayOf("audio/*"))
+            },
+            onDismiss = {
+                showTakes = false
+                player.stop()
+            },
+        )
+    }
     if (showMics) {
         MicChooserSheet(
             devices = remember { container.recorder.inputDevices() },
@@ -453,7 +332,7 @@ fun RecordingStudioScreen(
             message = stringResource(if (take.selected) R.string.take_delete_body_chosen else R.string.take_delete_body),
             onConfirm = {
                 deleting = null
-                if (playerState.key == "take:${take.id}") player.stop()
+                if (playerState.key == takeKey(take)) player.stop()
                 container.appScope.launch { container.takes.deleteTake(sceneId, take) }
             },
             onDismiss = { deleting = null },
@@ -461,159 +340,49 @@ fun RecordingStudioScreen(
     }
 }
 
+private fun takeKey(take: Take) = "take:${take.id}"
+
+/** Every take of one speaker, newest first, with Import. Choosing or deleting a take happens here. */
 @Composable
-private fun ProgressHeader(timeline: SceneTimeline, index: Int) {
-    val fraction = timeline.recordedTakes.toFloat() / timeline.requiredTakes.coerceAtLeast(1)
-    StudioCard(Modifier.fillMaxWidth()) {
+private fun TakesSheet(
+    slot: SpeakerSlot,
+    busy: Boolean,
+    playingKey: String?,
+    loadedKey: String?,
+    progressOf: () -> Float,
+    onPlay: (Take) -> Unit,
+    onChoose: (Take) -> Unit,
+    onDelete: (Take) -> Unit,
+    onImport: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    FormSheet(title = stringResource(R.string.takes_sheet_title, slot.character.name, slot.takes.size), onDismiss = onDismiss) {
         Text(
-            sceneLabel(timeline.scene.position, timeline.scene.title),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            timeline.projectName,
+            stringResource(if (slot.takes.isEmpty()) R.string.takes_empty else R.string.takes_keep_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.record_progress, timeline.recordedTakes, timeline.requiredTakes),
-                style = MaterialTheme.typography.bodyMedium,
+        slot.takes.sortedByDescending { it.number }.forEachIndexed { i, take ->
+            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val key = takeKey(take)
+            TakeRow(
+                take = take,
+                playing = playingKey == key,
+                progress = if (loadedKey == key) progressOf() else null,
+                onPlay = { onPlay(take) },
+                onChoose = { onChoose(take) },
+                onDelete = { onDelete(take) },
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuietButton(
+                text = stringResource(R.string.take_import),
+                icon = StudioIcons.Import,
+                enabled = !busy,
+                onClick = onImport,
                 modifier = Modifier.weight(1f),
             )
-            Text(
-                stringResource(R.string.record_position, index + 1, timeline.slots.size),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        LinearProgressIndicator(
-            progress = { fraction },
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-            color = if (timeline.isComplete) StudioTheme.colors.successText else MaterialTheme.colorScheme.primary,
-        )
-    }
-}
-
-@Composable
-private fun SpeakerCard(slot: SpeakerSlot, mode: DialogueMode, number: String, script: String, together: List<String>) {
-    StudioCard(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PhotoAvatar(slot.character.photo, NameRules.initials(slot.character.name), size = 52)
-            Column(Modifier.weight(1f)) {
-                Text(slot.character.name, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    stringResource(R.string.dialogue_row_details, number, mode.label()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Pill(
-                stringResource(if (slot.selected != null) R.string.slot_recorded else R.string.slot_missing),
-                emphasized = slot.selected != null,
-            )
-        }
-        if (together.isNotEmpty()) {
-            Text(
-                stringResource(R.string.record_together_with, together.joinToString(", ")),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp)
-                .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-                .padding(14.dp),
-        ) {
-            if (script.isBlank()) {
-                Text(
-                    stringResource(R.string.record_no_script),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Text(script, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Readout(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleSmall)
-    }
-}
-
-@Composable
-private fun OutcomeCard(
-    outcome: RecordingSession.Outcome,
-    hasNext: Boolean,
-    complete: Boolean,
-    onNext: () -> Unit,
-    onTimeline: () -> Unit,
-) {
-    StudioCard(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
-        when (outcome) {
-            is RecordingSession.Outcome.Saved -> {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(StudioIcons.Check, contentDescription = null, tint = StudioTheme.colors.successText)
-                    Text(
-                        stringResource(R.string.take_saved, takeNumber(outcome.number)),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-                outcome.interruption?.let {
-                    Text(interruptionText(it), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-                }
-                FindingLines(outcome.findings, Modifier.padding(top = 8.dp))
-                Text(
-                    stringResource(R.string.take_listen_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                when {
-                    hasNext -> ActionButton(stringResource(R.string.record_next_missing), onNext, Modifier.fillMaxWidth().padding(top = 12.dp))
-                    complete -> ActionButton(stringResource(R.string.record_all_done), onTimeline, Modifier.fillMaxWidth().padding(top = 12.dp))
-                }
-            }
-            is RecordingSession.Outcome.TooShort -> {
-                Text(stringResource(R.string.take_too_short), style = MaterialTheme.typography.bodyMedium)
-                outcome.interruption?.let { Text(interruptionText(it), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp)) }
-            }
-            RecordingSession.Outcome.SaveFailed ->
-                Text(stringResource(R.string.take_save_failed), style = MaterialTheme.typography.bodyMedium, color = StudioTheme.colors.dangerText)
-            is RecordingSession.Outcome.StartFailed -> Text(
-                stringResource(
-                    when (outcome.reason) {
-                        StartResult.Reason.NO_PERMISSION -> R.string.mic_permission_needed
-                        StartResult.Reason.NO_SPACE -> R.string.record_no_space
-                        StartResult.Reason.MIC_UNAVAILABLE -> R.string.record_mic_busy
-                    },
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = StudioTheme.colors.dangerText,
-            )
-            is RecordingSession.Outcome.ImportFailed -> Text(
-                stringResource(
-                    when (outcome.reason) {
-                        AudioImporter.Reason.UNSUPPORTED -> R.string.import_unsupported
-                        AudioImporter.Reason.TOO_LONG -> R.string.import_too_long
-                        AudioImporter.Reason.EMPTY -> R.string.import_empty
-                    },
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = StudioTheme.colors.dangerText,
-            )
+            ActionButton(stringResource(R.string.action_done), onDismiss, Modifier.weight(1f))
         }
     }
 }

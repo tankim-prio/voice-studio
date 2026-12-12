@@ -50,10 +50,58 @@ The owner asked to finish the whole Project Studio in one go. Nothing here is te
 | FLAC / AAC / MP3 export | Planned — export step |
 | Recording in the background (needs a notification service) | Deferred — the take is saved when the app is left |
 
+## Steps 5–7 — Edit Studio, audio engine, export (branch `feat/edit-studio`)
+The owner asked for the complete Edit Studio in one go (all mock-up features plus the 11 missing ones, EN + BN,
+no AI, $0). Nothing here is tested on a phone yet.
+
+| Item | Status |
+|---|---|
+| Settings: text size Small / Medium / Large; day-mode black buttons; yellow / green / red status colours | Completed — not yet tested on a phone |
+| DSP library in `:core:domain` (noise reduction, gate, click/hum/breath/plosive/sibilance repair, clipping repair, vocal reduce/isolate, graphic + parametric EQ, filters, compressor, limiter, expander, multiband, normalize, loudness, reverb, echo, delay, distortion, phaser, wah, tremolo, chorus, flanger, ring mod, vocoder, invert, pitch correction, stereo width, spectral repair, pitch/tempo/speed, Paulstretch, generators, loudness meter, analysis) | Tested — 97 JVM unit tests pass locally |
+| Edit model, operations (split, delete/ripple, trim, join, crossfade, silence, labels, align, truncate silence…), undo/redo history, JSON storage | Tested — unit tests |
+| Live multi-track mixer (mute/solo, volume, pan, auto-duck, track + master effects, latency compensation) | Tested — unit tests; phone test pending |
+| Import (audio files, video soundtracks, Project Studio scenes and takes), stereo kept, 60 min limit | Completed — not yet tested on a phone |
+| Recording into an edit (overdub, punch-in) | Completed — not yet tested on a phone |
+| Editor screen: one screen, preview, overview, transport, timeline (zoom, scrub, drag, trim, move between tracks), toolbar + 22 tool panels, A/B, reset, apply | Completed — not yet tested on a phone |
+| Export: WAV 16/24/32f, FLAC, AAC (.m4a), MP3 (LAME), Opus (.ogg, Android 10+); 48/44.1 kHz; mono/stereo; loudness target; mix / selection / each track / each label; share | Completed — FLAC encoder unit-tested; phone test pending |
+| Batch processing (many files, one preset, one folder) | Completed — not yet tested on a phone |
+| Edit Studio home: new / import / video / projects / record / generate / batch, recent edits (rename, duplicate, delete) | Completed — not yet tested on a phone |
+| Android build on Actions (unit tests, signed release APK with MP3 native libraries, lint) | Tested — run 49018624508 succeeded |
+| AI features (voice cloning, AI noise removal, TTS) | Deferred — owner's decision: no AI, $0 |
+
+## Room tone, noise removal and one-screen recorder (branch `feat/edit-studio`)
+Owner's requests after testing: project page order, room tone per scene with automatic noise removal,
+recording screen without scrolling, live input meter before recording.
+
+| Item | Status |
+|---|---|
+| Project page: project, Characters, Scenes, then Progress (play + export) at the bottom | Completed — not yet tested on a phone |
+| Room tone: 20 s of the silent room before the first take of each scene, required (no Skip); countdown 2, 1, meter, Try again / Continue, one screen without scrolling; re-record from the timeline | Completed — not yet tested on a phone |
+| Automatic noise removal with the room tone (Off / Light / Medium / Strong, default Medium) in preview, Confirm, project playback and export; originals untouched | Tested — 7 JVM unit tests (length/alignment kept, noise lowered > 8 dB, voice kept); phone test pending |
+| Recording screen on one screen without scrolling (only a long script scrolls inside its box): Recorded / Not recorded in green / yellow, listen row (▶ take, time, progress) with a round-arrow takes button and count, controls ‹ Pause Record Mic test › | Completed — not yet tested on a phone |
+| Countdown before every take and the room tone: 2, 1 (was 3, 2, 1) | Completed — not yet tested on a phone |
+| Fixes: meter scale labels no longer overlap ("−60 dB"); room level says "Measuring…" instead of "—" at first | Completed — not yet tested on a phone |
+| Microphone mode in Settings: Normal (default, louder, like other apps) / Studio (raw) | Completed — not yet tested on a phone |
+| Recording screen: when every speaker is recorded, a "Next: Timeline" button appears (and › on the last speaker opens the timeline); scene name no longer squeezed to "S…" | Completed — not yet tested on a phone |
+| Timeline: noise card right under the timeline with the room tone's frequency graph, strongest frequency, Listen, strength; one Export button (processes and confirms the scene) | Completed — not yet tested on a phone |
+| Finished-scene screen: what was done, player, Download as WAV / FLAC (16/24-bit), MP3 / M4A (AAC) / Opus (bitrate choice), Share; separate tracks via the WAV sheet | Completed — not yet tested on a phone |
+| Clip trim on the timeline: hold a clip (vibrates), drag the handles at both ends, faded part shows what is left out, "Whole clip" brings it back; later clips move up; used by preview, Export and downloads; originals untouched | Completed — 5 JVM unit tests for the trim rule; not yet tested on a phone |
+| Automatic volume (on by default): every take towards −18 LUFS without passing −1 dBFS, in playback, timeline, Confirm and export; originals untouched | Tested — 6 JVM unit tests (BS.1770 reference level, target reached, peak ceiling, limits, silence); phone test pending |
+| Live input meter before recording, with dB value and Good / Loud / Clipping in green / yellow / red | Completed — not yet tested on a phone |
+| Finishing steps, one screen each: Timeline → Background noise → Arrangement → Export (Continue at the bottom, "Step n of 4"), then the finished scene; Done returns to the scene's screen. Scene screen: "Record again" is now "Edit". Recorder: › stays off until the speaker has a take, then turns solid white (night) / black (day) | Completed — not yet tested on a phone |
+| Simpler finishing screens (owner's phone test): scene screen keeps only Timeline + Edit, Add centred, newest dialogue on top; noise step and finished scene fit one screen with fewer words; last step is Render, then Export opens the finished scene; Done returns to the project's scene list | Completed — not yet tested on a phone |
+| Owner's follow-up: Start recording is yellow at night / black by day; ▶ on each dialogue plays its chosen takes; room tone starts with a Start button, no countdown, 15 s; Render and then Export sit at the bottom of the Arrangement step (3 steps) | Completed — not yet tested on a phone |
+| Rendered scene: ▶ and ⬇ (save as WAV 24-bit) beside the scene's menu; Arrangement shows Export plus Render again when the render is up to date; dialogue ▶ follows timeline trims | Completed — not yet tested on a phone |
+| Night mode in warm yellow (buttons, selections, playhead) instead of blue; each character has its own colour in its initials circle and timeline lane | Completed — not yet tested on a phone |
+| Waveforms coloured by loudness (green quiet → yellow → orange → red/pink loud) everywhere; Edit Studio: hold a clip 1 s (vibrates) to select several, Join mixes the selected clips of one track into one clip (gaps silent, undo works) | Completed — not yet tested on a phone |
+| Edit Studio clips show a dense mint-green peak waveform (owner's sample); the overview's view box and playhead are white at night | Completed — not yet tested on a phone |
+| Android build on Actions (unit tests, signed release APK, lint) | Tested — run 49018624508 succeeded (unit tests, signed release APK, lint) |
+
 ## Next
-Owner phone test of the complete Project Studio. Then step 5 (Edit Studio) after the owner's approval.
+Owner phone test of the Edit Studio (and the Project Studio). Then real-device fixes and release (step 8).
 
 ## Owner actions
-1. Install the new APK and try: record every speaker of a scene → listen on the timeline → confirm → export.
+1. Install the new APK and try: Start recording in a scene → stay silent for the 20 s room tone → record every
+   speaker (watch the live meter) → listen on the timeline, compare noise removal Off / Medium → confirm → export.
 2. Try the microphone test in a quiet and in a noisy place.
 3. Report anything that looks wrong or confusing (screenshots help).

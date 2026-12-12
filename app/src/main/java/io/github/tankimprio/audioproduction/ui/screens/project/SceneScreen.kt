@@ -1,6 +1,18 @@
 package io.github.tankimprio.audioproduction.ui.screens.project
 
 import androidx.compose.foundation.background
+import io.github.tankimprio.audioproduction.ui.components.WorkProgress
+import io.github.tankimprio.audioproduction.domain.project.WorkStatus
+import io.github.tankimprio.audioproduction.audio.FileChoice
+import io.github.tankimprio.audioproduction.audio.Exporter
+import io.github.tankimprio.audioproduction.audio.ExportFormat
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.net.Uri
+import io.github.tankimprio.audioproduction.audio.SceneAudio
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,15 +79,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.tankimprio.audioproduction.data.RecordingSettings
 import io.github.tankimprio.audioproduction.data.SpeakerSlot
 import io.github.tankimprio.audioproduction.domain.audio.TimeText
-import io.github.tankimprio.audioproduction.domain.project.WorkStatus
 import io.github.tankimprio.audioproduction.ui.components.PhotoAvatar
 import io.github.tankimprio.audioproduction.ui.components.SectionHeader
-import io.github.tankimprio.audioproduction.ui.screens.export.ExportSheet
-import io.github.tankimprio.audioproduction.ui.screens.export.ExportTarget
 import io.github.tankimprio.audioproduction.ui.screens.record.takeNumber
 import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
 import kotlinx.coroutines.launch
@@ -90,7 +97,6 @@ fun SceneScreen(
     onOpenCharacters: (projectId: String) -> Unit,
     onRecord: (dialogueId: String?, characterId: String?) -> Unit,
     onOpenTimeline: () -> Unit,
-    onOpenScene: (sceneId: String) -> Unit,
     onGone: () -> Unit,
 ) {
     val container = LocalAppContainer.current
@@ -99,7 +105,20 @@ fun SceneScreen(
     val dialogues = rememberLoaded(sceneId) { repository.dialogues(sceneId) }?.value
     val loadedCharacters = rememberLoaded(sceneId) { repository.charactersForScene(sceneId) }
     val timeline = rememberLoaded(sceneId) { container.takes.timeline(sceneId) }?.value
-    val recordingSettings by container.userPreferences.recording.collectAsStateWithLifecycle(RecordingSettings())
+    val player = container.player
+    val playerState by player.state.collectAsStateWithLifecycle()
+    DisposableEffect(Unit) { onDispose { player.stop() } }
+    val exporter = container.exporter
+    val exportStatus by exporter.status.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { exporter.clear() }
+    // The scene's name for the saved file's metadata, set when ⬇ is pressed (the callback is not composable).
+    val saveLabel = remember { mutableStateOf("") }
+    val saveWav = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFormat.WAV.mime)) { uri: Uri? ->
+        val t = timeline
+        if (uri != null && t != null) {
+            exporter.exportSceneAs(t, uri, FileChoice(ExportFormat.WAV, 24), saveLabel.value)
+        }
+    }
     val characters = loadedCharacters?.value.orEmpty()
 
     var showCreate by rememberSaveable { mutableStateOf(false) }
@@ -107,7 +126,6 @@ fun SceneScreen(
     var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deletingScene by rememberSaveable { mutableStateOf(false) }
-    var exporting by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var pendingSave by remember { mutableStateOf<PendingSave?>(null) }
 
@@ -137,6 +155,30 @@ fun SceneScreen(
                         )
                         StatusLabel(scene.status, Modifier.padding(top = 4.dp))
                     }
+                    // A rendered scene: play the final audio, or save it straight away as WAV (owner's decision).
+                    val done = timeline?.takeIf { it.scene.confirmed && it.scene.status == WorkStatus.COMPLETED }
+                    val rendered = done?.scene?.render?.takeIf { it.isFile }
+                    if (done != null && rendered != null) {
+                        val key = "result:${scene.id}"
+                        val playingScene = playerState.playing && playerState.key == key
+                        IconButton(onClick = { player.toggle(key) { SceneAudio.openFile(rendered) ?: error("Missing scene file") } }) {
+                            Icon(
+                                if (playingScene) StudioIcons.Pause else StudioIcons.Play,
+                                contentDescription = stringResource(if (playingScene) R.string.cd_pause_scene else R.string.cd_play_scene),
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                player.pause()
+                                exporter.clear()
+                                saveLabel.value = label
+                                saveWav.launch(Exporter.fileName("${done.projectName} - $label", ExportFormat.WAV))
+                            },
+                            enabled = exportStatus !is Exporter.Status.Working,
+                        ) {
+                            Icon(StudioIcons.Download, contentDescription = stringResource(R.string.cd_save_scene_wav))
+                        }
+                    }
                     OverflowMenu(
                         actions = listOf(
                             MenuAction(stringResource(R.string.action_rename), StudioIcons.Edit) { renaming = true },
@@ -146,6 +188,22 @@ fun SceneScreen(
                         ),
                         contentDescription = stringResource(R.string.cd_more_for, label),
                     )
+                }
+                when (val st = exportStatus) {
+                    is Exporter.Status.Working -> WorkProgress(stringResource(R.string.export_working), st.fraction, Modifier.padding(top = 8.dp))
+                    is Exporter.Status.Done -> Text(
+                        "✓ " + stringResource(R.string.result_saved, "WAV"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = StudioTheme.colors.successText,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    Exporter.Status.Failed -> Text(
+                        stringResource(R.string.export_failed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = StudioTheme.colors.dangerText,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    else -> Unit
                 }
                 val list = dialogues.orEmpty()
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -174,7 +232,7 @@ fun SceneScreen(
             }
         }
 
-        // Main actions: record, timeline, export (blueprint Part 08 Scene Dashboard).
+        // Main actions: record, timeline and edit (blueprint Part 08 Scene Dashboard).
         if (!dialogues.isNullOrEmpty()) item {
             StudioCard(modifier = Modifier.fillMaxWidth()) {
                 val complete = timeline?.isComplete == true
@@ -200,43 +258,12 @@ fun SceneScreen(
                     )
                     if (complete) {
                         QuietButton(
-                            text = stringResource(R.string.scene_record_more),
-                            icon = StudioIcons.Mic,
+                            text = stringResource(R.string.scene_edit),
+                            icon = StudioIcons.Edit,
                             onClick = { onRecord(null, null) },
                             modifier = Modifier.weight(1f),
                         )
                     }
-                }
-                if (scene.status == WorkStatus.COMPLETED) {
-                    Text(
-                        stringResource(R.string.scene_completed_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
-                    )
-                    ActionButton(
-                        text = stringResource(R.string.action_export),
-                        onClick = { exporting = true },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    QuietButton(
-                        text = stringResource(R.string.scene_create_next),
-                        icon = StudioIcons.Plus,
-                        onClick = {
-                            container.appScope.launch {
-                                val id = repository.createScene(scene.projectId, "", recordingSettings.defaultGapMs, recordingSettings.trimSilence)
-                                onOpenScene(id)
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    )
-                } else if (complete) {
-                    Text(
-                        stringResource(R.string.scene_ready_to_confirm),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
                 }
             }
         }
@@ -259,16 +286,15 @@ fun SceneScreen(
                     )
                 }
             } else {
-                SectionHeader(
-                    title = stringResource(R.string.scene_dialogues_title),
-                    action = {
-                        QuietButton(
-                            text = stringResource(R.string.dialogue_add_short),
-                            icon = StudioIcons.Plus,
-                            onClick = { showCreate = true },
-                        )
-                    },
-                )
+                SectionHeader(title = stringResource(R.string.scene_dialogues_title))
+                // Add sits in the middle of the screen, above the dialogues (owner's decision).
+                Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
+                    QuietButton(
+                        text = stringResource(R.string.dialogue_add_short),
+                        icon = StudioIcons.Plus,
+                        onClick = { showCreate = true },
+                    )
+                }
             }
         }
 
@@ -300,28 +326,27 @@ fun SceneScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                items(shown, key = { it.id }) { dialogue ->
+                // Newest dialogue on top, Dialogue 01 at the bottom (owner's decision); recording keeps 1, 2, 3 ….
+                items(shown.asReversed(), key = { it.id }) { dialogue ->
                     DialogueRow(
                         dialogue = dialogue,
                         speakerNames = dialogue.speakerIds.map { names[it] ?: "?" },
                         slots = slotsByDialogue[dialogue.id].orEmpty(),
-                        isFirst = dialogue.position == 0,
-                        isLast = dialogue.position == dialogues.lastIndex,
+                        // Shown newest first, so "up" on screen is a later place in the scene.
+                        isFirst = dialogue.position == dialogues.lastIndex,
+                        isLast = dialogue.position == 0,
                         canReorder = q.isEmpty(),
                         onEdit = { editingId = dialogue.id },
                         onRecord = { characterId -> onRecord(dialogue.id, characterId) },
-                        onMove = { up -> container.appScope.launch { repository.moveDialogue(scene.id, dialogue.id, up) } },
+                        onMove = { up -> container.appScope.launch { repository.moveDialogue(scene.id, dialogue.id, !up) } },
                         onDelete = { deletingId = dialogue.id },
+                        playing = playerState.playing && playerState.key == "dialogue:${dialogue.id}",
+                        onPlay = timeline?.takeIf { t -> t.dialogues.any { it.id == dialogue.id && it.speakers.any { s -> s.selected != null } } }?.let { t ->
+                            { player.toggle("dialogue:${dialogue.id}") { SceneAudio.openDialogue(t, dialogue.id) ?: error("Missing take file") } }
+                        },
                     )
                 }
             }
-        }
-
-        item {
-            PlannedNotice(
-                title = stringResource(R.string.edit_audio_planned_title),
-                body = stringResource(R.string.edit_audio_planned_body),
-            )
         }
     }
 
@@ -419,9 +444,6 @@ fun SceneScreen(
         )
     }
 
-    if (exporting && timeline != null) {
-        ExportSheet(ExportTarget.Scene(timeline, "${timeline.projectName} - $label"), onDismiss = { exporting = false })
-    }
 }
 
 private data class PendingSave(
@@ -438,7 +460,7 @@ private fun RecordActionButton(text: String, onClick: () -> Unit, modifier: Modi
     Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = 52.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = StudioTheme.colors.record, contentColor = StudioTheme.colors.onRecord),
+        colors = ButtonDefaults.buttonColors(containerColor = StudioTheme.colors.startRecord, contentColor = StudioTheme.colors.onStartRecord),
         shape = MaterialTheme.shapes.medium,
     ) {
         Icon(StudioIcons.Mic, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -470,6 +492,9 @@ private fun DialogueRow(
     onRecord: (characterId: String) -> Unit,
     onMove: (up: Boolean) -> Unit,
     onDelete: () -> Unit,
+    /** Plays this dialogue's chosen takes; null until it is recorded. */
+    playing: Boolean = false,
+    onPlay: (() -> Unit)? = null,
 ) {
     val number = dialogueNumber(dialogue.position)
     StudioCard(modifier = Modifier.fillMaxWidth(), onClick = onEdit) {
@@ -506,6 +531,14 @@ private fun DialogueRow(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+            if (onPlay != null) {
+                IconButton(onClick = onPlay) {
+                    Icon(
+                        if (playing) StudioIcons.Pause else StudioIcons.Play,
+                        contentDescription = stringResource(if (playing) R.string.cd_pause_dialogue else R.string.cd_play_dialogue, number),
                     )
                 }
             }
@@ -551,7 +584,7 @@ private fun SpeakerTakeLine(slot: SpeakerSlot, onRecord: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PhotoAvatar(slot.character.photo, NameRules.initials(slot.character.name), size = 28)
+        PhotoAvatar(slot.character.photo, NameRules.initials(slot.character.name), size = 28, colorIndex = slot.character.order)
         Text(slot.character.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (take != null) {
             Icon(StudioIcons.Check, contentDescription = null, tint = StudioTheme.colors.successText, modifier = Modifier.size(18.dp))

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -21,11 +20,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
 import io.github.tankimprio.audioproduction.R
 import io.github.tankimprio.audioproduction.data.LocalAppContainer
 import io.github.tankimprio.audioproduction.domain.project.ProjectListRules
 import io.github.tankimprio.audioproduction.domain.project.ProjectSort
-import io.github.tankimprio.audioproduction.ui.components.IconBadge
 import io.github.tankimprio.audioproduction.ui.components.PlannedNotice
 import io.github.tankimprio.audioproduction.ui.components.QuietButton
 import io.github.tankimprio.audioproduction.ui.components.SectionTitle
@@ -68,14 +75,12 @@ fun HomeScreen(onOpenProjectStudio: () -> Unit, onOpenEditStudio: () -> Unit, on
             StudioEntryCard(
                 icon = StudioIcons.FolderPlus,
                 title = stringResource(R.string.home_project_studio),
-                body = stringResource(R.string.home_project_studio_body),
                 onClick = onOpenProjectStudio,
                 modifier = Modifier.weight(1f),
             )
             StudioEntryCard(
                 icon = StudioIcons.Waveform,
                 title = stringResource(R.string.home_edit_studio),
-                body = stringResource(R.string.home_edit_studio_body),
                 onClick = onOpenEditStudio,
                 modifier = Modifier.weight(1f),
             )
@@ -101,48 +106,35 @@ fun HomeScreen(onOpenProjectStudio: () -> Unit, onOpenEditStudio: () -> Unit, on
     }
 }
 
+/** One of the two equal, square main buttons on Home (owner's decision): accent colour, icon and name only. */
 @Composable
 private fun StudioEntryCard(
     icon: ImageVector,
     title: String,
-    body: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    StudioCard(modifier = modifier.heightIn(min = 168.dp), onClick = onClick) {
-        IconBadge(icon)
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(top = 14.dp),
-        )
-        Text(
-            body,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-    }
-}
-
-/** Edit Studio tab. The editor is built in a later step; nothing here pretends to work yet. */
-@Composable
-fun EditStudioScreen() {
-    PlaceholderScreen(
-        title = stringResource(R.string.edit_planned_title),
-        body = stringResource(R.string.edit_planned_body),
-    )
-}
-
-@Composable
-private fun PlaceholderScreen(title: String, body: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+    val colors = StudioTheme.colors
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = colors.action,
+        contentColor = colors.onAction,
+        modifier = modifier.aspectRatio(1f),
     ) {
-        PlannedNotice(title = title, body = body, modifier = Modifier.fillMaxWidth())
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(12.dp),
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(44.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
     }
 }

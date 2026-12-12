@@ -21,7 +21,7 @@ import io.github.tankimprio.audioproduction.domain.settings.ThemeMode
 // Material "primary" is used for text, icons and selection marks, so on navy it is a lighter blue
 // that stays readable. Filled action buttons always use ActionBlue (see StudioColors.action).
 private val DayColors = lightColorScheme(
-    primary = ActionBlue,
+    primary = DayActionBlack,
     onPrimary = Color.White,
     primaryContainer = DaySelected,
     onPrimaryContainer = DayText,
@@ -75,32 +75,43 @@ data class StudioColors(
     val onAction: Color,
     val record: Color,
     val onRecord: Color,
+    /** The scene screen's Start recording button (owner's decision): black by day, yellow at night. */
+    val startRecord: Color,
+    val onStartRecord: Color,
     val successText: Color,
     val warningText: Color,
     val dangerText: Color,
     val neutral: Color,
+    /** Accent for selections, playhead and waveforms (blue at night, black by day). */
+    val accent: Color,
 )
 
 private val DayStudioColors = StudioColors(
-    action = ActionBlue,
+    action = DayActionBlack,
     onAction = Color.White,
     record = RecordRed,
     onRecord = Color.White,
+    startRecord = DayActionBlack,
+    onStartRecord = Color.White,
     successText = DayGreenText,
     warningText = DayGoldText,
     dangerText = DayRedText,
     neutral = NeutralGrey,
+    accent = ActionBlue,
 )
 
 private val NightStudioColors = StudioColors(
-    action = ActionBlue,
-    onAction = Color.White,
+    action = NightAccent,
+    onAction = NightBackground,
     record = RecordRed,
     onRecord = Color.White,
+    startRecord = NightAccent,
+    onStartRecord = NightBackground,
     successText = NightGreenText,
     warningText = NightGoldText,
     dangerText = NightRedText,
     neutral = NeutralGrey,
+    accent = NightAccent,
 )
 
 private val LocalStudioColors = staticCompositionLocalOf { DayStudioColors }
