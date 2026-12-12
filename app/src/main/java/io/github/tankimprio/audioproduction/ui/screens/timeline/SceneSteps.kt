@@ -22,7 +22,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tankimprio.audioproduction.R
@@ -41,14 +39,12 @@ import io.github.tankimprio.audioproduction.data.SceneTimeline
 import io.github.tankimprio.audioproduction.domain.audio.TimeText
 import io.github.tankimprio.audioproduction.domain.project.WorkStatus
 import io.github.tankimprio.audioproduction.ui.components.ActionButton
-import io.github.tankimprio.audioproduction.ui.components.QuietButton
 import io.github.tankimprio.audioproduction.ui.components.StudioCard
 import io.github.tankimprio.audioproduction.ui.components.WorkProgress
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
 import io.github.tankimprio.audioproduction.ui.rememberLoaded
 import io.github.tankimprio.audioproduction.ui.screens.record.RoomToneCard
 import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 /*
@@ -196,8 +192,8 @@ fun ArrangementStepScreen(sceneId: String, onContinue: () -> Unit, onGone: () ->
 }
 
 /**
- * Step 4: one button removes the noise, sets the volume, joins the takes (this confirms the scene) and
- * opens the finished scene to listen to and save.
+ * Step 4: Render removes the noise, sets the volume and joins the takes into one file (this confirms the scene).
+ * Only once it is rendered does Export appear, which opens the finished scene to listen to and save.
  */
 @Composable
 fun ExportStepScreen(sceneId: String, onResult: () -> Unit, onGone: () -> Unit) {
@@ -205,87 +201,70 @@ fun ExportStepScreen(sceneId: String, onResult: () -> Unit, onGone: () -> Unit) 
     val player = container.player
     var renderProgress by remember { mutableStateOf<Float?>(null) }
     var renderFailed by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     DisposableEffect(Unit) { onDispose { player.stop() } }
 
     SceneStep(sceneId, onGone) { timeline ->
         val scene = timeline.scene
+        // A finished render keeps its full bar until the confirmed scene arrives, so Render never flashes back.
+        LaunchedEffect(scene.confirmed) { if (scene.confirmed) renderProgress = null }
+        val rendered = scene.confirmed && scene.status == WorkStatus.COMPLETED && renderProgress == null
         StepFrame(step = 4, name = stringResource(R.string.step_export), continueEnabled = false, onContinue = null) {
             StudioCard(Modifier.fillMaxWidth()) {
-                val finished = scene.confirmed && scene.status == WorkStatus.COMPLETED
-                if (finished) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(StudioIcons.Check, contentDescription = null, tint = StudioTheme.colors.successText)
-                        Text(stringResource(R.string.timeline_completed_title), style = MaterialTheme.typography.titleMedium)
-                    }
-                    Text(
-                        stringResource(R.string.timeline_completed_body, TimeText.of(scene.renderSamples)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
-                    )
-                } else {
-                    Text(
-                        stringResource(R.string.export_scene_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        stringResource(if (timeline.isComplete) R.string.export_scene_body else R.string.timeline_confirm_needs_all),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
-                    )
-                }
                 val progress = renderProgress
-                if (progress != null) {
-                    WorkProgress(stringResource(R.string.timeline_rendering), progress)
-                } else {
-                    if (renderFailed) {
-                        Text(
-                            stringResource(R.string.timeline_render_failed),
-                            color = StudioTheme.colors.dangerText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(bottom = 8.dp),
+                when {
+                    progress != null -> WorkProgress(stringResource(R.string.timeline_rendering), progress)
+                    rendered -> {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(bottom = 12.dp),
+                        ) {
+                            Icon(StudioIcons.Check, contentDescription = null, tint = StudioTheme.colors.successText)
+                            Text(
+                                stringResource(R.string.render_done, TimeText.of(scene.renderSamples)),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                        ActionButton(
+                            text = stringResource(R.string.action_export),
+                            onClick = onResult,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    ActionButton(
-                        text = stringResource(R.string.action_export),
-                        enabled = timeline.isComplete,
-                        onClick = {
-                            player.stop()
-                            renderFailed = false
-                            renderProgress = 0f
-                            // The work runs in the app scope (leaving the screen does not stop it); the result
-                            // screen opens only while this screen is still shown.
-                            val work = container.appScope.async {
-                                runCatching {
-                                    val file = container.files.render(scene.projectId, scene.id, "scene-${System.currentTimeMillis()}.wav")
-                                    // Room noise is removed first (a share of the bar only when there is any to remove).
-                                    val share = if (timeline.roomTone.cleans) 0.3f else 0f
-                                    val cleaned = container.cleaner.prepare(timeline) { renderProgress = it * share }
-                                    val channels = if (SceneAudio.needsStereo(cleaned)) 2 else 1
-                                    val result = SceneAudio.openScene(cleaned, channels).use { source ->
-                                        SceneAudio.renderToFile(source, file) { renderProgress = share + (1 - share) * it }
-                                    }
-                                    container.takes.confirmScene(scene.id, file, result.samples)
-                                }.isSuccess
-                            }
-                            scope.launch {
-                                val ok = work.await()
-                                renderFailed = !ok
-                                renderProgress = null
-                                if (ok) onResult()
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (finished) {
-                        QuietButton(
-                            text = stringResource(R.string.timeline_open_result),
-                            icon = StudioIcons.Play,
-                            onClick = onResult,
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    else -> {
+                        if (!timeline.isComplete || renderFailed) {
+                            Text(
+                                stringResource(if (renderFailed) R.string.timeline_render_failed else R.string.timeline_confirm_needs_all),
+                                color = if (renderFailed) StudioTheme.colors.dangerText else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                        }
+                        ActionButton(
+                            text = stringResource(R.string.action_render),
+                            enabled = timeline.isComplete,
+                            onClick = {
+                                player.stop()
+                                renderFailed = false
+                                renderProgress = 0f
+                                // Runs in the app scope: leaving the screen does not stop the work.
+                                container.appScope.launch {
+                                    val ok = runCatching {
+                                        val file = container.files.render(scene.projectId, scene.id, "scene-${System.currentTimeMillis()}.wav")
+                                        // Room noise is removed first (a share of the bar only when there is any to remove).
+                                        val share = if (timeline.roomTone.cleans) 0.3f else 0f
+                                        val cleaned = container.cleaner.prepare(timeline) { renderProgress = it * share }
+                                        val channels = if (SceneAudio.needsStereo(cleaned)) 2 else 1
+                                        val result = SceneAudio.openScene(cleaned, channels).use { source ->
+                                            SceneAudio.renderToFile(source, file) { renderProgress = share + (1 - share) * it }
+                                        }
+                                        container.takes.confirmScene(scene.id, file, result.samples)
+                                    }.isSuccess
+                                    renderFailed = !ok
+                                    if (!ok) renderProgress = null
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }

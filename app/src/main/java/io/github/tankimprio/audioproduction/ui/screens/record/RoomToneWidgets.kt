@@ -26,7 +26,6 @@ import io.github.tankimprio.audioproduction.domain.audio.MicCheck
 import io.github.tankimprio.audioproduction.domain.audio.NoiseCleanLevel
 import io.github.tankimprio.audioproduction.domain.audio.RoomTone
 import io.github.tankimprio.audioproduction.ui.components.QuietButton
-import io.github.tankimprio.audioproduction.ui.components.SectionHeader
 import io.github.tankimprio.audioproduction.ui.components.StudioCard
 import io.github.tankimprio.audioproduction.ui.components.StudioChip
 import io.github.tankimprio.audioproduction.ui.components.dbText
@@ -99,8 +98,8 @@ fun RoomToneCard(
     listening: Boolean,
     onListen: () -> Unit,
 ) {
+    // Compact so the whole noise step fits one screen (owner's decision); the screen title names it.
     StudioCard(Modifier.fillMaxWidth()) {
-        SectionHeader(stringResource(R.string.noise_title))
         if (tone.state == RoomToneState.RECORDED) {
             val room = RoomTone.classify(tone.noiseDb)
             LevelLine(
@@ -108,7 +107,6 @@ fun RoomToneCard(
                 word = roomWord(room),
                 color = roomColor(room),
                 db = dbText(tone.noiseDb),
-                modifier = Modifier.padding(top = 8.dp),
             )
             // What the noise was made of, from the room tone recorded at the start of the scene.
             NoiseSpectrum(tone, Modifier.padding(top = 10.dp))
@@ -122,33 +120,14 @@ fun RoomToneCard(
                     StudioChip(noiseLevelLabel(level), tone.level == level, { onLevel(level) })
                 }
             }
-            Text(
-                stringResource(if (tone.level == NoiseCleanLevel.OFF) R.string.noise_hint_off else R.string.noise_hint_on),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
+            QuietButton(
+                text = stringResource(if (listening) R.string.room_tone_stop_listening else R.string.room_tone_listen),
+                icon = if (listening) StudioIcons.Pause else StudioIcons.Play,
+                onClick = onListen,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                QuietButton(
-                    text = stringResource(if (listening) R.string.room_tone_stop_listening else R.string.room_tone_listen),
-                    icon = if (listening) StudioIcons.Pause else StudioIcons.Play,
-                    onClick = onListen,
-                    modifier = Modifier.weight(1f),
-                )
-                QuietButton(
-                    text = stringResource(R.string.room_tone_record_again),
-                    icon = StudioIcons.Mic,
-                    onClick = onRecord,
-                    modifier = Modifier.weight(1f),
-                )
-            }
         } else {
-            Text(
-                stringResource(R.string.noise_none_body, RoomTone.CAPTURE_SECONDS),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp),
-            )
+            // No room tone yet (older scenes): the only way to get one.
             QuietButton(
                 text = stringResource(R.string.room_tone_record, RoomTone.CAPTURE_SECONDS),
                 icon = StudioIcons.Mic,

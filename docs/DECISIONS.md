@@ -165,3 +165,9 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
 - **Recorder:** the › button stays off until the current speaker has a take; then it turns solid (white at
   night, black by day, the app's main-button colours) so it is clearly the next tap. On the last speaker it
   opens the timeline once every take is recorded.
+- **Update after the owner's phone test (same day):** the scene screen keeps only Timeline and Edit (no Export,
+  no "Create the next scene", no notes, no "Editing the audio" notice); Add sits in the middle; dialogues are
+  listed newest first (Dialogue 01 at the bottom, arrows move as seen), while recording keeps 1, 2, 3. The
+  noise step drops "Record room tone again" and its hint and fits one screen. Step 4 is **Render**; only
+  after rendering does **Export** appear, which opens the finished scene. The finished scene fits one screen
+  (short status marks, one row per choice) and **Done** goes to the project's scene list.

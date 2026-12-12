@@ -7,10 +7,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -48,7 +50,7 @@ import io.github.tankimprio.audioproduction.domain.audio.TimeText
 import io.github.tankimprio.audioproduction.ui.components.ActionButton
 import io.github.tankimprio.audioproduction.ui.components.PlayButton
 import io.github.tankimprio.audioproduction.ui.components.QuietButton
-import io.github.tankimprio.audioproduction.ui.components.SingleChoiceChips
+import io.github.tankimprio.audioproduction.ui.components.StudioChip
 import io.github.tankimprio.audioproduction.ui.components.StudioCard
 import io.github.tankimprio.audioproduction.ui.components.WorkProgress
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
@@ -56,7 +58,6 @@ import io.github.tankimprio.audioproduction.ui.rememberLoaded
 import io.github.tankimprio.audioproduction.ui.sceneLabel
 import io.github.tankimprio.audioproduction.ui.screens.export.ExportSheet
 import io.github.tankimprio.audioproduction.ui.screens.export.ExportTarget
-import io.github.tankimprio.audioproduction.ui.screens.record.noiseLevelLabel
 import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
 
 /**
@@ -64,8 +65,9 @@ import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
  * downloads in WAV, FLAC, MP3, M4A (AAC) or Opus. Opened by Export on the timeline, which has just made
  * the scene file with the room noise removed, the automatic volume and every take joined.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SceneResultScreen(sceneId: String, onBackToTimeline: () -> Unit, onDone: () -> Unit, onGone: () -> Unit) {
+fun SceneResultScreen(sceneId: String, onBackToTimeline: () -> Unit, onDone: (projectId: String) -> Unit, onGone: () -> Unit) {
     val container = LocalAppContainer.current
     val player = container.player
     val exporter = container.exporter
@@ -105,179 +107,145 @@ fun SceneResultScreen(sceneId: String, onBackToTimeline: () -> Unit, onDone: () 
         exporter.exportSceneAs(timeline, uri, FileChoice(format, bits, bitrate), label)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // --- What was done ---
-        StudioCard(Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(StudioIcons.Check, contentDescription = null, tint = StudioTheme.colors.successText)
+    // One screen without scrolling on a normal phone (owner's decision): the scene and its player, the file
+    // choices, Save, and Done fixed at the bottom. The column only scrolls when the text is very large.
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // --- The scene: what was done, and a player ---
+            StudioCard(Modifier.fillMaxWidth()) {
                 Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            }
-            val tone = timeline.roomTone
-            DoneLine(
-                done = tone.cleans,
-                text = if (tone.cleans) {
-                    stringResource(R.string.result_noise_removed, noiseLevelLabel(tone.level))
-                } else {
-                    stringResource(R.string.result_noise_off)
-                },
-            )
-            DoneLine(
-                done = TakeLevels.enabled,
-                text = stringResource(if (TakeLevels.enabled) R.string.result_auto_level_on else R.string.result_auto_level_off),
-            )
-            DoneLine(done = true, text = stringResource(R.string.result_takes_joined, timeline.recordedTakes))
-        }
-
-        // --- Listen ---
-        StudioCard(Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.result_listen), style = MaterialTheme.typography.titleMedium)
-            if (render == null) {
-                Text(
-                    stringResource(R.string.result_missing),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = StudioTheme.colors.dangerText,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-                QuietButton(stringResource(R.string.result_back_to_timeline), onBackToTimeline, Modifier.fillMaxWidth().padding(top = 8.dp))
-            } else {
-                val total = if (loadedHere) playerState.totalSamples else scene.renderSamples
-                val position = if (loadedHere) playerState.positionSamples else 0L
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.padding(top = 8.dp),
-                ) {
-                    val playing = loadedHere && playerState.playing
-                    PlayButton(
-                        playing = playing,
-                        onClick = { player.toggle(key) { SceneAudio.openFile(render) ?: error("Missing scene file") } },
-                        contentDescription = stringResource(if (playing) R.string.cd_pause_scene else R.string.cd_play_scene),
+                val tone = timeline.roomTone
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    DoneMark(tone.cleans, stringResource(if (tone.cleans) R.string.result_short_noise else R.string.result_short_noise_off))
+                    DoneMark(TakeLevels.enabled, stringResource(if (TakeLevels.enabled) R.string.result_short_level else R.string.result_short_level_off))
+                    DoneMark(true, stringResource(R.string.result_short_takes, timeline.recordedTakes))
+                }
+                if (render == null) {
+                    Text(
+                        stringResource(R.string.result_missing),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = StudioTheme.colors.dangerText,
+                        modifier = Modifier.padding(top = 8.dp),
                     )
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            "${TimeText.of(position)} / ${TimeText.of(total)}",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontFamily = FontFamily.Monospace,
+                    QuietButton(stringResource(R.string.result_back_to_timeline), onBackToTimeline, Modifier.fillMaxWidth().padding(top = 8.dp))
+                } else {
+                    val total = if (loadedHere) playerState.totalSamples else scene.renderSamples
+                    val position = if (loadedHere) playerState.positionSamples else 0L
+                    val playing = loadedHere && playerState.playing
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(top = 10.dp),
+                    ) {
+                        PlayButton(
+                            playing = playing,
+                            onClick = { player.toggle(key) { SceneAudio.openFile(render) ?: error("Missing scene file") } },
+                            contentDescription = stringResource(if (playing) R.string.cd_pause_scene else R.string.cd_play_scene),
                         )
-                        LinearProgressIndicator(
-                            progress = { (position.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "${TimeText.of(position)} / ${TimeText.of(total)}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontFamily = FontFamily.Monospace,
+                            )
+                            LinearProgressIndicator(
+                                progress = { (position.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // --- Download ---
-        StudioCard(Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.result_download), style = MaterialTheme.typography.titleMedium)
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
-                SingleChoiceChips(
-                    label = stringResource(R.string.result_format),
-                    options = formats,
-                    selected = format,
-                    optionLabel = { formatName(it) },
-                    onSelect = {
+            // --- Save: format, quality, then the file picker ---
+            StudioCard(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChipRow(formats, format, { formatName(it) }) {
                         format = it
                         bitrate = defaultBitrate(it)
-                    },
-                )
-                if (format.lossy) {
-                    SingleChoiceChips(
-                        label = stringResource(R.string.result_quality),
-                        options = bitrates(format),
-                        selected = bitrate,
-                        optionLabel = { stringResource(R.string.result_bitrate, it) },
-                        onSelect = { bitrate = it },
-                    )
-                } else {
-                    SingleChoiceChips(
-                        label = stringResource(R.string.export_bit_depth),
-                        options = listOf(24, 16),
-                        selected = bits,
-                        optionLabel = { stringResource(if (it == 24) R.string.export_24bit else R.string.export_16bit) },
-                        onSelect = { bits = it },
-                    )
-                }
-                Text(
-                    stringResource(if (format.lossy) R.string.result_lossy_note else R.string.result_lossless_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                when (val s = status) {
-                    is Exporter.Status.Working -> {
-                        WorkProgress(stringResource(R.string.export_working), s.fraction)
-                        QuietButton(stringResource(R.string.action_cancel), { exporter.cancel() }, Modifier.fillMaxWidth())
                     }
-                    is Exporter.Status.Done -> Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    ) {
-                        Icon(StudioIcons.Check, contentDescription = null, tint = StudioTheme.colors.successText)
-                        Text(stringResource(R.string.result_saved, formatName(savedFormat)), style = MaterialTheme.typography.bodyMedium)
+                    if (format.lossy) {
+                        ChipRow(bitrates(format), bitrate, { stringResource(R.string.result_bitrate, it) }) { bitrate = it }
+                    } else {
+                        ChipRow(listOf(24, 16), bits, { stringResource(if (it == 24) R.string.export_24bit else R.string.export_16bit) }) { bits = it }
                     }
-                    Exporter.Status.Failed -> Text(
-                        stringResource(R.string.export_failed),
-                        color = StudioTheme.colors.dangerText,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    else -> Unit
-                }
-                ActionButton(
-                    text = stringResource(R.string.result_save),
-                    enabled = timeline.isComplete && status !is Exporter.Status.Working,
-                    onClick = {
-                        player.pause()
-                        exporter.clear()
-                        saveLauncher.launch(Exporter.fileName(baseName, format))
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                val shareUri = savedUri
-                if (status is Exporter.Status.Done && shareUri != null) {
-                    val chooserTitle = stringResource(R.string.result_share)
-                    QuietButton(
-                        text = chooserTitle,
-                        icon = StudioIcons.Export,
+                    when (val s = status) {
+                        is Exporter.Status.Working -> {
+                            WorkProgress(stringResource(R.string.export_working), s.fraction)
+                            QuietButton(stringResource(R.string.action_cancel), { exporter.cancel() }, Modifier.fillMaxWidth())
+                        }
+                        is Exporter.Status.Done -> Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        ) {
+                            Icon(StudioIcons.Check, contentDescription = null, tint = StudioTheme.colors.successText)
+                            Text(stringResource(R.string.result_saved, formatName(savedFormat)), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Exporter.Status.Failed -> Text(
+                            stringResource(R.string.export_failed),
+                            color = StudioTheme.colors.dangerText,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        else -> Unit
+                    }
+                    ActionButton(
+                        text = stringResource(R.string.result_save),
+                        enabled = timeline.isComplete && render != null && status !is Exporter.Status.Working,
                         onClick = {
-                            val send = Intent(Intent.ACTION_SEND)
-                                .setType(savedFormat.mime)
-                                .putExtra(Intent.EXTRA_STREAM, shareUri)
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            runCatching { context.startActivity(Intent.createChooser(send, chooserTitle)) }
+                            player.pause()
+                            exporter.clear()
+                            saveLauncher.launch(Exporter.fileName(baseName, format))
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QuietButton(
+                            text = stringResource(R.string.result_more_options),
+                            onClick = {
+                                savedUri = null
+                                moreOptions = true
+                            },
+                            enabled = status !is Exporter.Status.Working,
+                            modifier = Modifier.weight(1f),
+                        )
+                        val shareUri = savedUri
+                        if (status is Exporter.Status.Done && shareUri != null) {
+                            val chooserTitle = stringResource(R.string.result_share)
+                            QuietButton(
+                                text = chooserTitle,
+                                icon = StudioIcons.Export,
+                                onClick = {
+                                    val send = Intent(Intent.ACTION_SEND)
+                                        .setType(savedFormat.mime)
+                                        .putExtra(Intent.EXTRA_STREAM, shareUri)
+                                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    runCatching { context.startActivity(Intent.createChooser(send, chooserTitle)) }
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
                 }
-                QuietButton(
-                    text = stringResource(R.string.result_more_options),
-                    onClick = {
-                        savedUri = null
-                        moreOptions = true
-                    },
-                    enabled = status !is Exporter.Status.Working,
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
         }
-        // Done: back to this scene's screen (owner's decision).
+        // Done: back to the project's scene list (owner's decision).
         ActionButton(
             text = stringResource(R.string.action_done),
             onClick = {
                 player.stop()
-                onDone()
+                onDone(scene.projectId)
             },
             enabled = status !is Exporter.Status.Working,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         )
-        Spacer(Modifier.height(8.dp))
     }
 
     if (moreOptions) {
@@ -307,19 +275,27 @@ private fun defaultBitrate(format: ExportFormat): Int = when (format) {
     else -> 192
 }
 
-/** "✓ Room noise removed (Medium)" in green, or the same line muted when that step is off. */
+/** "✓ Noise removed" in green, or the same words muted with ✕ when that step is off. */
 @Composable
-private fun DoneLine(done: Boolean, text: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(top = 6.dp),
-    ) {
+private fun DoneMark(done: Boolean, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(
             if (done) StudioIcons.Check else StudioIcons.Close,
             contentDescription = null,
             tint = if (done) StudioTheme.colors.successText else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
         )
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** One row of choice chips that slides sideways when it does not fit, so it never adds height. */
+@Composable
+private fun <T> ChipRow(options: List<T>, selected: T, optionLabel: @Composable (T) -> String, onSelect: (T) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    ) {
+        options.forEach { option -> StudioChip(optionLabel(option), option == selected, { onSelect(option) }) }
     }
 }

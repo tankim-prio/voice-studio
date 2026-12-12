@@ -268,9 +268,6 @@ fun VoiceStudioApp(
                     onOpenCharacters = { projectId -> navController.navigate(Routes.characters(projectId)) },
                     onRecord = { dialogueId, characterId -> openRecorder(sceneId, dialogueId, characterId) },
                     onOpenTimeline = { navController.navigate(Routes.timeline(sceneId)) },
-                    onOpenScene = { id ->
-                        navController.navigate(Routes.scene(id)) { popUpTo(Routes.SCENE) { inclusive = true } }
-                    },
                     onGone = { navController.leave(entry) },
                 )
             }
@@ -339,7 +336,7 @@ fun VoiceStudioApp(
                 SceneResultScreen(
                     sceneId = sceneId,
                     onBackToTimeline = { navController.popBackStack() },
-                    onDone = { navController.finishAtScene(sceneId) },
+                    onDone = { projectId -> navController.finishAtScenes(projectId) },
                     onGone = { navController.leave(entry) },
                 )
             }
@@ -401,13 +398,13 @@ private fun NavBackStackEntry.requireArg(name: String): String =
     requireNotNull(arguments?.getString(name)) { "Missing navigation argument $name" }
 
 /**
- * Done on the finished scene: back to that scene's screen, closing the finishing steps. When the scene's
- * screen is not on the back stack, it replaces the steps.
+ * Done on the finished scene: back to the project's scene list (owner's decision), closing the scene and its
+ * finishing steps. When the list is not on the back stack, it replaces them.
  */
-private fun NavHostController.finishAtScene(sceneId: String) {
-    if (popBackStack(Routes.SCENE, inclusive = false)) return
-    navigate(Routes.scene(sceneId)) {
-        popUpTo(Routes.TIMELINE) { inclusive = true }
+private fun NavHostController.finishAtScenes(projectId: String) {
+    if (popBackStack(Routes.SCENES, inclusive = false)) return
+    navigate(Routes.scenes(projectId)) {
+        popUpTo(Routes.SCENE) { inclusive = true }
         launchSingleTop = true
     }
 }
