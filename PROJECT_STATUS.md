@@ -80,7 +80,7 @@ recording screen without scrolling, live input meter before recording.
 | Automatic noise removal with the room tone (Off / Light / Medium / Strong, default Medium) in preview, Confirm, project playback and export; originals untouched | Tested — 7 JVM unit tests (length/alignment kept, noise lowered > 8 dB, voice kept); phone test pending |
 | Recording screen on one screen (takes in a sheet; scrolls only on very small screens or very large text) | Completed — not yet tested on a phone |
 | Live input meter before recording, with dB value and Good / Loud / Clipping in green / yellow / red | Completed — not yet tested on a phone |
-| Android build on Actions | Pending — run started |
+| Android build on Actions (unit tests, signed release APK, lint) | Tested — run 48954848137 succeeded |
 
 ## Next
 Owner phone test of the Edit Studio (and the Project Studio). Then real-device fixes and release (step 8).
