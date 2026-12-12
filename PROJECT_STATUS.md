@@ -66,7 +66,7 @@ no AI, $0). Nothing here is tested on a phone yet.
 | Export: WAV 16/24/32f, FLAC, AAC (.m4a), MP3 (LAME), Opus (.ogg, Android 10+); 48/44.1 kHz; mono/stereo; loudness target; mix / selection / each track / each label; share | Completed — FLAC encoder unit-tested; phone test pending |
 | Batch processing (many files, one preset, one folder) | Completed — not yet tested on a phone |
 | Edit Studio home: new / import / video / projects / record / generate / batch, recent edits (rename, duplicate, delete) | Completed — not yet tested on a phone |
-| Android build on Actions (unit tests, signed release APK with MP3 native libraries, lint) | Tested — run 48361808205 succeeded |
+| Android build on Actions (unit tests, signed release APK with MP3 native libraries, lint) | Tested — run 49010352367 succeeded |
 | AI features (voice cloning, AI noise removal, TTS) | Deferred — owner's decision: no AI, $0 |
 
 ## Room tone, noise removal and one-screen recorder (branch `feat/edit-studio`)
@@ -95,7 +95,7 @@ recording screen without scrolling, live input meter before recording.
 | Night mode in warm yellow (buttons, selections, playhead) instead of blue; each character has its own colour in its initials circle and timeline lane | Completed — not yet tested on a phone |
 | Waveforms coloured by loudness (green quiet → yellow → orange → red/pink loud) everywhere; Edit Studio: hold a clip 1 s (vibrates) to select several, Join mixes the selected clips of one track into one clip (gaps silent, undo works) | Completed — not yet tested on a phone |
 | Edit Studio clips show a dense mint-green peak waveform (owner's sample); the overview's view box and playhead are white at night | Completed — not yet tested on a phone |
-| Android build on Actions (unit tests, signed release APK, lint) | Tested — run 49008694053 succeeded (unit tests, signed release APK, lint) |
+| Android build on Actions (unit tests, signed release APK, lint) | Tested — run 49010352367 succeeded (unit tests, signed release APK, lint) |
 
 ## Next
 Owner phone test of the Edit Studio (and the Project Studio). Then real-device fixes and release (step 8).
