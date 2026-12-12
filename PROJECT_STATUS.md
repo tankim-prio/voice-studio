@@ -88,7 +88,7 @@ recording screen without scrolling, live input meter before recording.
 | Clip trim on the timeline: hold a clip (vibrates), drag the handles at both ends, faded part shows what is left out, "Whole clip" brings it back; later clips move up; used by preview, Export and downloads; originals untouched | Completed — 5 JVM unit tests for the trim rule; not yet tested on a phone |
 | Automatic volume (on by default): every take towards −18 LUFS without passing −1 dBFS, in playback, timeline, Confirm and export; originals untouched | Tested — 6 JVM unit tests (BS.1770 reference level, target reached, peak ceiling, limits, silence); phone test pending |
 | Live input meter before recording, with dB value and Good / Loud / Clipping in green / yellow / red | Completed — not yet tested on a phone |
-| Android build on Actions (unit tests, signed release APK, lint) | Tested — run 48963848870 succeeded (unit tests, signed release APK, lint) |
+| Android build on Actions (unit tests, signed release APK, lint) | Tested — run 48966123807 succeeded (unit tests, signed release APK, lint) |
 
 ## Next
 Owner phone test of the Edit Studio (and the Project Studio). Then real-device fixes and release (step 8).
