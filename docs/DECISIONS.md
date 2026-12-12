@@ -197,3 +197,9 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   playhead line is red inside the white view box. An empty lane is always shown below the last track; dropping a
   dragged clip there makes a new track (one undo step), so any number of tracks can be made. Lanes scroll up and
   down, and also scroll by themselves while a clip is dragged near the top or bottom edge.
+
+- 2026-12-13 — Owner's decisions: the app is renamed **VoiceNest** (display name only; application ID unchanged,
+  so it installs as an update). New logo "Voice egg" (white egg with wave bars in a navy nest on yellow #F2C14E) as
+  vector drawables for the launcher, themed icon, splash and the in-app brand mark — no bitmaps, no size cost.
+  Settings: language and text size are one-tap segmented choices (no sheets, no Apply); the microphone mode
+  shows only "Normal" / "Studio" without the explanation lines.

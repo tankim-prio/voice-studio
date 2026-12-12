@@ -2,7 +2,6 @@ package io.github.tankimprio.audioproduction.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +28,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -411,18 +413,17 @@ private fun NavHostController.openTab(route: String) {
     }
 }
 
-/** Brand mark: blue rounded square with the waveform. */
+/** Brand mark: the VoiceNest logo, the same drawing as the launcher icon. */
 @Composable
 private fun BrandMark() {
-    Box(
+    Image(
+        painter = painterResource(R.drawable.ic_launcher_foreground),
+        contentDescription = null,
         modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(StudioTheme.colors.action),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(StudioIcons.Waveform, contentDescription = null, tint = StudioTheme.colors.onAction, modifier = Modifier.size(22.dp))
-    }
+            .size(40.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .background(colorResource(R.color.ic_launcher_background)),
+    )
 }
 
 /** Top bar on every screen: title and the global sun/moon theme toggle (blueprint Part 03). */

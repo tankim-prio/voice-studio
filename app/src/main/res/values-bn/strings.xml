@@ -26,20 +26,13 @@
     <string name="settings_language">ভাষা</string>
     <string name="settings_text_size">লেখার আকার</string>
     <string name="settings_theme">থিম</string>
-    <string name="settings_about">Voice Studio সম্পর্কে</string>
+    <string name="settings_about">VoiceNest সম্পর্কে</string>
     <string name="settings_more_later">রেকর্ডিং, এডিটিং, স্টোরেজ আর ব্যাকআপের সেটিংস ওই ফিচারগুলোর সাথেই যোগ হবে।</string>
     <string name="theme_day">ডে</string>
     <string name="theme_night">নাইট</string>
     <string name="state_selected">নির্বাচিত</string>
-
-    <string name="language_sheet_title">ভাষা বেছে নিন</string>
     <string name="language_default">ডিফল্ট (ফোনের ভাষা)</string>
-    <string name="language_default_note">ডিফল্টে ফোনের ভাষা ব্যবহার হয়; বাংলা ছাড়া অন্য যেকোনো ভাষায় English দেখাবে। আপনার নিজের প্রজেক্টের নাম বা স্ক্রিপ্ট কখনো অনুবাদ হবে না।</string>
-
-    <string name="text_size_sheet_title">লেখার আকার</string>
     <string name="text_size_percent">%1$d%%</string>
-    <string name="text_size_preview_title">সিন ০১ · দাওয়াত</string>
-    <string name="text_size_preview_body">পুরো অ্যাপে লেখা এই আকারে দেখাবে।</string>
     <string name="cd_text_smaller">লেখা ছোট করুন</string>
     <string name="cd_text_larger">লেখা বড় করুন</string>
 
@@ -286,7 +279,7 @@
     <string name="import_too_long">ফাইলটি ১০ মিনিটের বেশি লম্বা। ছোট একটি টেক ইমপোর্ট করুন।</string>
     <string name="import_empty">ফাইলটিতে কোনো অডিও নেই।</string>
     <string name="mic_permission_title">মাইক্রোফোনের অনুমতি দরকার</string>
-    <string name="mic_permission_needed">টেক রেকর্ড করতে Voice Studio-র মাইক্রোফোন দরকার। রেকর্ডিং এই ফোনেই থাকে।</string>
+    <string name="mic_permission_needed">টেক রেকর্ড করতে VoiceNest-র মাইক্রোফোন দরকার। রেকর্ডিং এই ফোনেই থাকে।</string>
     <string name="mic_open_settings">অ্যাপ সেটিংস খুলুন</string>
     <string name="mic_choose_title">মাইক্রোফোন</string>
     <string name="mic_automatic">স্বয়ংক্রিয় (প্রস্তাবিত)</string>
@@ -421,10 +414,8 @@
     <string name="settings_default_gap">নতুন সিনের বিরতি</string>
     <string name="settings_default_gap_hint">নতুন সিনে ডায়ালগের মাঝে শুরুতে যে বিরতি থাকবে।</string>
     <string name="settings_mic_mode">মাইক্রোফোন মোড</string>
-    <string name="settings_mic_normal">সাধারণ (জোরে)</string>
-    <string name="settings_mic_studio">স্টুডিও (কাঁচা)</string>
-    <string name="settings_mic_normal_hint">অন্য রেকর্ডিং অ্যাপের মতো ফোনের সাধারণ মাইক্রোফোন। এটাই ভালো।</string>
-    <string name="settings_mic_studio_hint">ফোনের প্রসেসিং ছাড়া কাঁচা শব্দ। সবচেয়ে আসল, কিন্তু অনেক ফোনে খুব আস্তে।</string>
+    <string name="settings_mic_normal">সাধারণ</string>
+    <string name="settings_mic_studio">স্টুডিও</string>
     <string name="settings_auto_level">অটো ভলিউম</string>
     <string name="settings_auto_level_hint">প্রতিটা টেক একই পরিষ্কার জোরে বাজে ও এক্সপোর্ট হয় (−18 LUFS)। আসল রেকর্ডিং বদলায় না।</string>
     <string name="settings_trim_default">নতুন সিনে নীরবতা ছাঁটুন</string>

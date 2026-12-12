@@ -211,7 +211,7 @@ class EditExporter(
         val tags = buildMap {
             if (options.title.isNotBlank()) put("title", options.title)
             if (options.artist.isNotBlank()) put("artist", options.artist)
-            put("encoder", "Voice Studio")
+            put("encoder", "VoiceNest")
         }
         val temp = File(store.tempDir(project.id), "export.${options.format.extension}")
         val job = coroutineContext[Job]
@@ -302,6 +302,6 @@ class EditExporter(
         const val BATCH_ID = "batch-temp"
 
         fun fileName(base: String, format: ExportFormat): String =
-            base.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim().take(120).ifEmpty { "Voice Studio" } + "." + format.extension
+            base.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim().take(120).ifEmpty { "VoiceNest" } + "." + format.extension
     }
 }

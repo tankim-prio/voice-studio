@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The display name lives only here so the app can be renamed in minutes. -->
-    <string name="app_name" translatable="false">Voice Studio</string>
+    <string name="app_name" translatable="false">VoiceNest</string>
     <string name="app_tagline">Animation voice production &amp; audio editing</string>
 
     <!-- Bottom navigation -->
@@ -28,22 +28,15 @@
     <string name="settings_language">Language</string>
     <string name="settings_text_size">Text size</string>
     <string name="settings_theme">Theme</string>
-    <string name="settings_about">About Voice Studio</string>
+    <string name="settings_about">About VoiceNest</string>
     <string name="settings_more_later">Recording, editing, storage and backup settings are added together with those features.</string>
     <string name="theme_day">Day</string>
     <string name="theme_night">Night</string>
     <string name="state_selected">Selected</string>
-
-    <string name="language_sheet_title">Choose language</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_bangla" translatable="false">বাংলা</string>
     <string name="language_default">Default (follow phone)</string>
-    <string name="language_default_note">Default uses the phone\'s language; any language other than Bangla shows English. Your own project names and scripts are never translated.</string>
-
-    <string name="text_size_sheet_title">Text size</string>
     <string name="text_size_percent">%1$d%%</string>
-    <string name="text_size_preview_title">Scene 01 · The Invitation</string>
-    <string name="text_size_preview_body">This is how text will look across the whole app.</string>
     <string name="cd_text_smaller">Smaller text</string>
     <string name="cd_text_larger">Larger text</string>
 
@@ -290,7 +283,7 @@
     <string name="import_too_long">The file is longer than 10 minutes. Please import a shorter take.</string>
     <string name="import_empty">The file has no audio.</string>
     <string name="mic_permission_title">Microphone access needed</string>
-    <string name="mic_permission_needed">Voice Studio needs the microphone to record takes. Recordings stay on this phone.</string>
+    <string name="mic_permission_needed">VoiceNest needs the microphone to record takes. Recordings stay on this phone.</string>
     <string name="mic_open_settings">Open app settings</string>
     <string name="mic_choose_title">Microphone</string>
     <string name="mic_automatic">Automatic (recommended)</string>
@@ -425,10 +418,8 @@
     <string name="settings_default_gap">Gap for new scenes</string>
     <string name="settings_default_gap_hint">The gap between dialogues that new scenes start with.</string>
     <string name="settings_mic_mode">Microphone mode</string>
-    <string name="settings_mic_normal">Normal (louder)</string>
-    <string name="settings_mic_studio">Studio (raw)</string>
-    <string name="settings_mic_normal_hint">The phone\'s normal microphone, as other recording apps use it. Recommended.</string>
-    <string name="settings_mic_studio_hint">Raw sound without the phone\'s processing. Most natural, but very quiet on many phones.</string>
+    <string name="settings_mic_normal">Normal</string>
+    <string name="settings_mic_studio">Studio</string>
     <string name="settings_auto_level">Automatic volume</string>
     <string name="settings_auto_level_hint">Every take plays and exports at the same clear dialogue level (−18 LUFS). The original recording is not changed.</string>
     <string name="settings_trim_default">Trim silence in new scenes</string>

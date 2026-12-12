@@ -90,7 +90,7 @@ class Exporter(
         body: suspend (AudioSink) -> Unit,
     ) = withContext(Dispatchers.IO) {
         val rate = StudioAudio.SAMPLE_RATE
-        val tags = mapOf("title" to title, "encoder" to "Voice Studio")
+        val tags = mapOf("title" to title, "encoder" to "VoiceNest")
         // MediaCodec formats are written by MediaMuxer, which needs a real file first.
         val viaTemp = choice.format == ExportFormat.M4A || choice.format == ExportFormat.OPUS
         val temp = File(context.cacheDir, "scene-export.${choice.format.extension}")
@@ -211,7 +211,7 @@ class Exporter(
     companion object {
         /** A safe file name: no characters that file systems reject, and the .wav extension. */
         fun fileName(base: String): String =
-            base.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim().take(120).ifEmpty { "Voice Studio" } + ".wav"
+            base.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim().take(120).ifEmpty { "VoiceNest" } + ".wav"
 
         /** A safe file name with the extension of [format]. */
         fun fileName(base: String, format: ExportFormat): String = fileName(base).removeSuffix(".wav") + "." + format.extension

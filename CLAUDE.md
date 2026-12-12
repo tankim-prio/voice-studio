@@ -5,7 +5,7 @@ Read this file and `PROJECT_STATUS.md` at the start of every session. The owner'
 condensed, binding summary plus the owner's later decisions. Written requirements beat the mock-up images.
 
 ## 1. What we are building
-- **App name:** Voice Studio (display name only in `app/src/main/res/values*/strings.xml` → `app_name`).
+- **App name:** VoiceNest (owner renamed it 2026-12-13; logo "Voice egg"; display name only in `app/src/main/res/values*/strings.xml` → `app_name`).
 - **Application ID:** `io.github.tankimprio.audioproduction` — never change it after a Play Store release.
   It is deliberately different from the owner's other app, **Vokal TTS** (`io.github.tankimprio.voicestudio`,
   repo `tankim-prio/Vokal-TTS`). The two apps are completely separate: never share code by dependency, data,

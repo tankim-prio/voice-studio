@@ -28,7 +28,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -36,42 +35,31 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.tankimprio.audioproduction.BuildConfig
 import io.github.tankimprio.audioproduction.R
 import io.github.tankimprio.audioproduction.data.AppLanguageController
 import io.github.tankimprio.audioproduction.data.AppSettings
 import io.github.tankimprio.audioproduction.domain.settings.AppLanguage
-import io.github.tankimprio.audioproduction.domain.settings.TextScale
 import io.github.tankimprio.audioproduction.domain.settings.TextSize
 import io.github.tankimprio.audioproduction.ui.components.SegmentedChoice
 import io.github.tankimprio.audioproduction.domain.settings.ThemeMode
-import io.github.tankimprio.audioproduction.ui.components.ActionButton
-import io.github.tankimprio.audioproduction.ui.components.ChoiceRow
 import io.github.tankimprio.audioproduction.ui.components.SectionTitle
 import io.github.tankimprio.audioproduction.ui.components.SettingsRow
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
 
-private enum class OpenSheet { NONE, LANGUAGE, TEXT_SIZE }
 
 /** Settings (blueprint Part 16): language, text size, theme, about. More settings arrive with later steps. */
 @Composable
@@ -82,7 +70,6 @@ fun SettingsScreen(
     onSetTheme: (ThemeMode) -> Unit,
     onSetTextScale: (Int) -> Unit,
 ) {
-    var openSheet by rememberSaveable { mutableStateOf(OpenSheet.NONE) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val currentLanguage = remember { languageController.current() }
 
@@ -94,18 +81,26 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SectionTitle(stringResource(R.string.settings_section_appearance))
-        SettingsRow(
-            icon = StudioIcons.Language,
-            title = stringResource(R.string.settings_language),
-            value = languageLabel(currentLanguage),
-            onClick = { openSheet = OpenSheet.LANGUAGE },
-        )
-        SettingsRow(
-            icon = StudioIcons.TextSize,
-            title = stringResource(R.string.settings_text_size),
-            value = stringResource(textSizeLabel(TextSize.fromPercent(settings.textScalePercent))),
-            onClick = { openSheet = OpenSheet.TEXT_SIZE },
-        )
+        // Language and text size change with one tap, no sheet (owner's decision).
+        StudioCard(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.bodyLarge)
+            val languages = listOf(AppLanguage.SYSTEM, AppLanguage.ENGLISH, AppLanguage.BANGLA)
+            SegmentedChoice(
+                options = languages.map { languageLabel(it) },
+                selected = languages.indexOf(currentLanguage),
+                // AppCompat stores the choice and redraws the app in the new language.
+                onSelect = { i -> if (languages[i] != currentLanguage) languageController.set(languages[i]) },
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            Text(stringResource(R.string.settings_text_size), style = MaterialTheme.typography.bodyLarge)
+            SegmentedChoice(
+                options = TextSize.entries.map { stringResource(textSizeLabel(it)) },
+                selected = TextSize.fromPercent(settings.textScalePercent).ordinal,
+                onSelect = { i -> onSetTextScale(TextSize.entries[i].percent) },
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
         ThemeCard(night = night, onSetTheme = onSetTheme)
 
         SectionTitle(stringResource(R.string.settings_section_recording), Modifier.padding(top = 8.dp))
@@ -123,27 +118,6 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-
-    when (openSheet) {
-        OpenSheet.LANGUAGE -> LanguageSheet(
-            current = currentLanguage,
-            onApply = { choice ->
-                openSheet = OpenSheet.NONE
-                // AppCompat stores the choice and redraws the app in the new language.
-                if (choice != currentLanguage) languageController.set(choice)
-            },
-            onDismiss = { openSheet = OpenSheet.NONE },
-        )
-        OpenSheet.TEXT_SIZE -> TextSizeSheet(
-            currentPercent = settings.textScalePercent,
-            onApply = { percent ->
-                onSetTextScale(percent)
-                openSheet = OpenSheet.NONE
-            },
-            onDismiss = { openSheet = OpenSheet.NONE },
-        )
-        OpenSheet.NONE -> Unit
     }
 
     if (showAbout) {
@@ -239,99 +213,10 @@ private fun ThemeOption(
     }
 }
 
-/** Compact language bottom sheet: choose, Apply, the sheet closes (blueprint Part 16). */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun LanguageSheet(current: AppLanguage, onApply: (AppLanguage) -> Unit, onDismiss: () -> Unit) {
-    var choice by rememberSaveable { mutableStateOf(current) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp)
-                .navigationBarsPadding()
-                .selectableGroup(),
-        ) {
-            SectionTitle(stringResource(R.string.language_sheet_title), Modifier.padding(start = 8.dp, bottom = 8.dp))
-            listOf(AppLanguage.ENGLISH, AppLanguage.BANGLA, AppLanguage.SYSTEM).forEach { option ->
-                ChoiceRow(label = languageLabel(option), selected = choice == option, onSelect = { choice = option })
-            }
-            Text(
-                stringResource(R.string.language_default_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 16.dp),
-            )
-            ActionButton(
-                text = stringResource(R.string.action_apply),
-                onClick = { onApply(choice) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
-/** Text size bottom sheet: Small / Medium / Large, live preview, Apply (owner decision). */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TextSizeSheet(currentPercent: Int, onApply: (Int) -> Unit, onDismiss: () -> Unit) {
-    var draft by rememberSaveable { mutableStateOf(TextSize.fromPercent(currentPercent)) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 16.dp)
-                .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            SectionTitle(stringResource(R.string.text_size_sheet_title))
-            SegmentedChoice(
-                options = TextSize.entries.map { stringResource(textSizeLabel(it)) },
-                selected = draft.ordinal,
-                onSelect = { draft = TextSize.entries[it] },
-            )
-            TextSizePreview(draft.percent)
-            ActionButton(
-                text = stringResource(R.string.action_apply),
-                onClick = { onApply(draft.percent) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
 fun textSizeLabel(size: TextSize): Int = when (size) {
     TextSize.SMALL -> R.string.text_size_small
     TextSize.MEDIUM -> R.string.text_size_medium
     TextSize.LARGE -> R.string.text_size_large
-}
-
-/** Shows the chosen size before it is applied, on top of the phone's own font size. */
-@Composable
-private fun TextSizePreview(percent: Int) {
-    val phoneFontScale = LocalConfiguration.current.fontScale
-    val density = LocalDensity.current
-    CompositionLocalProvider(
-        LocalDensity provides Density(density.density, phoneFontScale * TextScale.factor(percent)),
-    ) {
-        StudioCard(Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.text_size_preview_title), style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(R.string.text_size_preview_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
-    }
 }
 
 /** Recording and timeline defaults (blueprint Part 16 "Additional settings") and the microphone test. */
@@ -361,12 +246,6 @@ private fun RecordingSettingsCard() {
                 )
             }
         }
-        Text(
-            stringResource(if (recording.micMode == MicMode.NORMAL) R.string.settings_mic_normal_hint else R.string.settings_mic_studio_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
-        )
         HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
         SwitchLine(
             title = stringResource(R.string.settings_auto_level),
