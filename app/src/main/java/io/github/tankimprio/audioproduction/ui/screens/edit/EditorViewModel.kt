@@ -901,7 +901,7 @@ class EditorViewModel(private val container: AppContainer, private val editId: S
     fun importScene(scene: io.github.tankimprio.audioproduction.data.SceneTimeline) {
         runWork(WorkKind.IMPORTING) { progress ->
             var p = saved ?: return@runWork null
-            // The takes as the scene sounds in Project Studio: with its room noise removed.
+            // The takes as the scene sounds in Project Studio: room noise removed, automatic volume as clip gain.
             val share = if (scene.roomTone.cleans) 0.3f else 0f
             val timeline = container.cleaner.prepare(scene) { f -> progress(f * share) }
             val start = _ui.value.playhead
@@ -922,7 +922,7 @@ class EditorViewModel(private val container: AppContainer, private val editId: S
                 }
                 val first = io.github.tankimprio.audioproduction.data.ProjectRepositoryLengths.firstSample(take, timeline.scene.trimSilence)
                 val length = min(placed.length, r.frames - first).coerceAtLeast(1)
-                p = EditOps.addClip(p, tid, EditClip(EditOps.newId(), id, slot.character.name, start + placed.start, first, length, gainDb = slot.volumeDb))
+                p = EditOps.addClip(p, tid, EditClip(EditOps.newId(), id, slot.character.name, start + placed.start, first, length, gainDb = slot.volumeDb + io.github.tankimprio.audioproduction.audio.TakeLevels.gainDb(take.file)))
             }
             // Drop the empty first track a new edit starts with.
             p = p.copy(tracks = p.tracks.filter { it.clips.isNotEmpty() }.ifEmpty { p.tracks })

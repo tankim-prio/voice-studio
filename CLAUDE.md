@@ -42,8 +42,12 @@ prefer permissive ones (MIT/BSD/Apache) or LGPL with obligations met. MP3 encodi
 ## 4. Audio quality — the owner's top priority
 Input (recording):
 - WAV/PCM, **48 kHz, mono**, never lossy. Record as 32-bit float where the phone supports it (headroom), else 16-bit.
-- Prefer the **UNPROCESSED** (or VOICE_RECOGNITION) audio source so the phone's own noise suppression / AGC do
-  not colour the voice; fall back to MIC when unsupported and tell the user. Never enable platform AGC by default.
+- Microphone mode (owner's decision 2026-12-12, after a phone test where raw recordings were far too quiet):
+  **Normal** is the default: the phone's normal MIC input, as other recording apps use it (the phone's own
+  processing left as the phone sets it). **Studio** stays available in Settings: UNPROCESSED (else
+  VOICE_RECOGNITION) with the phone's noise suppression / AGC / echo cancelling switched off.
+- **Automatic volume** (on by default, can be switched off): each take gets one fixed gain towards dialogue
+  −18 LUFS, never past a −1 dBFS peak, on playback and export only; the original file is untouched.
 - Mic test + room-noise check before recording; live peak meter; target peaks about −12 to −6 dBFS;
   immediate clipping warning; support wired/USB microphone selection where the phone allows it.
 - The original take is **never modified or deleted automatically**. Retakes never overwrite earlier takes.

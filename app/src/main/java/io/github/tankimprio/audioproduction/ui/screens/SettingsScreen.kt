@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tankimprio.audioproduction.data.LocalAppContainer
+import io.github.tankimprio.audioproduction.data.MicMode
 import io.github.tankimprio.audioproduction.data.RecordingSettings
 import io.github.tankimprio.audioproduction.domain.audio.GapRules
 import io.github.tankimprio.audioproduction.ui.components.QuietButton
@@ -347,6 +348,31 @@ private fun RecordingSettingsCard() {
             body = stringResource(R.string.settings_countdown_hint),
             checked = recording.countdown,
             onChange = { on -> container.appScope.launch { prefs.setCountdown(on) } },
+        )
+        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        // Normal is the default (owner's decision): the raw studio input is too quiet on many phones.
+        Text(stringResource(R.string.settings_mic_mode), style = MaterialTheme.typography.bodyLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            MicMode.entries.forEach { mode ->
+                StudioChip(
+                    stringResource(if (mode == MicMode.NORMAL) R.string.settings_mic_normal else R.string.settings_mic_studio),
+                    recording.micMode == mode,
+                    { container.appScope.launch { prefs.setMicMode(mode) } },
+                )
+            }
+        }
+        Text(
+            stringResource(if (recording.micMode == MicMode.NORMAL) R.string.settings_mic_normal_hint else R.string.settings_mic_studio_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        SwitchLine(
+            title = stringResource(R.string.settings_auto_level),
+            body = stringResource(R.string.settings_auto_level_hint),
+            checked = recording.autoLevel,
+            onChange = { on -> container.appScope.launch { prefs.setAutoLevel(on) } },
         )
         HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
         Text(stringResource(R.string.settings_default_gap), style = MaterialTheme.typography.bodyLarge)

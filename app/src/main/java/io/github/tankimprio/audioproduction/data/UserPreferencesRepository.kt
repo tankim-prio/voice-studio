@@ -24,13 +24,33 @@ data class AppSettings(
 )
 
 /**
- * Recording defaults. Countdown: an optional 3-second count before recording starts (Part 28).
+ * How the phone's microphone is opened.
+ * - [NORMAL] (default, owner's decision): the phone's normal microphone input, as other recording apps use
+ *   it. Louder and steadier on most phones; the phone may apply its own processing.
+ * - [STUDIO]: the raw input (UNPROCESSED, else VOICE_RECOGNITION) with the phone's noise suppression and
+ *   automatic gain switched off. Most natural sound, but very quiet on many phones.
+ */
+enum class MicMode(val storageId: String) {
+    NORMAL("normal"),
+    STUDIO("studio"),
+    ;
+
+    companion object {
+        fun fromStorageId(id: String?): MicMode = entries.firstOrNull { it.storageId == id } ?: NORMAL
+    }
+}
+
+/**
+ * Recording defaults. Countdown: an optional 2-second count before recording starts (Part 28).
  * Default gap and silence trimming are used for new scenes; each scene can change its own.
+ * Automatic volume brings every take to the dialogue level on playback and export (domain AutoLevel).
  */
 data class RecordingSettings(
     val countdown: Boolean = true,
     val defaultGapMs: Long = GapRules.DEFAULT_MS,
     val trimSilence: Boolean = false,
+    val micMode: MicMode = MicMode.NORMAL,
+    val autoLevel: Boolean = true,
 )
 
 /** Small user preferences stored on the phone with DataStore (never uploaded anywhere). */
@@ -57,6 +77,8 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
                 countdown = prefs[COUNTDOWN_KEY] ?: true,
                 defaultGapMs = GapRules.clamp(prefs[GAP_KEY] ?: GapRules.DEFAULT_MS),
                 trimSilence = prefs[TRIM_KEY] ?: false,
+                micMode = MicMode.fromStorageId(prefs[MIC_MODE_KEY]),
+                autoLevel = prefs[AUTO_LEVEL_KEY] ?: true,
             )
         }
         .distinctUntilChanged()
@@ -73,6 +95,14 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[TRIM_KEY] = on }
     }
 
+    suspend fun setMicMode(mode: MicMode) {
+        dataStore.edit { it[MIC_MODE_KEY] = mode.storageId }
+    }
+
+    suspend fun setAutoLevel(on: Boolean) {
+        dataStore.edit { it[AUTO_LEVEL_KEY] = on }
+    }
+
     suspend fun setTheme(theme: ThemeMode) {
         dataStore.edit { it[THEME_KEY] = theme.name }
     }
@@ -87,5 +117,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val COUNTDOWN_KEY = booleanPreferencesKey("recording_countdown")
         val GAP_KEY = longPreferencesKey("default_gap_ms")
         val TRIM_KEY = booleanPreferencesKey("trim_silence_default")
+        val MIC_MODE_KEY = stringPreferencesKey("mic_mode")
+        val AUTO_LEVEL_KEY = booleanPreferencesKey("auto_level")
     }
 }

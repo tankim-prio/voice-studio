@@ -253,7 +253,7 @@
     <string name="record_setup">%1$s · %2$s</string>
     <string name="source_unprocessed">Raw microphone</string>
     <string name="source_voice_recognition">Clean microphone</string>
-    <string name="source_mic">Standard microphone (the phone may process the sound)</string>
+    <string name="source_mic">Normal microphone</string>
     <string name="record_mic_test">Microphone &amp; room test</string>
     <string name="record_no_space">Not enough free space on the phone to record. Free some space and try again.</string>
     <string name="record_mic_busy">The microphone could not be started. Another app may be using it.</string>
@@ -436,6 +436,13 @@
     <string name="settings_countdown_hint">2, 1 – time to get ready after pressing Record.</string>
     <string name="settings_default_gap">Gap for new scenes</string>
     <string name="settings_default_gap_hint">The gap between dialogues that new scenes start with.</string>
+    <string name="settings_mic_mode">Microphone mode</string>
+    <string name="settings_mic_normal">Normal (louder)</string>
+    <string name="settings_mic_studio">Studio (raw)</string>
+    <string name="settings_mic_normal_hint">The phone\'s normal microphone, as other recording apps use it. Recommended.</string>
+    <string name="settings_mic_studio_hint">Raw sound without the phone\'s processing. Most natural, but very quiet on many phones.</string>
+    <string name="settings_auto_level">Automatic volume</string>
+    <string name="settings_auto_level_hint">Every take plays and exports at the same clear dialogue level (−18 LUFS). The original recording is not changed.</string>
     <string name="settings_trim_default">Trim silence in new scenes</string>
     <string name="recovered_title">Takes recovered</string>
     <plurals name="export_done">

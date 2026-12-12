@@ -100,7 +100,8 @@ object SceneAudio {
                     timelineStart = placed.start,
                     sourceStart = ProjectRepositoryLengths.firstSample(take, timeline.scene.trimSilence),
                     length = placed.length,
-                    volumeDb = slot.volumeDb,
+                    // The speaker's own volume on top of the take's automatic volume.
+                    volumeDb = slot.volumeDb + TakeLevels.gainDb(take.file),
                     pan = slot.pan,
                     voice = timeline.voiceOf(slot.character.id),
                 )
@@ -109,12 +110,17 @@ object SceneAudio {
         return MixSource(SceneMixer(clips, channels, timeline.arrangement.totalSamples), readers)
     }
 
-    /** One take, with or without a character's voice settings (for review and voice preview). */
-    fun openTake(take: Take, voice: VoiceProfile = VoiceProfile()): MixSource? = openFile(take.file, voice)
+    /**
+     * One take, with or without a character's voice settings (for review and voice preview), at its
+     * automatic volume like in the scene.
+     */
+    fun openTake(take: Take, voice: VoiceProfile = VoiceProfile()): MixSource? =
+        openFile(take.file, voice, TakeLevels.gainDb(take.file))
 
-    fun openFile(file: File, voice: VoiceProfile = VoiceProfile()): MixSource? {
+    /** A file as it is ([volumeDb] 0): the microphone test plays the real recording level. */
+    fun openFile(file: File, voice: VoiceProfile = VoiceProfile(), volumeDb: Double = 0.0): MixSource? {
         val reader = WavFileReader.open(file) ?: return null
-        val clip = MixClip(reader, 0, 0, reader.length, voice = voice)
+        val clip = MixClip(reader, 0, 0, reader.length, volumeDb = volumeDb, voice = voice)
         return MixSource(SceneMixer(listOf(clip), 1, reader.length), listOf(reader))
     }
 
@@ -146,8 +152,8 @@ object SceneAudio {
     data class RenderResult(val samples: Long, val peakDb: Double, val safetyGainDb: Double)
 
     /**
-     * Renders [source] to an internal 48 kHz 32-bit float WAV (the confirmed scene). The level is lowered
-     * only if the mix would peak above −1 dBFS; it is never raised.
+     * Renders [source] to an internal 48 kHz 32-bit float WAV (the confirmed scene). Each take already has
+     * its automatic volume; the whole mix is lowered only if it would peak above −1 dBFS.
      */
     suspend fun renderToFile(source: PlaybackSource, file: File, progress: (Float) -> Unit): RenderResult = withContext(Dispatchers.IO) {
         val peak = measurePeakDb(source) { progress(it * 0.3f) }

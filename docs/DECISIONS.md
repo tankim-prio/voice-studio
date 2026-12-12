@@ -110,3 +110,19 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   the status row; the listen row (play the chosen take, round-arrow button with the number of takes) shows when
   not recording; Previous / Next are arrow buttons at both ends of the control row.
 - **Countdown 2, 1** before every take and the room tone (owner's choice, was 3, 2, 1).
+
+## 2026-12-12 — Microphone mode and automatic volume
+- **Problem (owner's phone test):** takes played back far too quietly, even at full phone volume, while other
+  apps recorded at a normal level. Cause: the raw UNPROCESSED input with the phone's automatic gain switched
+  off is very quiet on many phones, and the app played takes exactly as recorded.
+- **Microphone mode:** Normal (default, owner's decision) opens the phone's normal MIC input, as other recording
+  apps do, and leaves the phone's own processing as the phone sets it; falls back to VOICE_RECOGNITION. Studio
+  keeps the earlier raw input for those who want it. The app does not force the platform AGC effect on: its
+  level changes would also make the room tone (noise profile) differ from the takes.
+- **Automatic volume:** each take is measured once (BS.1770 loudness with gates, sample peak) and gets one fixed
+  gain towards −18 LUFS (blueprint dialogue level), limited so the peak stays at or below −1 dBFS (no
+  distortion, so a take with strong peaks stays a little below the target), at most +30 / −12 dB, nothing for
+  silence. One gain per take keeps the natural dynamics (no pumping). Applied as clip volume in take playback,
+  timeline preview, Confirm, project playback and export, and as clip gain when a scene is imported into the
+  Edit Studio; measured after noise removal. The microphone test plays the real level. On by default, can be
+  switched off in Settings. Originals are never changed.

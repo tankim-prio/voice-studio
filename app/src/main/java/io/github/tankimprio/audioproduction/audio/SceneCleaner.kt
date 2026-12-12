@@ -33,13 +33,26 @@ class SceneCleaner(private val files: StudioFiles) {
     private var cachedProfile: Pair<String, FloatArray>? = null
 
     /**
-     * The [timeline] with every chosen take replaced by its cleaned copy (made now where missing). Returns
-     * the timeline unchanged when the scene has no room tone or noise removal is off. A take that cannot be
+     * The [timeline] with every chosen take replaced by its cleaned copy (made now where missing), with the
+     * automatic volume of each measured. Takes stay as they are when the scene has no room tone or noise
+     * removal is off. A take that cannot be
      * cleaned keeps its original file, so a problem here never loses audio.
      *
      * @param progress 0…1 while takes are being cleaned (not called when all are ready).
      */
     suspend fun prepare(timeline: SceneTimeline, progress: (Float) -> Unit = {}): SceneTimeline {
+        val ready = clean(timeline, progress)
+        // Measured here, away from the main thread, so opening the scene for playback is instant.
+        withContext(Dispatchers.Default) {
+            ready.slots.mapNotNull { it.selected }.forEach {
+                coroutineContext.ensureActive()
+                TakeLevels.gainDb(it.file)
+            }
+        }
+        return ready
+    }
+
+    private suspend fun clean(timeline: SceneTimeline, progress: (Float) -> Unit): SceneTimeline {
         val tone = timeline.roomTone
         if (!tone.cleans) return timeline
         val scene = timeline.scene

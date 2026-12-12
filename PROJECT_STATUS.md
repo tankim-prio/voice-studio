@@ -81,6 +81,8 @@ recording screen without scrolling, live input meter before recording.
 | Recording screen on one screen without scrolling (only a long script scrolls inside its box): Recorded / Not recorded in green / yellow, listen row (▶ take, time, progress) with a round-arrow takes button and count, controls ‹ Pause Record Mic test › | Completed — not yet tested on a phone |
 | Countdown before every take and the room tone: 2, 1 (was 3, 2, 1) | Completed — not yet tested on a phone |
 | Fixes: meter scale labels no longer overlap ("−60 dB"); room level says "Measuring…" instead of "—" at first | Completed — not yet tested on a phone |
+| Microphone mode in Settings: Normal (default, louder, like other apps) / Studio (raw) | Completed — not yet tested on a phone |
+| Automatic volume (on by default): every take towards −18 LUFS without passing −1 dBFS, in playback, timeline, Confirm and export; originals untouched | Tested — 6 JVM unit tests (BS.1770 reference level, target reached, peak ceiling, limits, silence); phone test pending |
 | Live input meter before recording, with dB value and Good / Loud / Clipping in green / yellow / red | Completed — not yet tested on a phone |
 | Android build on Actions (unit tests, signed release APK, lint) | Tested — run 48958742410 succeeded (unit tests, signed release APK, lint) |
 

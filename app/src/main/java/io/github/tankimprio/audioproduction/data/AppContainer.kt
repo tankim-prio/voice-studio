@@ -18,6 +18,7 @@ import io.github.tankimprio.audioproduction.audio.Exporter
 import io.github.tankimprio.audioproduction.audio.RecorderEngine
 import io.github.tankimprio.audioproduction.audio.RecordingSession
 import io.github.tankimprio.audioproduction.audio.SceneCleaner
+import io.github.tankimprio.audioproduction.audio.TakeLevels
 
 private val Context.userPreferencesDataStore by preferencesDataStore(name = "user_preferences")
 
@@ -72,11 +73,21 @@ class AppContainer(context: Context) {
     /** How many interrupted takes were recovered at start-up (shown once on Home). */
     val recoveredTakes = MutableStateFlow(0)
 
-    /** Recovers takes interrupted by a crash and removes leftover files. Runs once, in the background. */
+    /**
+     * Recovers takes interrupted by a crash and removes leftover files, and keeps the recorder and playback
+     * in step with the recording settings. Runs once, in the background.
+     */
     fun startHousekeeping() {
         appScope.launch(Dispatchers.IO) {
             val count = runCatching { takes.recoverAndClean() }.getOrDefault(0)
             if (count > 0) recoveredTakes.value = count
+        }
+        // The microphone mode and automatic volume follow the settings for as long as the app runs.
+        appScope.launch {
+            userPreferences.recording.collect { settings ->
+                recorder.micMode = settings.micMode
+                TakeLevels.enabled = settings.autoLevel
+            }
         }
     }
 }

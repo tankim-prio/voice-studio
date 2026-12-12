@@ -249,7 +249,7 @@
     <string name="record_setup">%1$s · %2$s</string>
     <string name="source_unprocessed">কাঁচা মাইক্রোফোন</string>
     <string name="source_voice_recognition">পরিষ্কার মাইক্রোফোন</string>
-    <string name="source_mic">সাধারণ মাইক্রোফোন (ফোন শব্দ প্রসেস করতে পারে)</string>
+    <string name="source_mic">সাধারণ মাইক্রোফোন</string>
     <string name="record_mic_test">মাইক্রোফোন ও ঘরের টেস্ট</string>
     <string name="record_no_space">রেকর্ড করার মতো জায়গা ফোনে নেই। কিছু জায়গা খালি করে আবার চেষ্টা করুন।</string>
     <string name="record_mic_busy">মাইক্রোফোন চালু করা যায়নি। অন্য কোনো অ্যাপ হয়তো এটি ব্যবহার করছে।</string>
@@ -432,6 +432,13 @@
     <string name="settings_countdown_hint">২, ১ – রেকর্ড চাপার পর প্রস্তুত হওয়ার সময়।</string>
     <string name="settings_default_gap">নতুন সিনের বিরতি</string>
     <string name="settings_default_gap_hint">নতুন সিনে ডায়ালগের মাঝে শুরুতে যে বিরতি থাকবে।</string>
+    <string name="settings_mic_mode">মাইক্রোফোন মোড</string>
+    <string name="settings_mic_normal">সাধারণ (জোরে)</string>
+    <string name="settings_mic_studio">স্টুডিও (কাঁচা)</string>
+    <string name="settings_mic_normal_hint">অন্য রেকর্ডিং অ্যাপের মতো ফোনের সাধারণ মাইক্রোফোন। এটাই ভালো।</string>
+    <string name="settings_mic_studio_hint">ফোনের প্রসেসিং ছাড়া কাঁচা শব্দ। সবচেয়ে আসল, কিন্তু অনেক ফোনে খুব আস্তে।</string>
+    <string name="settings_auto_level">অটো ভলিউম</string>
+    <string name="settings_auto_level_hint">প্রতিটা টেক একই পরিষ্কার জোরে বাজে ও এক্সপোর্ট হয় (−18 LUFS)। আসল রেকর্ডিং বদলায় না।</string>
     <string name="settings_trim_default">নতুন সিনে নীরবতা ছাঁটুন</string>
     <string name="recovered_title">টেক উদ্ধার হয়েছে</string>
     <plurals name="export_done">

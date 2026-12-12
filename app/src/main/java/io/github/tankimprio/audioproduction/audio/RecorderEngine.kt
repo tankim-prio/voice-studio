@@ -19,6 +19,7 @@ import android.media.audiofx.AudioEffect
 import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.NoiseSuppressor
 import androidx.core.content.ContextCompat
+import io.github.tankimprio.audioproduction.data.MicMode
 import io.github.tankimprio.audioproduction.data.StudioFiles
 import io.github.tankimprio.audioproduction.domain.audio.BlockLevel
 import io.github.tankimprio.audioproduction.domain.audio.Decibels
@@ -82,8 +83,9 @@ data class Recording(val file: File?, val report: TakeReport, val setup: Recorde
 
 /**
  * High-quality voice recorder (CLAUDE.md §4): 48 kHz mono; 32-bit float capture where supported, else
- * 16-bit; the UNPROCESSED source where the phone supports it (no noise suppression or automatic gain),
- * else VOICE_RECOGNITION, else MIC; platform effects switched off. The file header is refreshed every
+ * 16-bit. The input depends on [micMode]: NORMAL (default) uses the phone's normal MIC input as other
+ * recording apps do, louder on most phones; STUDIO uses UNPROCESSED where supported, else
+ * VOICE_RECOGNITION, with the phone's noise suppression, automatic gain and echo cancelling switched off. The file header is refreshed every
  * second so an interrupted take survives. One recording at a time.
  *
  * Besides recording, the engine can *monitor*: the microphone is open and the live meter moves, but nothing
@@ -92,6 +94,11 @@ data class Recording(val file: File?, val report: TakeReport, val setup: Recorde
  */
 class RecorderEngine(private val context: Context, private val files: StudioFiles) {
     private val audioManager = context.getSystemService(AudioManager::class.java)
+
+    /** Mirrors the microphone mode setting (kept up to date by the app container); read when the mic opens. */
+    @Volatile
+    var micMode: MicMode = MicMode.NORMAL
+
     private val _live = MutableStateFlow(RecorderLive())
     val live: StateFlow<RecorderLive> = _live.asStateFlow()
 
@@ -169,7 +176,8 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
         deviceId?.let { id ->
             audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.id == id }?.let { audioRecord.preferredDevice = it }
         }
-        effects = disablePlatformEffects(audioRecord.audioSessionId)
+        // NORMAL leaves the phone's own processing as the phone sets it, like other recording apps.
+        effects = if (micMode == MicMode.STUDIO) disablePlatformEffects(audioRecord.audioSessionId) else emptyList()
         try {
             writer = file?.let { WavFileWriter(it, StudioAudio.SAMPLE_RATE, 1, SampleFormat.FLOAT_32) }
             audioRecord.startRecording()
@@ -335,10 +343,16 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
     @SuppressLint("MissingPermission")
     private fun openRecord(): Pair<AudioRecord, RecorderSetup>? {
         val unprocessed = audioManager.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
-        val sources = buildList {
-            if (unprocessed) add(MediaRecorder.AudioSource.UNPROCESSED to "unprocessed")
-            add(MediaRecorder.AudioSource.VOICE_RECOGNITION to "voice_recognition")
-            add(MediaRecorder.AudioSource.MIC to "mic")
+        val sources = when (micMode) {
+            MicMode.NORMAL -> listOf(
+                MediaRecorder.AudioSource.MIC to "mic",
+                MediaRecorder.AudioSource.VOICE_RECOGNITION to "voice_recognition",
+            )
+            MicMode.STUDIO -> buildList {
+                if (unprocessed) add(MediaRecorder.AudioSource.UNPROCESSED to "unprocessed")
+                add(MediaRecorder.AudioSource.VOICE_RECOGNITION to "voice_recognition")
+                add(MediaRecorder.AudioSource.MIC to "mic")
+            }
         }
         for ((source, name) in sources) {
             for (rate in listOf(StudioAudio.SAMPLE_RATE, 44_100)) {
