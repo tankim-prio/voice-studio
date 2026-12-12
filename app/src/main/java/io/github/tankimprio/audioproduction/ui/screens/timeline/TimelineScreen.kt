@@ -56,6 +56,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import io.github.tankimprio.audioproduction.ui.theme.CharacterColors
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -343,7 +345,7 @@ private fun MissingRow(slot: SpeakerSlot, number: String, onRecord: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PhotoAvatar(slot.character.photo, NameRules.initials(slot.character.name), size = 36)
+        PhotoAvatar(slot.character.photo, NameRules.initials(slot.character.name), size = 36, colorIndex = slot.character.order)
         Column(Modifier.weight(1f)) {
             Text(slot.character.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(number, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -354,7 +356,9 @@ private fun MissingRow(slot: SpeakerSlot, number: String, onRecord: () -> Unit) 
 
 /** Lane colours (muted, no neon). Names are always written on the clips, so colour is never the only cue. */
 @Composable
-private fun laneColor(index: Int): Color = when (index % 4) {
+private fun laneColor(index: Int): Color =
+    // At night each character's lane takes its own colour (as in its initials circle); by day the darker set stays readable.
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) CharacterColors[Math.floorMod(index, CharacterColors.size)] else when (index % 4) {
     0 -> MaterialTheme.colorScheme.primary
     1 -> StudioTheme.colors.successText
     2 -> StudioTheme.colors.warningText
@@ -402,7 +406,7 @@ private fun TimelineView(
                     modifier = Modifier.height(LANE_HEIGHT).fillMaxWidth().padding(end = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.width(4.dp).height(32.dp).background(laneColor(i), RoundedCornerShape(2.dp)))
+                    Box(Modifier.width(4.dp).height(32.dp).background(laneColor(character.order), RoundedCornerShape(2.dp)))
                     Text(
                         character.name,
                         style = MaterialTheme.typography.labelMedium,
@@ -445,7 +449,7 @@ private fun TimelineView(
                                     startDp = toDp(start),
                                     widthDp = toDp(trim.keptLength(take.lengthSamples)),
                                     samplesPerPx = samplesPerPx,
-                                    color = laneColor(laneIndex),
+                                    color = laneColor(character.order),
                                     onDrag = onTrimDrag,
                                     onDone = { onTrimDone(slot, it) },
                                 )
@@ -457,7 +461,7 @@ private fun TimelineView(
                                     length = placed.length,
                                     startDp = toDp(placed.start),
                                     widthDp = toDp(placed.length),
-                                    color = laneColor(laneIndex),
+                                    color = laneColor(character.order),
                                     onTap = { onClip(slot) },
                                     onLongPress = { onLongPress(slot) },
                                 )

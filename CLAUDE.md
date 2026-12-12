@@ -69,6 +69,9 @@ Processing and output:
   All UI text in `values/` AND `values-bn/` (lint fails on a missing translation). User content is never translated.
 - Text size: Small / Medium / Large = 90 / 100 / 120 % (owner's decision; default Medium) on top of the phone's
   font scale; layout must not break.
+- Owner's colour decision 2026-12-12: at night the accent is warm yellow #F2C14E (main buttons with dark text,
+  selections, playhead, links) instead of blue; each character has its own initials colour (8-colour set by its
+  place in the project, no purple), also used for its timeline lane at night.
 - Owner's later colour decisions: day-mode main buttons are black; status colours are yellow = working,
   green = done, red = problem (always with a word, never colour alone).
 - 48 dp touch targets, content descriptions, never colour-only status, TalkBack-friendly.

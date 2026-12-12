@@ -63,6 +63,8 @@ data class StudioCharacter(
     /** How many dialogues this character speaks in (a used character cannot be deleted). */
     val dialogueCount: Int,
     val photo: File? = null,
+    /** Place in the project's list; picks the character's colour, so each one keeps its own. */
+    val order: Int = 0,
 )
 
 /** A character from another project, offered in the character library. */
@@ -251,6 +253,7 @@ class ProjectRepository(
         role = CharacterRole.fromStorageId(role),
         dialogueCount = dialogueCount,
         photo = image(projectId, photoFile),
+        order = sortOrder,
     )
 
     /** The characters of the project that a scene belongs to (empty if the scene is gone). */

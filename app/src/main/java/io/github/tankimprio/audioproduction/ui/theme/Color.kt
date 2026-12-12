@@ -39,10 +39,27 @@ val DayGreenText = Color(0xFF1F7A54)
 val DayGoldText = Color(0xFF8A5F12)
 
 val NightSecondaryText = Color(0xFFA9B5C8)
-val NightAccent = Color(0xFF8DB2EC)
+// Warm yellow accent at night (owner's decision): buttons, selections, playhead, links.
+val NightAccent = Color(0xFFF2C14E)
 val NightOutline = Color(0xFF263651)
 val NightOutlineStrong = Color(0xFF55657F)
-val NightSelected = Color(0xFF1E3358)
+val NightSelected = Color(0xFF3B3424)
 val NightRedText = Color(0xFFF2828D)
 val NightGreenText = Color(0xFF5CC79A)
 val NightGoldText = Color(0xFFD1A04A)
+
+/**
+ * One colour per character for the initials circle (owner's decision), muted enough for both themes and
+ * always with dark initials. No purple (design rule).
+ */
+val CharacterColors = listOf(
+    Color(0xFF5CC79A), // green
+    Color(0xFFF2C14E), // yellow
+    Color(0xFF7FB3F0), // sky
+    Color(0xFFF2828D), // coral
+    Color(0xFF4FC3C7), // teal
+    Color(0xFFF39C5A), // orange
+    Color(0xFFB5D67A), // lime
+    Color(0xFFE9A6C9), // rose
+)
+val CharacterInitialsText = Color(0xFF0B1425)

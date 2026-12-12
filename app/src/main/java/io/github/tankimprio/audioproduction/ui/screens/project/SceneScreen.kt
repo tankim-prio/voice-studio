@@ -584,7 +584,7 @@ private fun SpeakerTakeLine(slot: SpeakerSlot, onRecord: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PhotoAvatar(slot.character.photo, NameRules.initials(slot.character.name), size = 28)
+        PhotoAvatar(slot.character.photo, NameRules.initials(slot.character.name), size = 28, colorIndex = slot.character.order)
         Text(slot.character.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (take != null) {
             Icon(StudioIcons.Check, contentDescription = null, tint = StudioTheme.colors.successText, modifier = Modifier.size(18.dp))

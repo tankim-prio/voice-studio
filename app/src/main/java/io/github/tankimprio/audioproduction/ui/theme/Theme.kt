@@ -101,12 +101,12 @@ private val DayStudioColors = StudioColors(
 )
 
 private val NightStudioColors = StudioColors(
-    action = ActionBlue,
-    onAction = Color.White,
+    action = NightAccent,
+    onAction = NightBackground,
     record = RecordRed,
     onRecord = Color.White,
-    startRecord = WarningGold,
-    onStartRecord = Color.Black,
+    startRecord = NightAccent,
+    onStartRecord = NightBackground,
     successText = NightGreenText,
     warningText = NightGoldText,
     dangerText = NightRedText,

@@ -118,7 +118,7 @@ internal fun SpeakerCard(
 ) {
     StudioCard(modifier.fillMaxWidth(), padding = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PhotoAvatar(slot.character.photo, NameRules.initials(slot.character.name), size = 44)
+            PhotoAvatar(slot.character.photo, NameRules.initials(slot.character.name), size = 44, colorIndex = slot.character.order)
             Column(Modifier.weight(1f)) {
                 Text(slot.character.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(

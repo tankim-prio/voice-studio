@@ -235,7 +235,7 @@ fun TimerText(text: String, modifier: Modifier = Modifier, large: Boolean = true
 
 /** A photo when there is one, otherwise the initials avatar (blueprint Part 06). */
 @Composable
-fun PhotoAvatar(photo: File?, initials: String, modifier: Modifier = Modifier, size: Int = 44) {
+fun PhotoAvatar(photo: File?, initials: String, modifier: Modifier = Modifier, size: Int = 44, colorIndex: Int? = null) {
     val bitmap by produceState<android.graphics.Bitmap?>(null, photo) {
         value = photo?.let { withContext(Dispatchers.IO) { ImageStore.load(it) } }
     }
@@ -248,7 +248,7 @@ fun PhotoAvatar(photo: File?, initials: String, modifier: Modifier = Modifier, s
             modifier = modifier.size(size.dp).clip(CircleShape),
         )
     } else {
-        InitialsAvatar(initials, modifier, size)
+        InitialsAvatar(initials, modifier, size, colorIndex)
     }
 }
 
