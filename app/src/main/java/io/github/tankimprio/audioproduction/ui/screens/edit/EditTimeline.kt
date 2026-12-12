@@ -297,7 +297,7 @@ fun EditTimeline(
                         drawRoundRect(base.copy(alpha = 0.18f), Offset(a, y), Size(b - a, h), corner)
                         // Name strip along the top of the clip, in the track's colour.
                         clipRect(a, y, b, y + strip) { drawRoundRect(base.copy(alpha = 0.4f), Offset(a, y), Size(b - a, h), corner) }
-                        drawWave(c, s, a, b, y + strip, h - strip, base)
+                        drawWave(c, s, a, b, y + strip, h - strip, if (night) base else onBg)
                         drawRoundRect(if (selected) onBg else base, Offset(a, y), Size(b - a, h), corner, style = Stroke(if (selected) 3 * px else 1.2f * px))
                         if (c.fadeIn > 0) drawLine(onBg.copy(alpha = 0.7f), Offset(a, y + h), Offset(xOf(c.position + c.fadeIn, s), y), strokeWidth = 1.5f * px)
                         if (c.fadeOut > 0) drawLine(onBg.copy(alpha = 0.7f), Offset(xOf(c.end - c.fadeOut, s), y), Offset(b, y + h), strokeWidth = 1.5f * px)

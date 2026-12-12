@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -120,6 +121,7 @@ fun zoneLabel(zone: LevelZone): String = stringResource(
 @Composable
 fun LiveWaveform(points: List<Float>, color: Color, modifier: Modifier = Modifier, capacity: Int = 160, height: Dp = 96.dp) {
     val baseline = MaterialTheme.colorScheme.outlineVariant
+    val night = MaterialTheme.colorScheme.background.luminance() < 0.5f
     Canvas(modifier = modifier.fillMaxWidth().height(height)) {
         val mid = size.height / 2
         drawLine(baseline, Offset(0f, mid), Offset(size.width, mid), strokeWidth = 2f)
@@ -128,7 +130,7 @@ fun LiveWaveform(points: List<Float>, color: Color, modifier: Modifier = Modifie
         points.forEachIndexed { i, p ->
             val h = (p * mid).coerceAtLeast(1.5f)
             val x = startX + i * step + step / 2
-            drawLine(waveColor(p), Offset(x, mid - h), Offset(x, mid + h), strokeWidth = (step * 0.6f).coerceAtLeast(2f), cap = StrokeCap.Round)
+            drawLine(waveColor(p, night), Offset(x, mid - h), Offset(x, mid + h), strokeWidth = (step * 0.6f).coerceAtLeast(2f), cap = StrokeCap.Round)
         }
     }
 }
@@ -141,11 +143,16 @@ private val WaveStops = listOf(
     1f to Color(0xFFE83E8C), // at full scale: pink
 )
 
+/** Waveform colour by day: the dark text colour. */
+private val DayWave = Color(0xFF172338)
+
 /**
  * Waveform bar colour by loudness (owner's decision, modern rainbow look): [level] is a 0…1 peak, read on a
- * −40…0 dBFS scale so quiet speech is green and the loud parts turn orange, red and pink.
+ * −40…0 dBFS scale so quiet speech is green and the loud parts turn orange, red and pink. By day every bar is
+ * the dark text colour instead (owner's decision: easier to read on the light background).
  */
-fun waveColor(level: Float): Color {
+fun waveColor(level: Float, night: Boolean = true): Color {
+    if (!night) return DayWave
     val db = if (level <= 0.0001f) -80f else 20f * kotlin.math.log10(level)
     val t = ((db + 40f) / 40f).coerceIn(0f, 1f)
     val i = WaveStops.indexOfFirst { it.first >= t }.coerceAtLeast(1)
@@ -158,6 +165,7 @@ fun waveColor(level: Float): Color {
 @Composable
 fun StaticWaveform(peaks: FloatArray?, color: Color, modifier: Modifier = Modifier, progress: Float? = null) {
     val head = MaterialTheme.colorScheme.onSurface
+    val night = MaterialTheme.colorScheme.background.luminance() < 0.5f
     Canvas(modifier = modifier) {
         val mid = size.height / 2
         if (peaks == null || peaks.isEmpty()) {
@@ -174,7 +182,7 @@ fun StaticWaveform(peaks: FloatArray?, color: Color, modifier: Modifier = Modifi
             val x = b * 3f + 1.5f
             // Coloured by loudness (owner's decision); the part still to play is dimmed.
             val ahead = progress != null && x > progress * size.width
-            drawLine(waveColor(peak).copy(alpha = if (ahead) 0.45f else 1f), Offset(x, mid - h), Offset(x, mid + h), strokeWidth = 2f, cap = StrokeCap.Round)
+            drawLine(waveColor(peak, night).copy(alpha = if (ahead) 0.45f else 1f), Offset(x, mid - h), Offset(x, mid + h), strokeWidth = 2f, cap = StrokeCap.Round)
         }
         if (progress != null) {
             val x = progress.coerceIn(0f, 1f) * size.width

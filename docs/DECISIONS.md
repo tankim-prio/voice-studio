@@ -210,3 +210,8 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   shaded alternate lanes, rounded clips with a name strip, clips in the track's colour (track 1 stays mint).
   Recording Studio: the live waveform and meter run only while recording (the mic stays closed otherwise);
   Mic test checks the level beforehand.
+
+- 2026-12-13 — Owner's decisions: a 2 s opening animation built from the logo (nest draws, egg drops in with a
+  bounce, voice bars grow, name fades in), drawn in Compose code — no image/video/Lottie files or new libraries;
+  once per app start, tap to skip. By day all waveforms (meters, takes, timeline, Edit Studio clips and overview)
+  are drawn in the dark text colour #172338 for contrast; the coloured loudness bars stay at night.

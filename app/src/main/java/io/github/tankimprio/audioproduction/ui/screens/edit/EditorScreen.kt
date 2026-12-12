@@ -58,6 +58,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.tankimprio.audioproduction.R
 import io.github.tankimprio.audioproduction.ui.components.waveColor
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import io.github.tankimprio.audioproduction.audio.Waveforms
 import io.github.tankimprio.audioproduction.data.LocalAppContainer
 import io.github.tankimprio.audioproduction.domain.edit.EditJobs
@@ -246,6 +247,7 @@ private fun SmallIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, des
 private fun Overview(project: EditProject, ui: EditorUi, vm: EditorViewModel) {
     // The view box in white at night (owner's decision), dark by day; dragging moves them.
     val marker = MaterialTheme.colorScheme.onBackground
+    val night = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val bars = 160
     val levels = remember(project, ui.peaks) { overviewLevels(project, ui.peaks, bars) }
     val total = max(1L, project.duration)
@@ -266,7 +268,7 @@ private fun Overview(project: EditProject, ui: EditorUi, vm: EditorViewModel) {
         val bw = w / bars
         levels.forEachIndexed { i, v ->
             val bh = max(1f, v * h * 0.9f)
-            drawRect(waveColor(v), Offset(i * bw + bw * 0.2f, (h - bh) / 2), Size(bw * 0.6f, bh))
+            drawRect(waveColor(v, night), Offset(i * bw + bw * 0.2f, (h - bh) / 2), Size(bw * 0.6f, bh))
         }
         // The part of the edit the timeline shows.
         val visible = ui.framesPerDp * (w / density) * 1.0f
