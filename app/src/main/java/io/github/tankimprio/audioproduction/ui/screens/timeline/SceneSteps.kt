@@ -39,6 +39,7 @@ import io.github.tankimprio.audioproduction.data.SceneTimeline
 import io.github.tankimprio.audioproduction.domain.audio.TimeText
 import io.github.tankimprio.audioproduction.domain.project.WorkStatus
 import io.github.tankimprio.audioproduction.ui.components.ActionButton
+import io.github.tankimprio.audioproduction.ui.components.QuietButton
 import io.github.tankimprio.audioproduction.ui.components.WorkProgress
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
 import io.github.tankimprio.audioproduction.ui.rememberLoaded
@@ -175,9 +176,30 @@ fun ArrangementStepScreen(sceneId: String, onResult: () -> Unit, onGone: () -> U
 
     SceneStep(sceneId, onGone) { timeline ->
         val scene = timeline.scene
-        // A finished render keeps its full bar until the confirmed scene arrives, so Render never flashes back.
-        LaunchedEffect(scene.confirmed) { if (scene.confirmed) renderProgress = null }
+        // A finished render keeps its full bar until the new scene file arrives, so Render never flashes back.
+        LaunchedEffect(scene.confirmed, scene.render) { if (scene.confirmed) renderProgress = null }
         val rendered = scene.confirmed && scene.status == WorkStatus.COMPLETED && renderProgress == null
+        fun startRender() {
+            player.stop()
+            renderFailed = false
+            renderProgress = 0f
+            // Runs in the app scope: leaving the screen does not stop the work.
+            container.appScope.launch {
+                val ok = runCatching {
+                    val file = container.files.render(scene.projectId, scene.id, "scene-${System.currentTimeMillis()}.wav")
+                    // Room noise is removed first (a share of the bar only when there is any to remove).
+                    val share = if (timeline.roomTone.cleans) 0.3f else 0f
+                    val cleaned = container.cleaner.prepare(timeline) { renderProgress = it * share }
+                    val channels = if (SceneAudio.needsStereo(cleaned)) 2 else 1
+                    val result = SceneAudio.openScene(cleaned, channels).use { source ->
+                        SceneAudio.renderToFile(source, file) { renderProgress = share + (1 - share) * it }
+                    }
+                    container.takes.confirmScene(scene.id, file, result.samples)
+                }.isSuccess
+                renderFailed = !ok
+                if (!ok) renderProgress = null
+            }
+        }
         StepFrame(
             step = 3,
             name = stringResource(R.string.step_arrangement),
@@ -204,6 +226,12 @@ fun ArrangementStepScreen(sceneId: String, onResult: () -> Unit, onGone: () -> U
                             onClick = onResult,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        // Rendered before and nothing changed since: Export straight away, or render again.
+                        QuietButton(
+                            text = stringResource(R.string.action_render),
+                            onClick = ::startRender,
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        )
                     }
                     else -> {
                         if (!timeline.isComplete || renderFailed) {
@@ -217,27 +245,7 @@ fun ArrangementStepScreen(sceneId: String, onResult: () -> Unit, onGone: () -> U
                         ActionButton(
                             text = stringResource(R.string.action_render),
                             enabled = timeline.isComplete,
-                            onClick = {
-                                player.stop()
-                                renderFailed = false
-                                renderProgress = 0f
-                                // Runs in the app scope: leaving the screen does not stop the work.
-                                container.appScope.launch {
-                                    val ok = runCatching {
-                                        val file = container.files.render(scene.projectId, scene.id, "scene-${System.currentTimeMillis()}.wav")
-                                        // Room noise is removed first (a share of the bar only when there is any to remove).
-                                        val share = if (timeline.roomTone.cleans) 0.3f else 0f
-                                        val cleaned = container.cleaner.prepare(timeline) { renderProgress = it * share }
-                                        val channels = if (SceneAudio.needsStereo(cleaned)) 2 else 1
-                                        val result = SceneAudio.openScene(cleaned, channels).use { source ->
-                                            SceneAudio.renderToFile(source, file) { renderProgress = share + (1 - share) * it }
-                                        }
-                                        container.takes.confirmScene(scene.id, file, result.samples)
-                                    }.isSuccess
-                                    renderFailed = !ok
-                                    if (!ok) renderProgress = null
-                                }
-                            },
+                            onClick = ::startRender,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }

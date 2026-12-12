@@ -176,3 +176,7 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   playing its chosen takes as in the scene. Room tone: no automatic start and no countdown; Start records at
   once, for **15 s** (was 20 s; 3 s is still the minimum for a profile). The separate Render step is merged
   into Arrangement: Render replaces Continue there, then Export opens the finished scene (3 steps).
+- **Third update:** a rendered scene shows ▶ (plays the rendered file) and ⬇ (saves it straight away as WAV
+  24-bit through the system file picker) beside its menu; other formats stay in Export. On Arrangement, a
+  render that is still up to date shows Export plus Render again; after any change only Render (the old file
+  no longer matches). The dialogue ▶ plays the takes as placed on the timeline, trims included.

@@ -217,6 +217,7 @@ object StudioIcons {
     val Batch by lazy { icon("batch") { moveTo(7f, 3f); horizontalLineTo(20f); verticalLineTo(16f); moveTo(4f, 6f); horizontalLineTo(17f); verticalLineTo(21f); horizontalLineTo(4f); close() } }
     val Wand by lazy { icon("wand") { line(4f, 20f, 15f, 9f); line(15f, 4f, 15f, 6f); line(19f, 8f, 21f, 8f); line(18f, 5f, 19.5f, 3.5f); line(11f, 5f, 12.5f, 6.5f) } }
     val Video by lazy { icon("video") { moveTo(3f, 6f); horizontalLineTo(15f); verticalLineTo(18f); horizontalLineTo(3f); close(); moveTo(15f, 10f); lineTo(21f, 7f); verticalLineTo(17f); lineTo(15f, 14f) } }
+    val Download by lazy { icon("download") { line(12f, 4f, 12f, 15f); moveTo(7f, 10f); lineTo(12f, 15f); lineTo(17f, 10f); line(5f, 20f, 19f, 20f) } }
     val Save by lazy { icon("save") { moveTo(4f, 4f); horizontalLineTo(17f); lineTo(20f, 7f); verticalLineTo(20f); horizontalLineTo(4f); close(); moveTo(8f, 4f); verticalLineTo(9f); horizontalLineTo(15f); verticalLineTo(4f); moveTo(8f, 20f); verticalLineTo(14f); horizontalLineTo(16f); verticalLineTo(20f) } }
     val Snap by lazy { icon("snap") { moveTo(6f, 3f); verticalLineTo(11f); arcTo(6f, 6f, 0f, false, false, 18f, 11f); verticalLineTo(3f); line(6f, 7f, 10f, 7f); line(14f, 7f, 18f, 7f) } }
     val Ripple by lazy { icon("ripple") { moveTo(3f, 12f); horizontalLineTo(9f); moveTo(6f, 9f); lineTo(9f, 12f); lineTo(6f, 15f); line(12f, 6f, 12f, 18f); moveTo(15f, 12f); horizontalLineTo(21f); moveTo(18f, 9f); lineTo(21f, 12f); lineTo(18f, 15f) } }

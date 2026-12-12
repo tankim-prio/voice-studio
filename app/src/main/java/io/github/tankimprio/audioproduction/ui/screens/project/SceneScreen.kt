@@ -1,6 +1,14 @@
 package io.github.tankimprio.audioproduction.ui.screens.project
 
 import androidx.compose.foundation.background
+import io.github.tankimprio.audioproduction.ui.components.WorkProgress
+import io.github.tankimprio.audioproduction.domain.project.WorkStatus
+import io.github.tankimprio.audioproduction.audio.FileChoice
+import io.github.tankimprio.audioproduction.audio.Exporter
+import io.github.tankimprio.audioproduction.audio.ExportFormat
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.net.Uri
 import io.github.tankimprio.audioproduction.audio.SceneAudio
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.DisposableEffect
@@ -100,6 +108,15 @@ fun SceneScreen(
     val player = container.player
     val playerState by player.state.collectAsStateWithLifecycle()
     DisposableEffect(Unit) { onDispose { player.stop() } }
+    val exporter = container.exporter
+    val exportStatus by exporter.status.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { exporter.clear() }
+    val saveWav = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFormat.WAV.mime)) { uri: Uri? ->
+        val t = timeline
+        if (uri != null && t != null) {
+            exporter.exportSceneAs(t, uri, FileChoice(ExportFormat.WAV, 24), sceneLabel(t.scene.position, t.scene.title))
+        }
+    }
     val characters = loadedCharacters?.value.orEmpty()
 
     var showCreate by rememberSaveable { mutableStateOf(false) }
@@ -136,6 +153,29 @@ fun SceneScreen(
                         )
                         StatusLabel(scene.status, Modifier.padding(top = 4.dp))
                     }
+                    // A rendered scene: play the final audio, or save it straight away as WAV (owner's decision).
+                    val done = timeline?.takeIf { it.scene.confirmed && it.scene.status == WorkStatus.COMPLETED }
+                    val rendered = done?.scene?.render?.takeIf { it.isFile }
+                    if (done != null && rendered != null) {
+                        val key = "result:${scene.id}"
+                        val playingScene = playerState.playing && playerState.key == key
+                        IconButton(onClick = { player.toggle(key) { SceneAudio.openFile(rendered) ?: error("Missing scene file") } }) {
+                            Icon(
+                                if (playingScene) StudioIcons.Pause else StudioIcons.Play,
+                                contentDescription = stringResource(if (playingScene) R.string.cd_pause_scene else R.string.cd_play_scene),
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                player.pause()
+                                exporter.clear()
+                                saveWav.launch(Exporter.fileName("${done.projectName} - $label", ExportFormat.WAV))
+                            },
+                            enabled = exportStatus !is Exporter.Status.Working,
+                        ) {
+                            Icon(StudioIcons.Download, contentDescription = stringResource(R.string.cd_save_scene_wav))
+                        }
+                    }
                     OverflowMenu(
                         actions = listOf(
                             MenuAction(stringResource(R.string.action_rename), StudioIcons.Edit) { renaming = true },
@@ -145,6 +185,22 @@ fun SceneScreen(
                         ),
                         contentDescription = stringResource(R.string.cd_more_for, label),
                     )
+                }
+                when (val st = exportStatus) {
+                    is Exporter.Status.Working -> WorkProgress(stringResource(R.string.export_working), st.fraction, Modifier.padding(top = 8.dp))
+                    is Exporter.Status.Done -> Text(
+                        "✓ " + stringResource(R.string.result_saved, "WAV"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = StudioTheme.colors.successText,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    Exporter.Status.Failed -> Text(
+                        stringResource(R.string.export_failed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = StudioTheme.colors.dangerText,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    else -> Unit
                 }
                 val list = dialogues.orEmpty()
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
