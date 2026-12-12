@@ -71,6 +71,8 @@ data class EditorUi(
     /** What is shown and played (the open panel's draft, or the saved edit). */
     val project: EditProject? = null,
     val selectedClipIds: Set<String> = emptySet(),
+    /** Hold a clip to start: then each tap adds or removes a clip (owner's request, for Join). */
+    val multiSelect: Boolean = false,
     val selectedTrackId: String? = null,
     val range: LongRange? = null,
     val playhead: Long = 0,
@@ -327,12 +329,18 @@ class EditorViewModel(private val container: AppContainer, private val editId: S
                 add -> if (id in st.selectedClipIds) st.selectedClipIds - id else st.selectedClipIds + id
                 else -> setOf(id)
             }
-            st.copy(selectedClipIds = ids, selectedTrackId = id?.let { p.trackOf(it)?.id } ?: st.selectedTrackId)
+            st.copy(selectedClipIds = ids, multiSelect = st.multiSelect && ids.isNotEmpty(), selectedTrackId = id?.let { p.trackOf(it)?.id } ?: st.selectedTrackId)
         }
         if (_ui.value.tool == Tool.SPECTRAL) computeSpectrogram()
     }
 
     fun selectTrack(id: String) = _ui.update { it.copy(selectedTrackId = id) }
+
+    /** A held clip: selection mode starts with it (taps then add more clips). */
+    fun startMultiSelect(id: String) {
+        val p = shown ?: return
+        _ui.update { it.copy(multiSelect = true, selectedClipIds = it.selectedClipIds + id, selectedTrackId = p.trackOf(id)?.id ?: it.selectedTrackId) }
+    }
 
     fun setRange(range: LongRange?) {
         _ui.update { it.copy(range = range?.takeIf { r -> r.last > r.first }) }
@@ -438,8 +446,48 @@ class EditorViewModel(private val container: AppContainer, private val editId: S
 
     fun joinSelected() {
         val p = saved ?: return
-        val out = EditOps.join(p, _ui.value.selectedClipIds.toList()) ?: return notify(WorkKind.NOTHING_SELECTED, StatusKind.PROBLEM)
-        commit(EditAction.JOIN, out)
+        val ids = _ui.value.selectedClipIds.toList()
+        // Pieces of one recording that touch: joined without new audio.
+        EditOps.join(p, ids)?.let { commit(EditAction.JOIN, it); return }
+        // Otherwise (owner's request) the selected clips of one track are mixed into one new clip in time
+        // order; gaps between them stay silent. The track's own volume, pan and effects still apply after.
+        val track = ids.firstOrNull()?.let { p.trackOf(it) }
+        val clips = track?.clips?.filter { it.id in ids }?.sortedBy { it.position }.orEmpty()
+        if (track == null || clips.size < 2 || clips.size != ids.size) return notify(WorkKind.NOTHING_SELECTED, StatusKind.PROBLEM)
+        val start = clips.first().position
+        val length = clips.maxOf { it.end } - start
+        runWork(WorkKind.PROCESSING) { progress ->
+            val alone = p.copy(
+                tracks = listOf(track.copy(clips = clips, muted = false, solo = false, volumeDb = 0.0, pan = 0.0, effects = emptyList(), duck = false)),
+            )
+            if (!audio.renderMissing(alone) { progress(it * 0.5f) }) return@runWork WorkKind.MISSING_SOURCE
+            val (id, file) = newSourceFile(p)
+            withContext(Dispatchers.Default) {
+                audio.mixer(alone, applyMaster = false).use { mix ->
+                    WavFileWriter(file, p.sampleRate, 2, SampleFormat.FLOAT_32).use { out ->
+                        mix.seek(start)
+                        val buf = FloatArray(JOIN_BLOCK * 2)
+                        var done = 0L
+                        while (done < length) {
+                            val n = mix.read(buf, min(JOIN_BLOCK.toLong(), length - done).toInt())
+                            if (n <= 0) break
+                            out.write(buf, n * 2)
+                            done += n
+                            progress(0.5f + 0.5f * done / length)
+                        }
+                    }
+                }
+            }
+            val current = saved ?: return@runWork null
+            val name = clips.first().name
+            var out = current.copy(sources = current.sources + EditSource(id, file.name, 2, length, name))
+            clips.forEach { out = EditOps.removeClip(out, it.id, ripple = false) }
+            val joined = EditClip(EditOps.newId(), id, name, start, 0, length)
+            commit(EditAction.JOIN, EditOps.addClip(out, track.id, joined))
+            _ui.update { it.copy(selectedClipIds = setOf(joined.id), multiSelect = false) }
+            refreshPeaks(saved!!)
+            WorkKind.DONE
+        }
     }
 
     fun crossfade(frames: Long) {
@@ -1157,3 +1205,6 @@ class EditorViewModel(private val container: AppContainer, private val editId: S
         const val SPEC_ROWS = 96
     }
 }
+
+/** Frames per block when joining clips into one file. */
+private const val JOIN_BLOCK = 8192

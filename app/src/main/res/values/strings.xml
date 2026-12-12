@@ -1076,4 +1076,5 @@
     <string name="cd_play_dialogue">Play %1$s</string>
     <string name="cd_pause_dialogue">Pause %1$s</string>
     <string name="cd_save_scene_wav">Save the scene as WAV</string>
+    <string name="ed_tap_to_add">tap clips to add</string>
 </resources>

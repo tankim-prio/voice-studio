@@ -93,6 +93,7 @@ recording screen without scrolling, live input meter before recording.
 | Owner's follow-up: Start recording is yellow at night / black by day; ▶ on each dialogue plays its chosen takes; room tone starts with a Start button, no countdown, 15 s; Render and then Export sit at the bottom of the Arrangement step (3 steps) | Completed — not yet tested on a phone |
 | Rendered scene: ▶ and ⬇ (save as WAV 24-bit) beside the scene's menu; Arrangement shows Export plus Render again when the render is up to date; dialogue ▶ follows timeline trims | Completed — not yet tested on a phone |
 | Night mode in warm yellow (buttons, selections, playhead) instead of blue; each character has its own colour in its initials circle and timeline lane | Completed — not yet tested on a phone |
+| Waveforms coloured by loudness (green quiet → yellow → orange → red/pink loud) everywhere; Edit Studio: hold a clip 1 s (vibrates) to select several, Join mixes the selected clips of one track into one clip (gaps silent, undo works) | Completed — not yet tested on a phone |
 | Android build on Actions (unit tests, signed release APK, lint) | Tested — run 49005676738 succeeded (unit tests, signed release APK, lint) |
 
 ## Next

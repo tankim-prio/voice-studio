@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -39,6 +40,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -51,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.tankimprio.audioproduction.R
+import io.github.tankimprio.audioproduction.ui.components.waveColor
 import io.github.tankimprio.audioproduction.domain.edit.EditClip
 import io.github.tankimprio.audioproduction.domain.edit.EditJobs
 import io.github.tankimprio.audioproduction.domain.edit.EditProject
@@ -91,6 +95,7 @@ fun EditTimeline(
     val gold = StudioTheme.colors.warningText
     var scrollY by remember { mutableFloatStateOf(0f) }
     val state by rememberUpdatedState(ui)
+    val haptics = LocalHapticFeedback.current
     val proj by rememberUpdatedState(project)
 
     BoxWithConstraints(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
@@ -141,16 +146,33 @@ fun EditTimeline(
                         var totalDy = 0f
                         var wasPlaying = false
                         val clipStartPos = hitClip?.position ?: 0L
+                        // Holding a clip still for a second starts selection mode (owner's request).
+                        var held = false
+                        val pressedAt = System.currentTimeMillis()
                         while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Main)
+                            val canHold = hitClip != null && !dragged && !zooming && !held
+                            val left = HOLD_MS - (System.currentTimeMillis() - pressedAt)
+                            val event = if (canHold) {
+                                withTimeoutOrNull(left.coerceAtLeast(1L)) { awaitPointerEvent(PointerEventPass.Main) }
+                            } else {
+                                awaitPointerEvent(PointerEventPass.Main)
+                            }
+                            if (event == null) {
+                                held = true
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                vm.startMultiSelect(hitClip!!.id)
+                                continue
+                            }
                             val pressed = event.changes.filter { it.pressed }
                             if (pressed.isEmpty()) {
                                 val up = event.changes.firstOrNull()
-                                if (!dragged && !zooming) {
-                                    // A tap.
+                                if (held) {
+                                    // The hold already selected the clip.
+                                } else if (!dragged && !zooming) {
+                                    // A tap (in selection mode it adds or removes the clip).
                                     when {
                                         onRuler -> vm.setRange(null)
-                                        hitClip != null -> vm.selectClip(hitClip.id)
+                                        hitClip != null -> vm.selectClip(hitClip.id, add = s0.multiSelect)
                                         else -> {
                                             vm.selectClip(null)
                                             track?.let { vm.selectTrack(it.id) }
@@ -380,7 +402,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWave(
         val iEnd = min(peaks.size - 1, (f1 / per).toInt())
         while (i <= iEnd) { if (i >= 0) peak = max(peak, peaks[i]); i++ }
         val half = peak * (h / 2 - 2)
-        if (half > 0.5f) drawLine(color, Offset(x, mid - half), Offset(x, mid + half), strokeWidth = 1.2f * density)
+        if (half > 0.5f) drawLine(waveColor(peak), Offset(x, mid - half), Offset(x, mid + half), strokeWidth = 1.2f * density, cap = StrokeCap.Round)
         x += step
     }
 }
+
+/** How long a clip is held to start selection mode. */
+private const val HOLD_MS = 1000L

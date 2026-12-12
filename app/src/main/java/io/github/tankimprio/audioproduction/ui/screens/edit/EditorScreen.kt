@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.tankimprio.audioproduction.R
+import io.github.tankimprio.audioproduction.ui.components.waveColor
 import io.github.tankimprio.audioproduction.audio.Waveforms
 import io.github.tankimprio.audioproduction.data.LocalAppContainer
 import io.github.tankimprio.audioproduction.domain.edit.EditJobs
@@ -243,7 +244,6 @@ private fun SmallIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, des
 @Composable
 private fun Overview(project: EditProject, ui: EditorUi, vm: EditorViewModel) {
     val accent = StudioTheme.colors.accent
-    val wave = MaterialTheme.colorScheme.onSurfaceVariant
     val bars = 160
     val levels = remember(project, ui.peaks) { overviewLevels(project, ui.peaks, bars) }
     val total = max(1L, project.duration)
@@ -264,7 +264,7 @@ private fun Overview(project: EditProject, ui: EditorUi, vm: EditorViewModel) {
         val bw = w / bars
         levels.forEachIndexed { i, v ->
             val bh = max(1f, v * h * 0.9f)
-            drawRect(wave, Offset(i * bw + bw * 0.2f, (h - bh) / 2), Size(bw * 0.6f, bh))
+            drawRect(waveColor(v), Offset(i * bw + bw * 0.2f, (h - bh) / 2), Size(bw * 0.6f, bh))
         }
         // The part of the edit the timeline shows.
         val visible = ui.framesPerDp * (w / density) * 1.0f
@@ -315,7 +315,8 @@ private fun Toolbar(ui: EditorUi, vm: EditorViewModel) {
         if (clip) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp, top = 4.dp)) {
                 Text(
-                    pluralStringResource(R.plurals.ed_clips_selected, ui.selectedClipIds.size, ui.selectedClipIds.size),
+                    pluralStringResource(R.plurals.ed_clips_selected, ui.selectedClipIds.size, ui.selectedClipIds.size) +
+                        if (ui.multiSelect) " · " + stringResource(R.string.ed_tap_to_add) else "",
                     style = MaterialTheme.typography.labelMedium,
                     color = StudioTheme.colors.accent,
                     modifier = Modifier.weight(1f),

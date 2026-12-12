@@ -180,3 +180,12 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   24-bit through the system file picker) beside its menu; other formats stay in Export. On Arrangement, a
   render that is still up to date shows Export plus Render again; after any change only Render (the old file
   no longer matches). The dialogue ▶ plays the takes as placed on the timeline, trims included.
+
+## 2026-12-12 — Loudness-coloured waveforms and multi-clip Join
+- **Waveforms** (owner's sample): thin mirrored bars coloured by loudness on a −40…0 dBFS scale, green → yellow
+  → orange → red → pink, in the recorder, scene timeline, Edit Studio timeline and overview. The part of a take
+  still to play is dimmed. Colour is extra information only; levels are also shown in words and meters.
+- **Join in the Edit Studio:** holding a clip for 1 s (vibration) starts selection mode; taps add or remove clips.
+  Touching pieces of one recording join without new audio as before; any other selection of clips on one track
+  is mixed (clip effects, fades and gain included; track settings left to the track) into one new 32-bit float
+  WAV source and replaces them as one clip. Gaps stay silent. Undo restores the clips.
