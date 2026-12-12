@@ -180,7 +180,7 @@ internal fun recorderStatus(countdown: Int, session: RecordingSession.State, rec
 
 /**
  * Status with the timer, room-tone chip, live waveform, live input meter and, when not recording, the listen
- * row. The meter works before recording starts (the microphone is monitored), so the level can be set up first.
+ * row. The waveform and meter run only while recording.
  */
 @Composable
 internal fun RecorderCard(

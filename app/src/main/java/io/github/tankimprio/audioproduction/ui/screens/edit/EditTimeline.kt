@@ -10,14 +10,14 @@ import androidx.compose.foundation.gestures.calculateCentroidSize
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +27,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -43,7 +42,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
@@ -55,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.tankimprio.audioproduction.R
 import io.github.tankimprio.audioproduction.domain.edit.EditClip
+import io.github.tankimprio.audioproduction.domain.edit.EditTrack
 import io.github.tankimprio.audioproduction.domain.edit.EditJobs
 import io.github.tankimprio.audioproduction.domain.edit.EditProject
 import io.github.tankimprio.audioproduction.domain.edit.envelopeDb
@@ -90,7 +89,6 @@ fun EditTimeline(
     val onBg = MaterialTheme.colorScheme.onBackground
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val surface = MaterialTheme.colorScheme.surface
-    val outline = MaterialTheme.colorScheme.outlineVariant
     val gold = StudioTheme.colors.warningText
     var scrollY by remember { mutableFloatStateOf(0f) }
     // True while a dragged clip is over the empty lane below the last track (drop there = new track).
@@ -283,7 +281,8 @@ fun EditTimeline(
                 project.tracks.forEachIndexed { i, tr ->
                     val top = topPx + i * trackPx - scrollY
                     if (top > size.height || top + trackPx < topPx) return@forEachIndexed
-                    drawLine(outline, Offset(0f, top + trackPx), Offset(w, top + trackPx), strokeWidth = 1f)
+                    // Every other lane is shaded, so tracks read apart without lines.
+                    if (i % 2 == 1) drawRect(surface.copy(alpha = 0.5f), Offset(0f, top), Size(w, trackPx))
                     val color = trackColor(tr.colorIndex, night)
                     val dim = tr.muted || (project.tracks.any { it.solo } && !tr.solo)
                     for (c in tr.clips) {
@@ -293,9 +292,13 @@ fun EditTimeline(
                         val y = top + headerPx
                         val h = trackPx - headerPx - 4
                         val base = if (dim) color.copy(alpha = 0.35f) else color
-                        drawRoundRect(base.copy(alpha = 0.18f), Offset(a, y), Size(b - a, h), CornerRadius(8f))
-                        drawWave(c, s, a, b, y, h, base)
-                        drawRoundRect(if (selected) onBg else base, Offset(a, y), Size(b - a, h), CornerRadius(8f), style = Stroke(if (selected) 3 * px else 1.2f * px))
+                        val corner = CornerRadius(12 * px)
+                        val strip = 18 * px
+                        drawRoundRect(base.copy(alpha = 0.18f), Offset(a, y), Size(b - a, h), corner)
+                        // Name strip along the top of the clip, in the track's colour.
+                        clipRect(a, y, b, y + strip) { drawRoundRect(base.copy(alpha = 0.4f), Offset(a, y), Size(b - a, h), corner) }
+                        drawWave(c, s, a, b, y + strip, h - strip, base)
+                        drawRoundRect(if (selected) onBg else base, Offset(a, y), Size(b - a, h), corner, style = Stroke(if (selected) 3 * px else 1.2f * px))
                         if (c.fadeIn > 0) drawLine(onBg.copy(alpha = 0.7f), Offset(a, y + h), Offset(xOf(c.position + c.fadeIn, s), y), strokeWidth = 1.5f * px)
                         if (c.fadeOut > 0) drawLine(onBg.copy(alpha = 0.7f), Offset(xOf(c.end - c.fadeOut, s), y), Offset(b, y + h), strokeWidth = 1.5f * px)
                         if (c.envelope.isNotEmpty()) {
@@ -320,8 +323,8 @@ fun EditTimeline(
                 }
                 // The empty lane below the last track; highlighted while a clip is dragged over it.
                 val laneTop = topPx + project.tracks.size * trackPx - scrollY
+                if (project.tracks.size % 2 == 1) drawRect(surface.copy(alpha = 0.5f), Offset(0f, laneTop), Size(w, trackPx))
                 if (overNewLane) drawRect(accent.copy(alpha = 0.15f), Offset(0f, laneTop), Size(w, trackPx))
-                drawLine(outline, Offset(0f, laneTop + trackPx), Offset(w, laneTop + trackPx), strokeWidth = 1f)
                 // Silences found by the Silence tool.
                 for (r in s.silences) {
                     val a = xOf(r.start, s); val b = xOf(r.end, s)
@@ -339,21 +342,14 @@ fun EditTimeline(
         project.tracks.forEachIndexed { i, tr ->
             val top = with(density) { (topPx + i * trackPx - scrollY).toDp() }
             if (topPx + i * trackPx - scrollY + headerPx < topPx || topPx + i * trackPx - scrollY > heightPx) return@forEachIndexed
-            Row(
-                Modifier.offset(x = 6.dp, y = top).height(HEADER_H),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    tr.name.ifBlank { stringResource(R.string.ed_track_n, i + 1) },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (tr.id == ui.selectedTrackId) StudioTheme.colors.accent else muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = 6.dp).clickable { vm.selectTrack(tr.id) },
-                )
-                MiniToggle("M", tr.muted, stringResource(R.string.ed_mute_track)) { vm.updateTrack(tr.id) { it.copy(muted = !it.muted) } }
-                MiniToggle("S", tr.solo, stringResource(R.string.ed_solo_track)) { vm.updateTrack(tr.id) { it.copy(solo = !it.solo) } }
-            }
+            TrackPill(
+                name = tr.name.ifBlank { stringResource(R.string.ed_track_n, i + 1) },
+                track = tr,
+                color = trackColor(tr.colorIndex, night),
+                selected = tr.id == ui.selectedTrackId,
+                vm = vm,
+                modifier = Modifier.offset(x = 6.dp, y = top),
+            )
         }
         // The next track's name on the empty lane, so it is clear a clip can be dropped there.
         val laneTop = topPx + project.tracks.size * trackPx - scrollY
@@ -368,20 +364,35 @@ fun EditTimeline(
     }
 }
 
+/** Track name in a pill of the track's colour; a tap selects the track and opens Mute / Solo (owner's decision). */
 @Composable
-private fun MiniToggle(text: String, on: Boolean, description: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(4.dp)
-    Box(
-        Modifier
-            .padding(end = 4.dp)
-            .size(width = 22.dp, height = 18.dp)
-            .background(if (on) StudioTheme.colors.warningText else Color.Transparent, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            .clickable(role = Role.Switch, onClick = onClick)
-            .semantics { contentDescription = description + if (on) " ✓" else "" },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, fontSize = 10.sp, color = if (on) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurfaceVariant)
+private fun TrackPill(name: String, track: EditTrack, color: Color, selected: Boolean, vm: EditorViewModel, modifier: Modifier) {
+    var menu by remember { mutableStateOf(false) }
+    val flags = listOfNotNull("M".takeIf { track.muted }, "S".takeIf { track.solo }).joinToString(" ")
+    Box(modifier) {
+        Text(
+            if (flags.isEmpty()) name else "$name · $flags",
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .height(HEADER_H)
+                .background(color.copy(alpha = if (selected) 0.35f else 0.18f), RoundedCornerShape(50))
+                .then(if (selected) Modifier.border(1.dp, color, RoundedCornerShape(50)) else Modifier)
+                .clickable { vm.selectTrack(track.id); menu = true }
+                .padding(horizontal = 10.dp, vertical = 2.dp),
+        )
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.ed_mute_track) + if (track.muted) "  ✓" else "") },
+                onClick = { menu = false; vm.updateTrack(track.id) { it.copy(muted = !it.muted) } },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.ed_solo_track) + if (track.solo) "  ✓" else "") },
+                onClick = { menu = false; vm.updateTrack(track.id) { it.copy(solo = !it.solo) } },
+            )
+        }
     }
 }
 
@@ -431,7 +442,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWave(
         val iEnd = min(peaks.size - 1, (f1 / per).toInt())
         while (i <= iEnd) { if (i >= 0) peak = max(peak, peaks[i]); i++ }
         val half = peak * (h / 2 - 2)
-        drawLine(PEAK_WAVE, Offset(x, mid - max(half, 0.5f)), Offset(x, mid + max(half, 0.5f)), strokeWidth = 1.2f)
+        drawLine(color, Offset(x, mid - max(half, 0.5f)), Offset(x, mid + max(half, 0.5f)), strokeWidth = 1.2f)
         x += step
     }
 }
@@ -440,4 +451,3 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWave(
 private const val HOLD_MS = 1000L
 
 /** Mint green of the clips' peak waveform (owner's sample). */
-private val PEAK_WAVE = Color(0xFF45D69A)

@@ -94,7 +94,6 @@ fun EditStudioHome(onOpen: (String, String?) -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(stringResource(R.string.edh_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ActionButton(stringResource(R.string.edh_new), { start(null, Tool.ADD.name) }, Modifier.fillMaxWidth())
         TileGrid(3, listOf(
             { m -> ToolTile(StudioIcons.Import, stringResource(R.string.edh_import), { files.launch(arrayOf("audio/*")) }, m) },

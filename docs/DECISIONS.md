@@ -203,3 +203,10 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   vector drawables for the launcher, themed icon, splash and the in-app brand mark — no bitmaps, no size cost.
   Settings: language and text size are one-tap segmented choices (no sheets, no Apply); the microphone mode
   shows only "Normal" / "Studio" without the explanation lines.
+
+- 2026-12-13 — Owner's clean-up: no tagline on Home, no intro line on Edit Studio, Settings shows titles only
+  ("Default" without the bracket). Edit Studio: the overview playhead is yellow and drawn under the white view box,
+  the transport row sits lower; tracks have coloured name pills (tap = Mute / Solo menu, "M"/"S" shown when on),
+  shaded alternate lanes, rounded clips with a name strip, clips in the track's colour (track 1 stays mint).
+  Recording Studio: the live waveform and meter run only while recording (the mic stays closed otherwise);
+  Mic test checks the level beforehand.

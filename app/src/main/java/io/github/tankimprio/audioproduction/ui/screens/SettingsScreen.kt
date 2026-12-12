@@ -230,7 +230,6 @@ private fun RecordingSettingsCard() {
     StudioCard(Modifier.fillMaxWidth()) {
         SwitchLine(
             title = stringResource(R.string.settings_countdown),
-            body = stringResource(R.string.settings_countdown_hint),
             checked = recording.countdown,
             onChange = { on -> container.appScope.launch { prefs.setCountdown(on) } },
         )
@@ -249,17 +248,11 @@ private fun RecordingSettingsCard() {
         HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
         SwitchLine(
             title = stringResource(R.string.settings_auto_level),
-            body = stringResource(R.string.settings_auto_level_hint),
             checked = recording.autoLevel,
             onChange = { on -> container.appScope.launch { prefs.setAutoLevel(on) } },
         )
         HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
         Text(stringResource(R.string.settings_default_gap), style = MaterialTheme.typography.bodyLarge)
-        Text(
-            stringResource(R.string.settings_default_gap_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
             GapRules.PRESETS_MS.forEach { ms ->
                 StudioChip(GapRules.format(ms), recording.defaultGapMs == ms, { container.appScope.launch { prefs.setDefaultGap(ms) } })
@@ -268,7 +261,6 @@ private fun RecordingSettingsCard() {
         HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
         SwitchLine(
             title = stringResource(R.string.settings_trim_default),
-            body = stringResource(R.string.timeline_trim_hint),
             checked = recording.trimSilence,
             onChange = { on -> container.appScope.launch { prefs.setTrimSilence(on) } },
         )
@@ -284,7 +276,7 @@ private fun RecordingSettingsCard() {
 }
 
 @Composable
-private fun SwitchLine(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchLine(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -292,10 +284,7 @@ private fun SwitchLine(title: String, body: String, checked: Boolean, onChange: 
             .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = 12.dp))
         Switch(checked = checked, onCheckedChange = null)
     }
 }

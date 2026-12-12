@@ -273,7 +273,7 @@ fun parseTime(text: String, sampleRate: Int = 48_000): Long? {
 
 /** The colour of track [index] (waveforms and clip frames). */
 fun trackColor(index: Int, night: Boolean): Color {
-    val night6 = listOf(0xFF8DB2EC, 0xFF5CC79A, 0xFFD1A04A, 0xFFF2828D, 0xFF9FD3E8, 0xFFC9B68F)
+    val night6 = listOf(0xFF45D69A, 0xFF8DB2EC, 0xFFD1A04A, 0xFFF2828D, 0xFF9FD3E8, 0xFFC9B68F)
     val day6 = listOf(0xFF254E87, 0xFF1F7A54, 0xFF8A5F12, 0xFFB42A37, 0xFF1D6E8A, 0xFF5A4A2E)
     return Color((if (night) night6 else day6)[index % 6])
 }

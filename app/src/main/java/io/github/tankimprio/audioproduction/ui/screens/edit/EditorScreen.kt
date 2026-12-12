@@ -212,7 +212,7 @@ private fun PreviewCard(project: EditProject, ui: EditorUi, vm: EditorViewModel)
                 )
             }
             Overview(project, ui, vm)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                 SmallIcon(StudioIcons.Loop, stringResource(R.string.ed_loop), ui.loop) { vm.toggleLoop() }
                 SmallIcon(StudioIcons.SkipStart, stringResource(R.string.ed_to_start)) { vm.skipToStart() }
                 SmallIcon(StudioIcons.ChevronLeft, stringResource(R.string.ed_back_1s)) { vm.nudge(-project.sampleRate.toLong()) }
@@ -272,14 +272,15 @@ private fun Overview(project: EditProject, ui: EditorUi, vm: EditorViewModel) {
         val visible = ui.framesPerDp * (w / density) * 1.0f
         val a = ((ui.playhead - visible / 2) / total * w).coerceIn(0f, w)
         val b = ((ui.playhead + visible / 2) / total * w).coerceIn(0f, w)
-        drawRoundRect(marker, Offset(a, 1f), Size(max(4f, b - a), h - 2), CornerRadius(6f), style = Stroke(2 * density))
         val px = ui.playhead.toFloat() / total * w
-        drawLine(PLAYHEAD_RED, Offset(px, 0f), Offset(px, h), strokeWidth = 2 * density)
+        drawLine(PLAYHEAD_YELLOW, Offset(px, 0f), Offset(px, h), strokeWidth = 2 * density)
+        // The view box is drawn over the playhead line (owner's decision).
+        drawRoundRect(marker, Offset(a, 1f), Size(max(4f, b - a), h - 2), CornerRadius(6f), style = Stroke(2 * density))
     }
 }
 
-/** The overview's playhead line in red (owner's decision), easy to see inside the white view box. */
-private val PLAYHEAD_RED = Color(0xFFE5484D)
+/** The overview's playhead line in the accent yellow (owner's decision), under the white view box. */
+private val PLAYHEAD_YELLOW = Color(0xFFF2C14E)
 
 private fun overviewLevels(project: EditProject, peaks: Map<String, FloatArray>, bars: Int): FloatArray {
     val out = FloatArray(bars)

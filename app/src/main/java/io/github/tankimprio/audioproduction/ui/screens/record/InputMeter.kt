@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,38 +21,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.tankimprio.audioproduction.R
-import io.github.tankimprio.audioproduction.data.LocalAppContainer
 import io.github.tankimprio.audioproduction.domain.audio.Decibels
 import io.github.tankimprio.audioproduction.domain.audio.LevelZone
 import io.github.tankimprio.audioproduction.ui.components.LevelMeter
 import io.github.tankimprio.audioproduction.ui.components.dbText
 import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
-import kotlinx.coroutines.launch
-
-/**
- * Keeps the microphone open for the live meter while [active] and the screen is visible, so the level can
- * be checked before pressing Record. Nothing is recorded or saved. The microphone is closed when the screen
- * goes to the background or is left, and a real recording replaces the monitor by itself.
- */
-@Composable
-fun InputMonitorEffect(active: Boolean, deviceId: Int?) {
-    val container = LocalAppContainer.current
-    val recorder = container.recorder
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    // Plain collectAsState: the state must keep updating while the screen is in the background.
-    val lifecycleState by lifecycle.currentStateFlow.collectAsState()
-    val run = active && lifecycleState.isAtLeast(Lifecycle.State.STARTED) && recorder.hasPermission()
-    LaunchedEffect(run, deviceId) {
-        recorder.stopMonitor()
-        if (run) recorder.startMonitor(deviceId)
-    }
-    DisposableEffect(recorder) {
-        onDispose { container.appScope.launch { recorder.stopMonitor() } }
-    }
-}
 
 /** The level meter with its dB scale below and a live "● Good −14.2 dB" line (word and colour together). */
 @Composable

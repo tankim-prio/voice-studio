@@ -2,7 +2,6 @@
 <resources>
     <!-- The display name lives only here so the app can be renamed in minutes. -->
     <string name="app_name" translatable="false">VoiceNest</string>
-    <string name="app_tagline">Animation voice production &amp; audio editing</string>
 
     <!-- Bottom navigation -->
     <string name="nav_home">Home</string>
@@ -35,7 +34,7 @@
     <string name="state_selected">Selected</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_bangla" translatable="false">বাংলা</string>
-    <string name="language_default">Default (follow phone)</string>
+    <string name="language_default">Default</string>
     <string name="text_size_percent">%1$d%%</string>
     <string name="cd_text_smaller">Smaller text</string>
     <string name="cd_text_larger">Larger text</string>
@@ -414,14 +413,11 @@
     <string name="project_export">Export project</string>
     <string name="settings_section_recording">Recording</string>
     <string name="settings_countdown">Countdown before recording</string>
-    <string name="settings_countdown_hint">2, 1 – time to get ready after pressing Record.</string>
     <string name="settings_default_gap">Gap for new scenes</string>
-    <string name="settings_default_gap_hint">The gap between dialogues that new scenes start with.</string>
     <string name="settings_mic_mode">Microphone mode</string>
     <string name="settings_mic_normal">Normal</string>
     <string name="settings_mic_studio">Studio</string>
     <string name="settings_auto_level">Automatic volume</string>
-    <string name="settings_auto_level_hint">Every take plays and exports at the same clear dialogue level (−18 LUFS). The original recording is not changed.</string>
     <string name="settings_trim_default">Trim silence in new scenes</string>
     <string name="recovered_title">Takes recovered</string>
     <plurals name="export_done">
@@ -1012,7 +1008,6 @@
     <string name="edh_empty">No edits yet. Start a new edit or import audio.</string>
     <string name="edh_generate">Generate</string>
     <string name="edh_import">Import audio</string>
-    <string name="edh_intro">Cut, clean, mix and master any audio. No project needed.</string>
     <string name="edh_more">More options for %1$s</string>
     <string name="edh_new">New edit</string>
     <string name="edh_no_preset">No preset</string>

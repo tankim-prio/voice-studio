@@ -65,7 +65,7 @@ Processing and output:
 - Blue #254E87 for Create/Save/Continue/Confirm/Export/Apply. Red #DC3545 only for Record and destructive Delete.
   Success #288B62, warning #D1A04A, neutral #718096 (decorative only — too low contrast for text). No purple/neon/gradients.
 - Global sun/moon toggle on every screen, persisted. Four bottom tabs: Home, Projects, Edit Studio, Settings.
-- Language: English / বাংলা / Default (follow phone; anything but Bangla → English) in a compact bottom sheet with Apply.
+- Language: Default / English / বাংলা (Default follows the phone; anything but Bangla → English), one-tap choice in Settings (owner 2026-12-13).
   All UI text in `values/` AND `values-bn/` (lint fails on a missing translation). User content is never translated.
 - Text size: Small / Medium / Large = 90 / 100 / 120 % (owner's decision; default Medium) on top of the phone's
   font scale; layout must not break.

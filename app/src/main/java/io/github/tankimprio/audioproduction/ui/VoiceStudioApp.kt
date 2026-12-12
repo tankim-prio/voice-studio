@@ -448,11 +448,6 @@ private fun StudioTopBar(route: String, night: Boolean, onToggleTheme: () -> Uni
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.semantics { heading() },
                         )
-                        Text(
-                            stringResource(R.string.app_tagline),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 } else {
                     if (Tabs.none { it.route == route }) {

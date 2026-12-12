@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_tagline">অ্যানিমেশন ভয়েস প্রোডাকশন ও অডিও এডিটিং</string>
 
     <!-- নিচের navigation -->
     <string name="nav_home">হোম</string>
@@ -31,7 +30,7 @@
     <string name="theme_day">ডে</string>
     <string name="theme_night">নাইট</string>
     <string name="state_selected">নির্বাচিত</string>
-    <string name="language_default">ডিফল্ট (ফোনের ভাষা)</string>
+    <string name="language_default">ডিফল্ট</string>
     <string name="text_size_percent">%1$d%%</string>
     <string name="cd_text_smaller">লেখা ছোট করুন</string>
     <string name="cd_text_larger">লেখা বড় করুন</string>
@@ -410,14 +409,11 @@
     <string name="project_export">প্রজেক্ট এক্সপোর্ট</string>
     <string name="settings_section_recording">রেকর্ডিং</string>
     <string name="settings_countdown">রেকর্ডের আগে কাউন্টডাউন</string>
-    <string name="settings_countdown_hint">২, ১ – রেকর্ড চাপার পর প্রস্তুত হওয়ার সময়।</string>
     <string name="settings_default_gap">নতুন সিনের বিরতি</string>
-    <string name="settings_default_gap_hint">নতুন সিনে ডায়ালগের মাঝে শুরুতে যে বিরতি থাকবে।</string>
     <string name="settings_mic_mode">মাইক্রোফোন মোড</string>
     <string name="settings_mic_normal">সাধারণ</string>
     <string name="settings_mic_studio">স্টুডিও</string>
     <string name="settings_auto_level">অটো ভলিউম</string>
-    <string name="settings_auto_level_hint">প্রতিটা টেক একই পরিষ্কার জোরে বাজে ও এক্সপোর্ট হয় (−18 LUFS)। আসল রেকর্ডিং বদলায় না।</string>
     <string name="settings_trim_default">নতুন সিনে নীরবতা ছাঁটুন</string>
     <string name="recovered_title">টেক উদ্ধার হয়েছে</string>
     <plurals name="export_done">
@@ -1008,7 +1004,6 @@
     <string name="edh_empty">এখনো কোনো এডিট নেই। নতুন এডিট শুরু করুন বা অডিও ইমপোর্ট করুন।</string>
     <string name="edh_generate">তৈরি করুন</string>
     <string name="edh_import">অডিও ইমপোর্ট</string>
-    <string name="edh_intro">যেকোনো অডিও কাটুন, পরিষ্কার করুন, মিক্স ও মাস্টার করুন। প্রজেক্ট লাগবে না।</string>
     <string name="edh_more">%1$s-এর আরও অপশন</string>
     <string name="edh_new">নতুন এডিট</string>
     <string name="edh_no_preset">প্রিসেট নেই</string>

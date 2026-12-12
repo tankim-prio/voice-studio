@@ -90,8 +90,6 @@ fun RecordingStudioScreen(
     var showTakes by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Take?>(null) }
     var permissionDenied by rememberSaveable { mutableStateOf(false) }
-    // Read again when the permission answer arrives, so the live meter starts at once.
-    var permissionAsked by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
 
     // Recording is not allowed in the background (no notification service in V1): leaving the app ends
@@ -113,13 +111,7 @@ fun RecordingStudioScreen(
         }
     }
 
-    // The live input meter: the microphone is open (nothing is saved) whenever no take is being made.
-    val micAllowed = remember(permissionAsked) { container.recorder.hasPermission() }
-    InputMonitorEffect(
-        active = sessionState.phase == RecordingSession.Phase.IDLE && !showMicTest && micAllowed,
-        deviceId = deviceId,
-    )
-
+    // The live meter runs only while a take is being recorded (owner's decision); Mic test checks the level before.
     if (loaded == null) return
     val timeline = loaded.value
     if (timeline == null) {
@@ -159,7 +151,6 @@ fun RecordingStudioScreen(
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permissionDenied = !granted
-        permissionAsked++
         if (granted) countdown = if (settings.countdown) RecordingSession.COUNTDOWN_SECONDS else -1
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
