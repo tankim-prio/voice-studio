@@ -111,10 +111,12 @@ fun SceneScreen(
     val exporter = container.exporter
     val exportStatus by exporter.status.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { exporter.clear() }
+    // The scene's name for the saved file's metadata, set when ⬇ is pressed (the callback is not composable).
+    val saveLabel = remember { mutableStateOf("") }
     val saveWav = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFormat.WAV.mime)) { uri: Uri? ->
         val t = timeline
         if (uri != null && t != null) {
-            exporter.exportSceneAs(t, uri, FileChoice(ExportFormat.WAV, 24), sceneLabel(t.scene.position, t.scene.title))
+            exporter.exportSceneAs(t, uri, FileChoice(ExportFormat.WAV, 24), saveLabel.value)
         }
     }
     val characters = loadedCharacters?.value.orEmpty()
@@ -169,6 +171,7 @@ fun SceneScreen(
                             onClick = {
                                 player.pause()
                                 exporter.clear()
+                                saveLabel.value = label
                                 saveWav.launch(Exporter.fileName("${done.projectName} - $label", ExportFormat.WAV))
                             },
                             enabled = exportStatus !is Exporter.Status.Working,
