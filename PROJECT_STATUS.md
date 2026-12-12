@@ -84,7 +84,7 @@ recording screen without scrolling, live input meter before recording.
 | Microphone mode in Settings: Normal (default, louder, like other apps) / Studio (raw) | Completed — not yet tested on a phone |
 | Automatic volume (on by default): every take towards −18 LUFS without passing −1 dBFS, in playback, timeline, Confirm and export; originals untouched | Tested — 6 JVM unit tests (BS.1770 reference level, target reached, peak ceiling, limits, silence); phone test pending |
 | Live input meter before recording, with dB value and Good / Loud / Clipping in green / yellow / red | Completed — not yet tested on a phone |
-| Android build on Actions (unit tests, signed release APK, lint) | Tested — run 48958742410 succeeded (unit tests, signed release APK, lint) |
+| Android build on Actions (unit tests, signed release APK, lint) | Tested — run 48961129115 succeeded (unit tests, signed release APK, lint) |
 
 ## Next
 Owner phone test of the Edit Studio (and the Project Studio). Then real-device fixes and release (step 8).
