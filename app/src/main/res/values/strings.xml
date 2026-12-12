@@ -15,9 +15,7 @@
 
     <!-- Home -->
     <string name="home_project_studio">Project Studio</string>
-    <string name="home_project_studio_body">Create characters, scenes and dialogues, then record voices</string>
     <string name="home_edit_studio">Edit Studio</string>
-    <string name="home_edit_studio_body">Edit, clean and mix any audio</string>
     <string name="home_recent_projects">Recent projects</string>
     <string name="home_no_projects_title">No projects yet</string>
     <string name="home_no_projects_body">Tap Project Studio to create your first project. Recent projects appear here.</string>

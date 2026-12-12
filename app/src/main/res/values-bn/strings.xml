@@ -13,9 +13,7 @@
 
     <!-- হোম -->
     <string name="home_project_studio">প্রজেক্ট স্টুডিও</string>
-    <string name="home_project_studio_body">চরিত্র, সিন আর ডায়ালগ বানিয়ে কণ্ঠ রেকর্ড করুন</string>
     <string name="home_edit_studio">এডিট স্টুডিও</string>
-    <string name="home_edit_studio_body">যেকোনো অডিও এডিট, পরিষ্কার আর মিক্স করুন</string>
     <string name="home_recent_projects">সাম্প্রতিক প্রজেক্ট</string>
     <string name="home_no_projects_title">এখনো কোনো প্রজেক্ট নেই</string>
     <string name="home_no_projects_body">প্রথম প্রজেক্ট তৈরি করতে প্রজেক্ট স্টুডিওতে চাপুন। সাম্প্রতিক প্রজেক্টগুলো এখানে দেখা যাবে।</string>
