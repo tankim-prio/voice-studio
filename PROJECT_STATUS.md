@@ -95,7 +95,7 @@ recording screen without scrolling, live input meter before recording.
 | Night mode in warm yellow (buttons, selections, playhead) instead of blue; each character has its own colour in its initials circle and timeline lane | Completed — not yet tested on a phone |
 | Waveforms coloured by loudness (green quiet → yellow → orange → red/pink loud) everywhere; Edit Studio: hold a clip 1 s (vibrates) to select several, Join mixes the selected clips of one track into one clip (gaps silent, undo works) | Completed — not yet tested on a phone |
 | Edit Studio clips show a dense mint-green peak waveform (owner's sample); the overview's view box and playhead are white at night | Completed — not yet tested on a phone |
-| Android build on Actions (unit tests, signed release APK, lint) | Tested — run 49006808639 succeeded (unit tests, signed release APK, lint) |
+| Android build on Actions (unit tests, signed release APK, lint) | Tested — run 49008694053 succeeded (unit tests, signed release APK, lint) |
 
 ## Next
 Owner phone test of the Edit Studio (and the Project Studio). Then real-device fixes and release (step 8).
