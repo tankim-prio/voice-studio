@@ -111,6 +111,20 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   not recording; Previous / Next are arrow buttons at both ends of the control row.
 - **Countdown 2, 1** before every take and the room tone (owner's choice, was 3, 2, 1).
 
+## 2026-12-12 — Clip trim on the timeline
+- **Owner's request:** cut the silence or noise at the start or end of a clip, on every dialogue's clip.
+- **Gesture:** hold a clip (Android's normal long press, with a vibration) → it shows yellow handles at both
+  ends and the whole take faded behind it; dragging a handle moves that end, letting go saves; "Whole clip"
+  brings everything back; "Done" leaves trim mode. TalkBack offers the same as a long-click action.
+- **Rule:** at least 0.1 s of a take always remains. A clip the user trimmed uses that trim; the scene's
+  automatic silence trimming only applies to clips the user has not trimmed. The arrangement uses the trimmed
+  length, so the clips after it move up and nothing overlaps. Changing a trim makes a finished scene
+  "In progress" until it is exported again.
+- **Storage:** `scenes/<id>/trims.properties` (take id = start,end in samples), written via a temporary file,
+  like the room tone: no database migration is needed (only schema 1 is committed, so an automatic migration to
+  a new version could not be generated safely). A trim belongs to a take, so choosing another take shows that
+  take's own trim. The take file is never changed.
+
 ## 2026-12-12 — After recording: timeline, noise graph, export and the finished scene
 - **Owner's request (phone video):** after the last dialogue nothing showed the next step. Now a full-width
   "All N recorded · Next: Timeline" button appears on the recording screen, and › on the last speaker opens

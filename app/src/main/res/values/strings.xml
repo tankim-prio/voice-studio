@@ -341,7 +341,7 @@
     <string name="timeline_missing_more">and %1$d more</string>
     <string name="timeline_record_missing">Record missing takes</string>
     <string name="timeline_empty">Nothing recorded yet. Record takes and they appear here automatically.</string>
-    <string name="timeline_tap_hint">Tap the time ruler to move the playhead. Tap a clip to change its take, volume or pan.</string>
+    <string name="timeline_tap_hint">Tap the time ruler to move the playhead. Tap a clip to change its take, volume or pan; hold it to trim it.</string>
     <string name="timeline_arrangement">Automatic arrangement</string>
     <string name="timeline_gap_label">Gap between dialogues: %1$s</string>
     <string name="timeline_gap_custom">Custom</string>
@@ -1082,4 +1082,11 @@
     <string name="result_saved">Saved as %1$s</string>
     <string name="result_share">Share</string>
     <string name="result_more_options">Separate tracks and more WAV options</string>
+    <string name="trim_action">Trim</string>
+    <string name="cd_trim_clip">Trimming %1$s: %2$s of %3$s kept</string>
+    <string name="cd_trim_start">Start of the clip: drag to cut or bring back the beginning</string>
+    <string name="cd_trim_end">End of the clip: drag to cut or bring back the end</string>
+    <string name="trim_status">Trim %1$s: %2$s of %3$s</string>
+    <string name="trim_hint">Drag the yellow handles at both ends. The faded part is left out; the recording itself is kept.</string>
+    <string name="trim_whole">Whole clip</string>
 </resources>

@@ -1,6 +1,17 @@
 package io.github.tankimprio.audioproduction.ui.screens.timeline
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import io.github.tankimprio.audioproduction.domain.audio.ClipTrim
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -95,6 +106,7 @@ import java.io.File
 /** Pixels (dp) per second at each zoom step. */
 private val ZOOM_DP_PER_SECOND = listOf(24f, 48f, 96f, 192f, 384f)
 private val LANE_HEIGHT = 60.dp
+private val HANDLE_WIDTH = 14.dp
 private val RULER_HEIGHT = 28.dp
 private val LABEL_WIDTH = 84.dp
 
@@ -119,6 +131,10 @@ fun TimelineScreen(
     var cursor by remember { mutableStateOf(0L) }
     var clipSheet by rememberSaveable { mutableStateOf<String?>(null) }
     var customGap by remember { mutableStateOf(false) }
+    // Trimming one clip (owner's request): which clip, and its trim while the handles are dragged.
+    var trimClip by rememberSaveable { mutableStateOf<String?>(null) }
+    var trimDraft by remember { mutableStateOf<ClipTrim?>(null) }
+    val haptics = LocalHapticFeedback.current
     var renderProgress by remember { mutableStateOf<Float?>(null) }
     var renderFailed by remember { mutableStateOf(false) }
     // Removing room noise before the first preview (null when not working).
@@ -251,20 +267,53 @@ fun TimelineScreen(
                     modifier = Modifier.padding(vertical = 16.dp),
                 )
             } else {
+                val trimSlot = timeline.slots.firstOrNull { it.clipId == trimClip && it.selected != null }
                 TimelineView(
                     timeline = timeline,
                     dpPerSecond = ZOOM_DP_PER_SECOND[zoom],
                     position = position,
                     following = isLoaded && playerState.playing,
+                    trimClipId = trimSlot?.clipId,
+                    trimDraft = trimDraft,
                     onSeek = ::seek,
-                    onClip = { clipSheet = it.clipId },
+                    onClip = { if (it.clipId != trimClip) clipSheet = it.clipId },
+                    onLongPress = { slot ->
+                        // Hold a clip: the phone vibrates and the clip shows its trim handles.
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        player.stop()
+                        trimClip = slot.clipId
+                        trimDraft = null
+                    },
+                    onTrimDrag = { trimDraft = it },
+                    onTrimDone = { slot, trim ->
+                        val take = slot.selected
+                        if (take != null) container.appScope.launch { container.takes.setTrim(scene.id, take, trim) }
+                    },
                 )
-                Text(
-                    stringResource(R.string.timeline_tap_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+                if (trimSlot != null) {
+                    val take = trimSlot.selected!!
+                    val shown = trimDraft ?: ProjectRepositoryLengths.shownTrim(take, scene.trimSilence)
+                    TrimBar(
+                        name = trimSlot.character.name,
+                        kept = shown.keptLength(take.lengthSamples),
+                        full = take.lengthSamples,
+                        onWhole = {
+                            trimDraft = null
+                            container.appScope.launch { container.takes.setTrim(scene.id, take, ClipTrim()) }
+                        },
+                        onDone = {
+                            trimClip = null
+                            trimDraft = null
+                        },
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.timeline_tap_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
             }
         }
 
@@ -439,8 +488,13 @@ private fun TimelineView(
     dpPerSecond: Float,
     position: Long,
     following: Boolean,
+    trimClipId: String?,
+    trimDraft: ClipTrim?,
     onSeek: (Long) -> Unit,
     onClip: (SpeakerSlot) -> Unit,
+    onLongPress: (SpeakerSlot) -> Unit,
+    onTrimDrag: (ClipTrim) -> Unit,
+    onTrimDone: (SpeakerSlot, ClipTrim) -> Unit,
 ) {
     val density = LocalDensity.current
     val total = timeline.arrangement.totalSamples
@@ -495,16 +549,40 @@ private fun TimelineView(
                         timeline.slots.filter { it.character.id == character.id }.forEach { slot ->
                             val placed = timeline.arrangement.clip(slot.clipId) ?: return@forEach
                             val take = slot.selected ?: return@forEach
-                            ClipBox(
-                                slot = slot,
-                                file = take.file,
-                                firstSample = ProjectRepositoryLengths.firstSample(take, timeline.scene.trimSilence),
-                                length = placed.length,
-                                startDp = (placed.start / samplesPerPx).let { with(density) { it.toDp() } },
-                                widthDp = (placed.length / samplesPerPx).let { with(density) { it.toDp() } },
-                                color = laneColor(laneIndex),
-                                onClick = { onClip(slot) },
-                            )
+                            fun toDp(samples: Long) = with(density) { (samples / samplesPerPx).toDp() }
+                            if (slot.clipId == trimClipId) {
+                                // While trimming, the clip follows the handles; the parts left out stay visible
+                                // (faded) so they can be brought back. The clips after it move on release.
+                                val base = ProjectRepositoryLengths.shownTrim(take, timeline.scene.trimSilence)
+                                val trim = trimDraft ?: base
+                                val start = placed.start + (trim.start - base.start)
+                                TrimmedClip(
+                                    slot = slot,
+                                    file = take.file,
+                                    trim = trim,
+                                    takeLength = take.lengthSamples,
+                                    ghostStartDp = toDp(start - trim.start),
+                                    ghostWidthDp = toDp(take.lengthSamples),
+                                    startDp = toDp(start),
+                                    widthDp = toDp(trim.keptLength(take.lengthSamples)),
+                                    samplesPerPx = samplesPerPx,
+                                    color = laneColor(laneIndex),
+                                    onDrag = onTrimDrag,
+                                    onDone = { onTrimDone(slot, it) },
+                                )
+                            } else {
+                                ClipBox(
+                                    slot = slot,
+                                    file = take.file,
+                                    firstSample = ProjectRepositoryLengths.firstSample(take, timeline.scene.trimSilence),
+                                    length = placed.length,
+                                    startDp = toDp(placed.start),
+                                    widthDp = toDp(placed.length),
+                                    color = laneColor(laneIndex),
+                                    onTap = { onClip(slot) },
+                                    onLongPress = { onLongPress(slot) },
+                                )
+                            }
                         }
                     }
                 }
@@ -568,7 +646,8 @@ private fun ClipBox(
     startDp: Dp,
     widthDp: Dp,
     color: Color,
-    onClick: () -> Unit,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit,
 ) {
     val peaks by produceState<FloatArray?>(null, file, firstSample, length) {
         val all = Waveforms.peaks(file)
@@ -579,6 +658,9 @@ private fun ClipBox(
         }
     }
     val description = stringResource(R.string.cd_clip, slot.character.name, TimeText.of(length))
+    val trimLabel = stringResource(R.string.trim_action)
+    val tap by rememberUpdatedState(onTap)
+    val hold by rememberUpdatedState(onLongPress)
     Box(
         Modifier
             .offset(x = startDp)
@@ -588,8 +670,20 @@ private fun ClipBox(
             .clip(RoundedCornerShape(8.dp))
             .background(color.copy(alpha = 0.16f))
             .border(1.5.dp, color, RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description },
+            // Tap: take, volume and pan. Hold: trim (the scroll of the timeline still works).
+            .pointerInput(Unit) { detectTapGestures(onTap = { tap() }, onLongPress = { hold() }) }
+            .semantics {
+                contentDescription = description
+                role = Role.Button
+                onClick(label = null) {
+                    onTap()
+                    true
+                }
+                onLongClick(label = trimLabel) {
+                    onLongPress()
+                    true
+                }
+            },
     ) {
         StaticWaveform(peaks, color, Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 4.dp))
         if (widthDp > 48.dp) {
@@ -601,6 +695,145 @@ private fun ClipBox(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             )
+        }
+    }
+}
+
+/**
+ * A clip being trimmed: the whole take faded behind it, the part that is kept in full colour with a thick
+ * border, and a handle at each end. Dragging a handle moves that end; letting go saves the trim.
+ */
+@Composable
+private fun TrimmedClip(
+    slot: SpeakerSlot,
+    file: File,
+    trim: ClipTrim,
+    takeLength: Long,
+    ghostStartDp: Dp,
+    ghostWidthDp: Dp,
+    startDp: Dp,
+    widthDp: Dp,
+    samplesPerPx: Float,
+    color: Color,
+    onDrag: (ClipTrim) -> Unit,
+    onDone: (ClipTrim) -> Unit,
+) {
+    val kept = trim.keptLength(takeLength)
+    val peaks by produceState<FloatArray?>(null, file, trim.start, kept) {
+        val all = Waveforms.peaks(file)
+        value = all?.let {
+            val from = (trim.start / Waveforms.SAMPLES_PER_PEAK).toInt().coerceIn(0, it.size)
+            val to = ((trim.start + kept) / Waveforms.SAMPLES_PER_PEAK).toInt().coerceIn(from, it.size)
+            it.copyOfRange(from, to)
+        }
+    }
+    // The handles read the newest trim while a drag goes on.
+    val current by rememberUpdatedState(trim)
+    val drag by rememberUpdatedState(onDrag)
+    val done by rememberUpdatedState(onDone)
+    val spp by rememberUpdatedState(samplesPerPx)
+    // A drag is measured from where it began, so no movement is lost between screen updates.
+    var from by remember { mutableStateOf(trim) }
+    val accent = StudioTheme.colors.warningText
+    // Faded: the whole take, so the cut parts can be seen and brought back.
+    Box(
+        Modifier
+            .offset(x = ghostStartDp)
+            .padding(vertical = 6.dp)
+            .width(ghostWidthDp)
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(8.dp))
+            .background(color.copy(alpha = 0.06f))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+    )
+    val description = stringResource(R.string.cd_trim_clip, slot.character.name, TimeText.of(kept), TimeText.of(takeLength))
+    Box(
+        Modifier
+            .offset(x = startDp)
+            .padding(vertical = 6.dp)
+            .width(widthDp.coerceAtLeast(HANDLE_WIDTH * 2))
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(8.dp))
+            .background(color.copy(alpha = 0.22f))
+            .border(2.5.dp, accent, RoundedCornerShape(8.dp))
+            .semantics { contentDescription = description },
+    ) {
+        StaticWaveform(peaks, color, Modifier.fillMaxSize().padding(horizontal = HANDLE_WIDTH, vertical = 4.dp))
+        TrimHandle(
+            alignment = Alignment.CenterStart,
+            color = accent,
+            label = stringResource(R.string.cd_trim_start),
+            onStart = { from = current },
+            onDrag = { dx -> drag(ClipTrim.coerce(from.start + (dx * spp).toLong(), from.end, takeLength)) },
+            onDone = { done(current) },
+        )
+        TrimHandle(
+            alignment = Alignment.CenterEnd,
+            color = accent,
+            label = stringResource(R.string.cd_trim_end),
+            onStart = { from = current },
+            onDrag = { dx -> drag(ClipTrim.coerce(from.start, from.end - (dx * spp).toLong(), takeLength)) },
+            onDone = { done(current) },
+        )
+    }
+}
+
+/** One end of a clip being trimmed: a bar with a grip, dragged sideways. [onDrag] gets the distance since the start. */
+@Composable
+private fun BoxScope.TrimHandle(
+    alignment: Alignment,
+    color: Color,
+    label: String,
+    onStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onDone: () -> Unit,
+) {
+    var total by remember { mutableFloatStateOf(0f) }
+    Box(
+        Modifier
+            .align(alignment)
+            .width(HANDLE_WIDTH)
+            .fillMaxHeight()
+            .background(color)
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        total = 0f
+                        onStart()
+                    },
+                    onDragEnd = onDone,
+                    onDragCancel = onDone,
+                ) { change, dx ->
+                    change.consume()
+                    total += dx
+                    onDrag(total)
+                }
+            }
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.width(3.dp).height(18.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(2.dp)))
+    }
+}
+
+/** Under the timeline while a clip is trimmed: its length, "Whole clip" and "Done". */
+@Composable
+private fun TrimBar(name: String, kept: Long, full: Long, onWhole: () -> Unit, onDone: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text(
+            stringResource(R.string.trim_status, name, TimeText.of(kept), TimeText.of(full)),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        Text(
+            stringResource(R.string.trim_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuietButton(stringResource(R.string.trim_whole), onWhole, Modifier.weight(1f), icon = StudioIcons.Reset)
+            ActionButton(stringResource(R.string.action_done), onDone, Modifier.weight(1f))
         }
     }
 }

@@ -6,6 +6,7 @@ import io.github.tankimprio.audioproduction.data.db.StudioDatabase
 import io.github.tankimprio.audioproduction.data.db.TakeEntity
 import io.github.tankimprio.audioproduction.data.db.VoiceProfileEntity
 import io.github.tankimprio.audioproduction.domain.audio.AutoArranger
+import io.github.tankimprio.audioproduction.domain.audio.ClipTrim
 import io.github.tankimprio.audioproduction.domain.audio.GapRules
 import io.github.tankimprio.audioproduction.domain.audio.OffsetRules
 import io.github.tankimprio.audioproduction.domain.audio.SampleFormat
@@ -20,11 +21,14 @@ import io.github.tankimprio.audioproduction.domain.project.TakeNumbering
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Properties
@@ -55,6 +59,8 @@ data class Take(
     val source: TakeSource,
     val inputSource: String,
     val createdAt: Long,
+    /** The user's trim of this take on the timeline (none by default). */
+    val trim: ClipTrim = ClipTrim(),
 ) {
     val report: TakeReport
         get() = TakeReport(lengthSamples, peakDb, clippedSamples, noiseDb, speechDb, speechStart, speechEnd)
@@ -117,14 +123,45 @@ data class SceneTimeline(
     )
 
     fun voiceOf(characterId: String): VoiceProfile = voices[characterId] ?: VoiceProfile()
+
+    /** The same timeline with the user's clip trims (by take id) on its takes. */
+    fun withTrims(trims: Map<String, ClipTrim>): SceneTimeline = copy(
+        dialogues = dialogues.map { dialogue ->
+            dialogue.copy(
+                speakers = dialogue.speakers.map { slot ->
+                    slot.copy(takes = slot.takes.map { take -> trims[take.id]?.let { take.copy(trim = it) } ?: take })
+                },
+            )
+        },
+    )
 }
 
-/** Shared length rule (silence trimming is applied on the timeline only; the file is untouched). */
-object ProjectRepositoryLengths {
-    fun used(take: Take, trim: Boolean): Long =
-        if (trim) (take.speechEnd - take.speechStart).coerceAtLeast(0) else take.lengthSamples
+/** Clip trims of a scene, in the scene's folder (take id = "start,end" in samples). */
+private const val TRIMS_NAME = "trims.properties"
 
-    fun firstSample(take: Take, trim: Boolean): Long = if (trim) take.speechStart else 0L
+/**
+ * Shared length rule (trimming is applied on the timeline only; the file is untouched). A take the user
+ * trimmed by hand uses that trim; otherwise the scene's automatic silence trimming applies when it is on.
+ */
+object ProjectRepositoryLengths {
+    fun used(take: Take, trim: Boolean): Long = when {
+        take.trim.isSet -> take.trim.keptLength(take.lengthSamples)
+        trim -> (take.speechEnd - take.speechStart).coerceAtLeast(0)
+        else -> take.lengthSamples
+    }
+
+    fun firstSample(take: Take, trim: Boolean): Long = when {
+        take.trim.isSet -> take.trim.start
+        trim -> take.speechStart
+        else -> 0L
+    }
+
+    /** The trim the timeline shows for [take] now (the automatic one when the user has not trimmed it). */
+    fun shownTrim(take: Take, trim: Boolean): ClipTrim = when {
+        take.trim.isSet -> take.trim
+        trim -> ClipTrim.coerce(take.speechStart, take.lengthSamples - take.speechEnd, take.lengthSamples)
+        else -> ClipTrim()
+    }
 }
 
 /** Where a new take is written while it is being recorded or imported. */
@@ -198,6 +235,8 @@ class TakeRepository(
                     }
                 }.combine(roomTones.roomTone(projectId, sceneId)) { timeline, roomTone ->
                     timeline?.copy(roomTone = roomTone)
+                }.combine(trims(projectId, sceneId)) { timeline, trims ->
+                    if (timeline == null || trims.isEmpty()) timeline else timeline.withTrims(trims)
                 }
             }
         }
@@ -350,6 +389,51 @@ class TakeRepository(
         val scene = dao.getScene(sceneId) ?: return@withTransaction
         dao.updateScene(scene.copy(trimSilence = trim))
         changed(sceneId)
+    }
+
+    // ---- Clip trims (stored in a small file per scene, like the room tone: no database change) ----
+
+    private val trimChanges = MutableStateFlow(0L)
+
+    private fun trims(projectId: String, sceneId: String): Flow<Map<String, ClipTrim>> =
+        trimChanges.map { readTrims(projectId, sceneId) }.distinctUntilChanged().flowOn(Dispatchers.IO)
+
+    /** Sets the trim of one take on the timeline ([ClipTrim] with zeros = the whole take again). */
+    suspend fun setTrim(sceneId: String, take: Take, trim: ClipTrim) {
+        val scene = dao.getScene(sceneId) ?: return
+        val valid = ClipTrim.coerce(trim.start, trim.end, take.lengthSamples)
+        val changedTrim = withContext(Dispatchers.IO) {
+            val all = readTrims(scene.projectId, sceneId).toMutableMap()
+            val before = all[take.id] ?: ClipTrim()
+            if (before == valid) return@withContext false
+            if (valid.isSet) all[take.id] = valid else all.remove(take.id)
+            writeTrims(scene.projectId, sceneId, all)
+            true
+        }
+        if (!changedTrim) return
+        database.withTransaction { changed(sceneId) }
+        trimChanges.update { it + 1 }
+    }
+
+    private fun readTrims(projectId: String, sceneId: String): Map<String, ClipTrim> {
+        val file = File(files.sceneDir(projectId, sceneId), TRIMS_NAME)
+        if (!file.isFile) return emptyMap()
+        val props = Properties()
+        runCatching { file.inputStream().use { props.load(it) } }
+        return props.stringPropertyNames().mapNotNull { id -> ClipTrim.parse(props.getProperty(id))?.let { id to it } }.toMap()
+    }
+
+    private fun writeTrims(projectId: String, sceneId: String, trims: Map<String, ClipTrim>) {
+        val folder = files.sceneDir(projectId, sceneId).apply { mkdirs() }
+        val props = Properties().apply { trims.forEach { (id, t) -> setProperty(id, t.format()) } }
+        // Written to a temporary file first, so a crash never leaves half a file.
+        val temp = File(folder, "$TRIMS_NAME.tmp")
+        temp.outputStream().use { props.store(it, null) }
+        val target = File(folder, TRIMS_NAME)
+        if (!temp.renameTo(target)) {
+            target.delete()
+            temp.renameTo(target)
+        }
     }
 
     /** Anything that changes the mix makes a confirmed scene "In progress" again until it is confirmed anew. */

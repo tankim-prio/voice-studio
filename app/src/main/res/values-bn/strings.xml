@@ -337,7 +337,7 @@
     <string name="timeline_missing_more">আর %1$dটি</string>
     <string name="timeline_record_missing">বাকি টেক রেকর্ড করুন</string>
     <string name="timeline_empty">এখনো কিছু রেকর্ড হয়নি। টেক রেকর্ড করলে এখানে আপনা-আপনি দেখা যাবে।</string>
-    <string name="timeline_tap_hint">প্লেহেড সরাতে সময়ের স্কেলে ট্যাপ করুন। টেক, ভলিউম বা প্যান বদলাতে ক্লিপে ট্যাপ করুন।</string>
+    <string name="timeline_tap_hint">প্লেহেড সরাতে সময়ের রুলারে ট্যাপ করুন। টেক, ভলিউম বা প্যান বদলাতে ক্লিপে ট্যাপ করুন; ট্রিম করতে ক্লিপ চেপে ধরুন।</string>
     <string name="timeline_arrangement">স্বয়ংক্রিয় সাজানো</string>
     <string name="timeline_gap_label">ডায়ালগের মাঝে বিরতি: %1$s</string>
     <string name="timeline_gap_custom">নিজের মতো</string>
@@ -1078,4 +1078,11 @@
     <string name="result_saved">%1$s হিসেবে সেভ হয়েছে</string>
     <string name="result_share">শেয়ার করুন</string>
     <string name="result_more_options">আলাদা ট্র্যাক ও আরও WAV অপশন</string>
+    <string name="trim_action">ট্রিম</string>
+    <string name="cd_trim_clip">%1$s ট্রিম হচ্ছে: %3$s থেকে %2$s রাখা হয়েছে</string>
+    <string name="cd_trim_start">ক্লিপের শুরু: টেনে শুরুর অংশ কাটুন বা ফিরিয়ে আনুন</string>
+    <string name="cd_trim_end">ক্লিপের শেষ: টেনে শেষের অংশ কাটুন বা ফিরিয়ে আনুন</string>
+    <string name="trim_status">%1$s ট্রিম: %3$s থেকে %2$s</string>
+    <string name="trim_hint">দুই পাশের হলুদ হাতল টানুন। হালকা অংশ বাদ যাবে; আসল রেকর্ডিং থেকে যাবে।</string>
+    <string name="trim_whole">পুরো ক্লিপ</string>
 </resources>
