@@ -4,31 +4,34 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,17 +44,17 @@ import io.github.tankimprio.audioproduction.audio.StartResult
 import io.github.tankimprio.audioproduction.data.SceneRoomTone
 import io.github.tankimprio.audioproduction.data.SceneTimeline
 import io.github.tankimprio.audioproduction.data.SpeakerSlot
+import io.github.tankimprio.audioproduction.data.Take
 import io.github.tankimprio.audioproduction.domain.audio.TakeFinding
 import io.github.tankimprio.audioproduction.domain.audio.TimeText
 import io.github.tankimprio.audioproduction.domain.project.DialogueMode
 import io.github.tankimprio.audioproduction.domain.project.NameRules
-import io.github.tankimprio.audioproduction.ui.components.ActionButton
 import io.github.tankimprio.audioproduction.ui.components.LiveWaveform
 import io.github.tankimprio.audioproduction.ui.components.PhotoAvatar
 import io.github.tankimprio.audioproduction.ui.components.Pill
+import io.github.tankimprio.audioproduction.ui.components.PlayButton
 import io.github.tankimprio.audioproduction.ui.components.RecordButton
 import io.github.tankimprio.audioproduction.ui.components.StudioCard
-import io.github.tankimprio.audioproduction.ui.components.TimerText
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
 import io.github.tankimprio.audioproduction.ui.label
 import io.github.tankimprio.audioproduction.ui.sceneLabel
@@ -59,32 +62,30 @@ import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
 
 /*
  * The parts of the Recording Studio screen, top to bottom. Each one is compact so the whole screen fits
- * without scrolling (owner's decision): scene line, speaker and script, recorder, controls, navigation.
+ * without scrolling (owner's decision): scene line, speaker and script, recorder with a listen row, controls.
  */
 
-/** "Scene 02 · School", "Recorded 1 of 2 · Speaker 2 / 2" and a thin progress bar. */
+/** "Scene 02 · School   Recorded 1 of 2 · Speaker 2 / 2" on one line and a thin progress bar. */
 @Composable
 internal fun SceneLine(timeline: SceneTimeline, index: Int, onOpenTimeline: (() -> Unit)?) {
     val fraction = timeline.recordedTakes.toFloat() / timeline.requiredTakes.coerceAtLeast(1)
-    StudioCard(Modifier.fillMaxWidth(), padding = 12.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    sceneLabel(timeline.scene.position, timeline.scene.title),
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    stringResource(R.string.record_progress, timeline.recordedTakes, timeline.requiredTakes) + " · " +
-                        stringResource(R.string.record_position, index + 1, timeline.slots.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+    StudioCard(Modifier.fillMaxWidth(), padding = 10.dp) {
+        // One line: the scene on the left, the progress (or the way to the timeline when done) on the right.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                sceneLabel(timeline.scene.position, timeline.scene.title),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            Text(
+                stringResource(R.string.record_progress, timeline.recordedTakes, timeline.requiredTakes) + " · " +
+                    stringResource(R.string.record_position, index + 1, timeline.slots.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
             if (onOpenTimeline != null) {
                 TextButton(onClick = onOpenTimeline) {
                     Text(stringResource(R.string.record_timeline_link))
@@ -127,10 +128,7 @@ internal fun SpeakerCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Pill(
-                stringResource(if (slot.selected != null) R.string.slot_recorded else R.string.slot_missing),
-                emphasized = slot.selected != null,
-            )
+            SlotStatusChip(recorded = slot.selected != null)
         }
         if (together.isNotEmpty()) {
             Text(
@@ -180,8 +178,8 @@ internal fun recorderStatus(countdown: Int, session: RecordingSession.State, rec
     )
 
 /**
- * Status, room-tone chip, timer, live waveform and the live input meter. The meter works before recording
- * starts (the microphone is monitored), so the level can be set up first.
+ * Status with the timer, room-tone chip, live waveform, live input meter and, when not recording, the listen
+ * row. The meter works before recording starts (the microphone is monitored), so the level can be set up first.
  */
 @Composable
 internal fun RecorderCard(
@@ -193,19 +191,43 @@ internal fun RecorderCard(
     setup: RecorderSetup?,
     roomTone: SceneRoomTone,
     idle: Boolean,
+    saved: Boolean,
+    playback: TakePlayback,
     onRoomTone: () -> Unit,
     onMicOptions: () -> Unit,
 ) {
     StudioCard(Modifier.fillMaxWidth(), padding = 12.dp) {
+        // Status and timer on the left, room tone and microphone options on the right (one row saves height).
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                status,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (recording && !live.paused) StudioTheme.colors.dangerText else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    status,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = when {
+                        recording && !live.paused -> StudioTheme.colors.dangerText
+                        saved -> StudioTheme.colors.successText
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                if (countdown > 0) {
+                    Text(
+                        countdown.toString(),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = StudioTheme.colors.record,
+                    )
+                } else {
+                    Text(
+                        TimeText.of(if (recording) live.elapsedSamples else 0),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
             if (recording) {
                 Pill(stringResource(R.string.take_label, takeNumber(nextTake)), emphasized = true)
             } else {
@@ -215,25 +237,13 @@ internal fun RecorderCard(
                 Icon(StudioIcons.Settings, contentDescription = stringResource(R.string.cd_microphone_options))
             }
         }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            if (countdown > 0) {
-                Text(
-                    countdown.toString(),
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = StudioTheme.colors.record,
-                )
-            } else {
-                TimerText(TimeText.of(if (recording) live.elapsedSamples else 0))
-            }
-        }
         // While only listening the waveform is faded: it shows the microphone hears, not that it records.
         val waveColor = when {
             live.clipping -> StudioTheme.colors.dangerText
             recording -> MaterialTheme.colorScheme.primary
             else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
         }
-        LiveWaveform(points = if (live.active) live.waveform else emptyList(), color = waveColor, height = 48.dp)
+        LiveWaveform(points = if (live.active) live.waveform else emptyList(), color = waveColor, height = 36.dp)
         InputMeter(
             label = stringResource(R.string.meter_input_live),
             peakDb = live.peakDb,
@@ -241,6 +251,7 @@ internal fun RecorderCard(
             listening = live.active,
             modifier = Modifier.padding(top = 4.dp),
         )
+        // While recording: a clipping warning or how the phone records. Otherwise: the listen row.
         when {
             recording && live.clipping -> Text(
                 stringResource(R.string.record_clipping_now),
@@ -249,7 +260,7 @@ internal fun RecorderCard(
                 color = StudioTheme.colors.dangerText,
                 modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Assertive },
             )
-            setup != null -> Text(
+            recording && setup != null -> Text(
                 stringResource(R.string.record_setup, sourceLabel(setup.source), setup.description.substringAfter(" · ")),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -257,26 +268,145 @@ internal fun RecorderCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 4.dp),
             )
+            else -> PlaybackRow(playback, enabled = idle, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
 
-/** Pause · Record · Mic test, each with its name under it. */
+/** What the listen row shows: the chosen take of this speaker (null when there is none yet). */
+internal data class TakePlayback(
+    val take: Take?,
+    val playing: Boolean,
+    val positionSamples: Long,
+    val takeCount: Int,
+    val onPlay: () -> Unit,
+    val onTakes: () -> Unit,
+)
+
+/**
+ * "▶ Take 02  0:01.4 / 0:04.2" with a progress bar, to hear what was just recorded, and the round-arrow
+ * button (with the number of takes) that opens every take of this speaker for a retake choice.
+ */
+@Composable
+private fun PlaybackRow(playback: TakePlayback, enabled: Boolean, modifier: Modifier = Modifier) {
+    val take = playback.take
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), MaterialTheme.shapes.medium)
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        val label = take?.let { stringResource(R.string.take_label, takeNumber(it.number)) }
+        PlayButton(
+            playing = playback.playing,
+            onClick = playback.onPlay,
+            enabled = enabled && take != null,
+            contentDescription = stringResource(
+                if (playback.playing) R.string.cd_pause_take else R.string.cd_play_take,
+                label ?: "",
+            ),
+        )
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    label ?: stringResource(R.string.take_none_yet),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (take != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f),
+                )
+                if (take != null) {
+                    Text(
+                        "${TimeText.of(playback.positionSamples)} / ${TimeText.of(take.lengthSamples)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1,
+                    )
+                }
+            }
+            LinearProgressIndicator(
+                progress = { if (take == null) 0f else (playback.positionSamples.toFloat() / take.lengthSamples.coerceAtLeast(1)).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            )
+        }
+        TakesButton(count = playback.takeCount, onClick = playback.onTakes, enabled = enabled)
+    }
+}
+
+/** Round-arrow button with a small count badge: opens the list of takes (retake / choose / delete). */
+@Composable
+private fun TakesButton(count: Int, onClick: () -> Unit, enabled: Boolean) {
+    val description = stringResource(R.string.cd_takes_list, count)
+    Box(contentAlignment = Alignment.TopEnd) {
+        OutlinedIconButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier.size(48.dp).semantics { contentDescription = description },
+        ) {
+            Icon(StudioIcons.Reset, contentDescription = null)
+        }
+        Box(
+            Modifier
+                .size(18.dp)
+                .background(if (count > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                count.coerceAtMost(99).toString(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimary,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** "✓ Recorded" in green or "● Not recorded" in yellow: the word always says it, not only the colour. */
+@Composable
+private fun SlotStatusChip(recorded: Boolean) {
+    val color = if (recorded) StudioTheme.colors.successText else StudioTheme.colors.warningText
+    Surface(shape = RoundedCornerShape(50), color = color.copy(alpha = 0.16f), contentColor = color) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (recorded) Icon(StudioIcons.Check, contentDescription = null, modifier = Modifier.size(14.dp))
+            Text(
+                (if (recorded) "" else "● ") + stringResource(if (recorded) R.string.slot_recorded else R.string.slot_missing),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                modifier = Modifier.padding(start = if (recorded) 4.dp else 0.dp),
+            )
+        }
+    }
+}
+
+/** ‹ Previous speaker · Pause · Record · Mic test · Next speaker ›, the three middle ones named underneath. */
 @Composable
 internal fun RecorderControls(
     recording: Boolean,
     paused: Boolean,
     countdown: Int,
     busy: Boolean,
+    canGoBack: Boolean,
+    canGoOn: Boolean,
+    onPrevious: () -> Unit,
     onPause: () -> Unit,
     onRecord: () -> Unit,
     onMicTest: () -> Unit,
+    onNext: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top,
     ) {
+        LabeledControl("") {
+            OutlinedIconButton(onClick = onPrevious, enabled = canGoBack, modifier = Modifier.size(48.dp)) {
+                Icon(StudioIcons.ChevronLeft, contentDescription = stringResource(R.string.cd_previous_speaker))
+            }
+        }
         LabeledControl(stringResource(if (paused && recording) R.string.record_resume else R.string.record_pause)) {
             FilledTonalIconButton(onClick = onPause, enabled = recording, modifier = Modifier.size(52.dp)) {
                 Icon(
@@ -298,7 +428,7 @@ internal fun RecorderControls(
                 recording = recording || countdown > 0,
                 enabled = recording || countdown != 0 || !busy,
                 onClick = onRecord,
-                size = 76.dp,
+                size = 68.dp,
             )
         }
         LabeledControl(stringResource(R.string.record_mic_test_short)) {
@@ -306,66 +436,30 @@ internal fun RecorderControls(
                 Icon(StudioIcons.Headphones, contentDescription = stringResource(R.string.record_mic_test))
             }
         }
+        LabeledControl("") {
+            OutlinedIconButton(onClick = onNext, enabled = canGoOn, modifier = Modifier.size(48.dp)) {
+                Icon(StudioIcons.ChevronRight, contentDescription = stringResource(R.string.cd_next_speaker))
+            }
+        }
     }
 }
 
 @Composable
 private fun LabeledControl(label: String, control: @Composable () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.heightIn(min = 76.dp)) {
-        Box(Modifier.heightIn(min = 76.dp), contentAlignment = Alignment.Center) { control() }
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.heightIn(min = 68.dp), contentAlignment = Alignment.Center) { control() }
+        if (label.isNotEmpty()) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
     }
 }
 
-/** ‹ Previous · Takes (n) · Next › */
+/**
+ * What happened to the last take, in one compact card. A good take needs no card (the status line says
+ * "Take 02 saved"); this shows problems: an interruption, findings such as clipping, or an error.
+ */
 @Composable
-internal fun SlotNavigation(
-    takes: Int,
-    canGoBack: Boolean,
-    canGoOn: Boolean,
-    onPrevious: () -> Unit,
-    onTakes: () -> Unit,
-    onNext: () -> Unit,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        NavButton(stringResource(R.string.record_previous), onPrevious, canGoBack, Modifier.weight(1f), leading = StudioIcons.ChevronLeft)
-        NavButton(stringResource(R.string.takes_title_count, takes), onTakes, true, Modifier.weight(1f), leading = StudioIcons.History)
-        NavButton(stringResource(R.string.record_next), onNext, canGoOn, Modifier.weight(1f), trailing = StudioIcons.ChevronRight)
-    }
-}
-
-/** A narrow outlined button (three fit in a row on a small phone). */
-@Composable
-private fun NavButton(
-    text: String,
-    onClick: () -> Unit,
-    enabled: Boolean,
-    modifier: Modifier,
-    leading: ImageVector? = null,
-    trailing: ImageVector? = null,
-) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.heightIn(min = 48.dp),
-        shape = MaterialTheme.shapes.medium,
-        contentPadding = PaddingValues(horizontal = 6.dp),
-    ) {
-        leading?.let { Icon(it, contentDescription = null, modifier = Modifier.size(18.dp)) }
-        Text(
-            text,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
-        trailing?.let { Icon(it, contentDescription = null, modifier = Modifier.size(18.dp)) }
-    }
-}
-
-/** What happened to the last take, in one compact card, with the next step as a button. */
-@Composable
-internal fun OutcomeStrip(outcome: RecordingSession.Outcome, onNext: (() -> Unit)?, onTimeline: (() -> Unit)?) {
+internal fun OutcomeStrip(outcome: RecordingSession.Outcome) {
     StudioCard(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, padding = 12.dp) {
         when (outcome) {
             is RecordingSession.Outcome.Saved -> {
@@ -376,10 +470,6 @@ internal fun OutcomeStrip(outcome: RecordingSession.Outcome, onNext: (() -> Unit
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.weight(1f),
                     )
-                    when {
-                        onNext != null -> ActionButton(stringResource(R.string.record_next_missing), onNext)
-                        onTimeline != null -> ActionButton(stringResource(R.string.record_timeline_link), onTimeline)
-                    }
                 }
                 outcome.interruption?.let {
                     Text(interruptionText(it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))

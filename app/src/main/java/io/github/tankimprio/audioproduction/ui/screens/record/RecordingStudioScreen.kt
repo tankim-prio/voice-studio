@@ -10,14 +10,11 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,7 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
@@ -48,6 +44,7 @@ import io.github.tankimprio.audioproduction.data.LocalAppContainer
 import io.github.tankimprio.audioproduction.data.RecordingSettings
 import io.github.tankimprio.audioproduction.data.SpeakerSlot
 import io.github.tankimprio.audioproduction.data.Take
+import io.github.tankimprio.audioproduction.domain.audio.TakeFinding
 import io.github.tankimprio.audioproduction.ui.components.ActionButton
 import io.github.tankimprio.audioproduction.ui.components.ChoiceRow
 import io.github.tankimprio.audioproduction.ui.components.ConfirmDeleteDialog
@@ -61,13 +58,10 @@ import io.github.tankimprio.audioproduction.ui.rememberLoaded
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Below this height (at the phone's text size) the screen scrolls instead of squeezing the script. */
-private val FIT_HEIGHT = 560.dp
-
 /**
  * Recording Studio (blueprint Part 09): one speaker of one dialogue at a time, on one screen without
- * scrolling: the script, a live meter that works before recording starts, the recorder, and Previous /
- * Takes / Next. Takes are never overwritten; they are listed in a sheet.
+ * scrolling: the script, a live meter that works before recording starts, the recorder with a listen row,
+ * and ‹ Pause Record Mic test ›. Takes are never overwritten; the round-arrow button lists them in a sheet.
  */
 @Composable
 fun RecordingStudioScreen(
@@ -162,18 +156,17 @@ fun RecordingStudioScreen(
         dialogueId = target.dialogueId
         characterId = target.character.id
     }
-    val nextMissing = (1..slots.size).map { slots[(index + it) % slots.size] }.firstOrNull { it.selected == null && it !== slot }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permissionDenied = !granted
         permissionAsked++
-        if (granted) countdown = if (settings.countdown) 3 else -1
+        if (granted) countdown = if (settings.countdown) RecordingSession.COUNTDOWN_SECONDS else -1
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) session.import(sceneId, slot.dialogueId, slot.character.id, uri)
     }
 
-    // Countdown: 3, 2, 1, then recording starts (−1 = start at once).
+    // Countdown: 2, 1, then recording starts (−1 = start at once).
     LaunchedEffect(countdown) {
         when {
             countdown > 0 -> {
@@ -201,82 +194,95 @@ fun RecordingStudioScreen(
             else -> {
                 player.stop()
                 session.clearOutcome()
-                countdown = if (settings.countdown) 3 else -1
+                countdown = if (settings.countdown) RecordingSession.COUNTDOWN_SECONDS else -1
             }
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // Fits on one screen on ordinary phones; very small screens or very large text scroll instead.
-        val fits = maxHeight >= FIT_HEIGHT * LocalDensity.current.fontScale.coerceAtLeast(1f)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState()))
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SceneLine(
-                timeline = timeline,
-                index = index,
-                onOpenTimeline = onOpenTimeline.takeIf { timeline.isComplete && idle },
-            )
-            SpeakerCard(
-                slot = slot,
-                mode = dialogue.mode,
-                number = dialogueNumber(dialogue.position),
-                script = dialogue.script,
-                together = dialogue.speakers.filter { it !== slot }.map { it.character.name },
-                modifier = if (fits) Modifier.weight(1f) else Modifier,
-                scriptFills = fits,
-            )
-            RecorderCard(
-                live = live,
-                status = recorderStatus(countdown, sessionState, recording, live.paused),
-                recording = recording,
-                countdown = countdown,
-                nextTake = (slot.takes.maxOfOrNull { it.number } ?: 0) + 1,
-                setup = sessionState.setup.takeIf { recording },
-                roomTone = timeline.roomTone,
-                idle = idle,
-                onRoomTone = onRoomTone,
-                onMicOptions = { showMics = true },
-            )
+    val outcome = sessionState.outcome?.takeIf { recordingHere }
+    // A good take is announced in the recorder's status line; only problems need a card of their own.
+    val savedCleanly = outcome is RecordingSession.Outcome.Saved &&
+        outcome.interruption == null && outcome.findings.all { it == TakeFinding.GOOD_LEVEL }
+    val chosen = slot.selected
+    val chosenKey = chosen?.let(::takeKey)
 
-            // --- What needs the user's attention now (one at a time) ---
-            when {
-                permissionDenied -> PermissionCard(context)
-                sessionState.phase == RecordingSession.Phase.IMPORTING && recordingHere ->
-                    StudioCard(Modifier.fillMaxWidth(), padding = 12.dp) {
-                        WorkProgress(stringResource(R.string.import_working), sessionState.importProgress)
+    // One screen, no page scrolling (owner's decision): only the script scrolls inside itself when long.
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SceneLine(
+            timeline = timeline,
+            index = index,
+            onOpenTimeline = onOpenTimeline.takeIf { timeline.isComplete && idle },
+        )
+        SpeakerCard(
+            slot = slot,
+            mode = dialogue.mode,
+            number = dialogueNumber(dialogue.position),
+            script = dialogue.script,
+            together = dialogue.speakers.filter { it !== slot }.map { it.character.name },
+            modifier = Modifier.weight(1f),
+            scriptFills = true,
+        )
+        RecorderCard(
+            live = live,
+            status = if (savedCleanly && idle && outcome is RecordingSession.Outcome.Saved) {
+                "✓ " + stringResource(R.string.take_saved, takeNumber(outcome.number))
+            } else {
+                recorderStatus(countdown, sessionState, recording, live.paused)
+            },
+            recording = recording,
+            countdown = countdown,
+            nextTake = (slot.takes.maxOfOrNull { it.number } ?: 0) + 1,
+            setup = sessionState.setup.takeIf { recording },
+            roomTone = timeline.roomTone,
+            idle = idle,
+            saved = savedCleanly && idle,
+            playback = TakePlayback(
+                take = chosen,
+                playing = chosenKey != null && playerState.key == chosenKey && playerState.playing,
+                positionSamples = if (chosenKey != null && playerState.key == chosenKey) playerState.positionSamples else 0L,
+                takeCount = slot.takes.size,
+                onPlay = {
+                    if (chosen != null && !sessionState.busy) {
+                        player.toggle(takeKey(chosen)) { SceneAudio.openTake(chosen) ?: error("Missing take file") }
                     }
-                else -> sessionState.outcome?.takeIf { recordingHere }?.let { outcome ->
-                    OutcomeStrip(
-                        outcome = outcome,
-                        onNext = nextMissing?.let { target -> { goTo(target) } },
-                        onTimeline = onOpenTimeline.takeIf { timeline.isComplete },
-                    )
-                }
-            }
+                },
+                onTakes = {
+                    player.stop()
+                    showTakes = true
+                },
+            ),
+            onRoomTone = onRoomTone,
+            onMicOptions = { showMics = true },
+        )
 
-            RecorderControls(
-                recording = recording,
-                paused = live.paused,
-                countdown = countdown,
-                busy = sessionState.busy,
-                onPause = { if (live.paused) session.resume() else session.pause() },
-                onRecord = ::onRecordPressed,
-                onMicTest = { showMicTest = true },
-            )
-            SlotNavigation(
-                takes = slot.takes.size,
-                canGoBack = index > 0 && !sessionState.busy,
-                canGoOn = index < slots.lastIndex && !sessionState.busy,
-                onPrevious = { goTo(slots[index - 1]) },
-                onTakes = { showTakes = true },
-                onNext = { goTo(slots[index + 1]) },
-            )
+        // --- What needs the user's attention now (one at a time) ---
+        when {
+            permissionDenied -> PermissionCard(context)
+            sessionState.phase == RecordingSession.Phase.IMPORTING && recordingHere ->
+                StudioCard(Modifier.fillMaxWidth(), padding = 12.dp) {
+                    WorkProgress(stringResource(R.string.import_working), sessionState.importProgress)
+                }
+            outcome != null && !savedCleanly -> OutcomeStrip(outcome)
         }
+
+        RecorderControls(
+            recording = recording,
+            paused = live.paused,
+            countdown = countdown,
+            busy = sessionState.busy,
+            canGoBack = index > 0 && idle,
+            canGoOn = index < slots.lastIndex && idle,
+            onPrevious = { goTo(slots[index - 1]) },
+            onPause = { if (live.paused) session.resume() else session.pause() },
+            onRecord = ::onRecordPressed,
+            onMicTest = { showMicTest = true },
+            onNext = { goTo(slots[index + 1]) },
+        )
     }
 
     if (showTakes) {

@@ -2,6 +2,7 @@ package io.github.tankimprio.audioproduction.ui.screens.record
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.tankimprio.audioproduction.audio.RecordingSession
 import io.github.tankimprio.audioproduction.audio.StartResult
 import io.github.tankimprio.audioproduction.data.AppContainer
 import io.github.tankimprio.audioproduction.data.SceneRoomTone
@@ -67,24 +68,14 @@ class RoomToneViewModel(private val container: AppContainer, private val sceneId
         }
     }
 
-    /** Goes on without a new room tone; [then] runs once the choice is stored. */
-    fun skip(then: () -> Unit) {
-        job?.cancel()
-        container.appScope.launch {
-            job?.join()
-            roomTones.skip(sceneId)
-            then()
-        }
-    }
-
     private suspend fun capture() {
         var part: File? = null
         var recording = false
         try {
-            _state.value = State(Phase.GET_READY, countdown = COUNTDOWN)
+            _state.value = State(Phase.GET_READY, countdown = RecordingSession.COUNTDOWN_SECONDS)
             // The meter already moves during the countdown, so the user sees the room is being heard.
             recorder.startMonitor(null)
-            for (second in COUNTDOWN downTo 1) {
+            for (second in RecordingSession.COUNTDOWN_SECONDS downTo 1) {
                 _state.value = State(Phase.GET_READY, countdown = second)
                 delay(1_000)
             }
@@ -144,7 +135,6 @@ class RoomToneViewModel(private val container: AppContainer, private val sceneId
     }
 
     companion object {
-        private const val COUNTDOWN = 3
         val TARGET_SAMPLES = RoomTone.CAPTURE_SECONDS.toLong() * StudioAudio.SAMPLE_RATE
     }
 }

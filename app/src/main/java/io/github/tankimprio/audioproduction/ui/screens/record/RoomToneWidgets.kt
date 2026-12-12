@@ -61,16 +61,14 @@ fun noiseLevelLabel(level: NoiseCleanLevel): String = stringResource(
 )
 
 /**
- * Small chip on the recorder card: "✓ Room tone 20 s" (green) or "Room tone skipped". Tapping it opens
- * the room-tone recording again. Nothing is shown while the scene has none yet.
+ * Small chip on the recorder card: "✓ Room tone 20 s" (green). Tapping it records the room tone again.
+ * Nothing is shown while the scene has none.
  */
 @Composable
 fun RoomToneChip(tone: SceneRoomTone, onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
-    val (text, color) = when (tone.state) {
-        RoomToneState.RECORDED -> stringResource(R.string.room_tone_chip, tone.seconds) to StudioTheme.colors.successText
-        RoomToneState.SKIPPED -> stringResource(R.string.room_tone_chip_skipped) to MaterialTheme.colorScheme.onSurfaceVariant
-        RoomToneState.NOT_RECORDED -> return
-    }
+    if (tone.state != RoomToneState.RECORDED) return
+    val text = stringResource(R.string.room_tone_chip, tone.seconds)
+    val color = StudioTheme.colors.successText
     Surface(
         onClick = onClick,
         enabled = enabled,

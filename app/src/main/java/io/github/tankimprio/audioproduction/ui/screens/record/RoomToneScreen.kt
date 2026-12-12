@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,7 +45,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.tankimprio.audioproduction.R
 import io.github.tankimprio.audioproduction.data.LocalAppContainer
-import io.github.tankimprio.audioproduction.data.RoomToneState
 import io.github.tankimprio.audioproduction.domain.audio.Decibels
 import io.github.tankimprio.audioproduction.domain.audio.LevelZone
 import io.github.tankimprio.audioproduction.domain.audio.MicCheck
@@ -69,9 +66,10 @@ import java.util.Locale
 /**
  * Room tone (asked for once per scene, before its first take): the user stays silent for
  * [RoomTone.CAPTURE_SECONDS] seconds while the room is recorded. The recording is later used to remove the
- * room's steady background noise from every take of the scene. The user can start again or skip.
+ * room's steady background noise from every take of the scene. It cannot be skipped (owner's decision); the
+ * user can try again. Fits on one screen without scrolling.
  *
- * @param onContinue called when the room tone is saved (or skipped): goes on to recording or back.
+ * @param onContinue called when the room tone is saved: goes on to recording or back.
  */
 @Composable
 fun RoomToneScreen(sceneId: String, onContinue: () -> Unit, onGone: () -> Unit) {
@@ -103,13 +101,11 @@ fun RoomToneScreen(sceneId: String, onContinue: () -> Unit, onGone: () -> Unit) 
         LaunchedEffect(Unit) { onGone() }
         return
     }
-    val hadRoomTone = timeline.roomTone.state == RoomToneState.RECORDED
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         StudioCard(Modifier.fillMaxWidth()) {
@@ -152,11 +148,17 @@ fun RoomToneScreen(sceneId: String, onContinue: () -> Unit, onGone: () -> Unit) 
                 micOpen -> live.noiseDb
                 else -> null
             }
-            if (roomDb != null) {
-                val room = RoomTone.classify(roomDb)
-                LevelLine(stringResource(R.string.record_room), roomWord(room), roomColor(room), dbText(roomDb), Modifier.padding(top = 4.dp))
-            } else {
-                LevelLine(stringResource(R.string.record_room), stringResource(R.string.meter_off), MaterialTheme.colorScheme.onSurfaceVariant, "", Modifier.padding(top = 4.dp))
+            val label = stringResource(R.string.record_room)
+            val muted = MaterialTheme.colorScheme.onSurfaceVariant
+            when {
+                // The first moments have no measurement yet: say so instead of showing a dash.
+                micOpen && roomDb != null && roomDb <= MEASURED_FLOOR_DB ->
+                    LevelLine(label, stringResource(R.string.meter_measuring), muted, "", Modifier.padding(top = 4.dp))
+                roomDb != null -> {
+                    val room = RoomTone.classify(roomDb)
+                    LevelLine(label, roomWord(room), roomColor(room), dbText(roomDb), Modifier.padding(top = 4.dp))
+                }
+                else -> LevelLine(label, stringResource(R.string.meter_off), muted, "", Modifier.padding(top = 4.dp))
             }
             // Someone spoke or something was loud: the room tone should be silence.
             if (listening && LevelZone.of(live.peakDb) >= LevelZone.LOW) {
@@ -185,53 +187,34 @@ fun RoomToneScreen(sceneId: String, onContinue: () -> Unit, onGone: () -> Unit) 
             }
         }
 
-        // --- Buttons ---
-        val skipText = stringResource(if (hadRoomTone) R.string.room_tone_keep_old else R.string.room_tone_skip)
+        // --- Buttons (no Skip: every scene needs its room tone, owner's decision) ---
+        val startOrAsk = {
+            if (container.recorder.hasPermission()) vm.start() else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when (state.phase) {
-                Phase.WAITING -> {
-                    QuietButton(skipText, { vm.skip(onContinue) }, Modifier.weight(1f))
-                    ActionButton(
-                        stringResource(R.string.room_tone_start),
-                        {
-                            if (container.recorder.hasPermission()) vm.start() else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        },
-                        Modifier.weight(1f),
-                    )
-                }
-                Phase.GET_READY, Phase.LISTENING, Phase.SAVING -> {
-                    QuietButton(
-                        stringResource(R.string.room_tone_again),
-                        vm::start,
-                        Modifier.weight(1f),
-                        icon = StudioIcons.Reset,
-                        enabled = state.phase != Phase.SAVING,
-                    )
-                    QuietButton(skipText, { vm.skip(onContinue) }, Modifier.weight(1f), enabled = state.phase != Phase.SAVING)
-                }
+                Phase.WAITING ->
+                    ActionButton(stringResource(R.string.room_tone_start), startOrAsk, Modifier.weight(1f))
+                Phase.GET_READY, Phase.LISTENING, Phase.SAVING -> QuietButton(
+                    stringResource(R.string.room_tone_again),
+                    vm::start,
+                    Modifier.weight(1f),
+                    icon = StudioIcons.Reset,
+                    enabled = state.phase != Phase.SAVING,
+                )
                 Phase.DONE -> {
                     QuietButton(stringResource(R.string.room_tone_again), vm::start, Modifier.weight(1f), icon = StudioIcons.Reset)
                     ActionButton(stringResource(R.string.action_continue), onContinue, Modifier.weight(1f))
                 }
-                Phase.FAILED -> {
-                    QuietButton(skipText, { vm.skip(onContinue) }, Modifier.weight(1f))
-                    ActionButton(
-                        stringResource(R.string.room_tone_again),
-                        {
-                            if (container.recorder.hasPermission()) vm.start() else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        },
-                        Modifier.weight(1f),
-                    )
-                }
+                Phase.FAILED ->
+                    ActionButton(stringResource(R.string.room_tone_again), startOrAsk, Modifier.weight(1f))
             }
         }
-        Text(
-            stringResource(R.string.room_tone_footer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
+
+/** Below this the live room level is not measured yet (the recorder reports silence as −120 dB). */
+private const val MEASURED_FLOOR_DB = -100.0
 
 /** The big number in the ring and the words under it, for each step. */
 @Composable
@@ -304,7 +287,7 @@ private fun problemText(problem: Problem?): String = stringResource(
 @Composable
 private fun ProgressRing(fraction: Float, color: Color) {
     val track = MaterialTheme.colorScheme.surfaceVariant
-    Canvas(Modifier.size(190.dp)) {
+    Canvas(Modifier.size(170.dp)) {
         val stroke = 10.dp.toPx()
         val inset = stroke / 2
         val arcSize = Size(size.width - stroke, size.height - stroke)

@@ -76,11 +76,13 @@ recording screen without scrolling, live input meter before recording.
 | Item | Status |
 |---|---|
 | Project page: project, Characters, Scenes, then Progress (play + export) at the bottom | Completed — not yet tested on a phone |
-| Room tone: 20 s of the silent room before the first take of each scene (countdown, meter, start again / skip; re-record from the timeline) | Completed — not yet tested on a phone |
+| Room tone: 20 s of the silent room before the first take of each scene, required (no Skip); countdown 2, 1, meter, Try again / Continue, one screen without scrolling; re-record from the timeline | Completed — not yet tested on a phone |
 | Automatic noise removal with the room tone (Off / Light / Medium / Strong, default Medium) in preview, Confirm, project playback and export; originals untouched | Tested — 7 JVM unit tests (length/alignment kept, noise lowered > 8 dB, voice kept); phone test pending |
-| Recording screen on one screen (takes in a sheet; scrolls only on very small screens or very large text) | Completed — not yet tested on a phone |
+| Recording screen on one screen without scrolling (only a long script scrolls inside its box): Recorded / Not recorded in green / yellow, listen row (▶ take, time, progress) with a round-arrow takes button and count, controls ‹ Pause Record Mic test › | Completed — not yet tested on a phone |
+| Countdown before every take and the room tone: 2, 1 (was 3, 2, 1) | Completed — not yet tested on a phone |
+| Fixes: meter scale labels no longer overlap ("−60 dB"); room level says "Measuring…" instead of "—" at first | Completed — not yet tested on a phone |
 | Live input meter before recording, with dB value and Good / Loud / Clipping in green / yellow / red | Completed — not yet tested on a phone |
-| Android build on Actions (unit tests, signed release APK, lint) | Tested — run 48954848137 succeeded |
+| Android build on Actions (unit tests, signed release APK, lint) | Tested — run 48954848137 succeeded (before the second round of changes; new run pending) |
 
 ## Next
 Owner phone test of the Edit Studio (and the Project Studio). Then real-device fixes and release (step 8).

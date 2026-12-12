@@ -105,10 +105,13 @@ fun LevelLine(label: String, word: String, color: Color, db: String, modifier: M
     }
 }
 
-/** dB marks under the meter, at the same positions as the meter's scale (−60 … 0 dBFS). */
+/**
+ * dB marks under the meter, at the same positions as the meter's scale (−60 … 0 dBFS). −6 is not labelled:
+ * it sits too close to 0 dB on a phone; the target band on the meter shows it.
+ */
 @Composable
 fun MeterScale(modifier: Modifier = Modifier) {
-    val marks = listOf(-60.0, -40.0, -24.0, -12.0, -6.0, 0.0)
+    val marks = listOf(-60.0, -40.0, -24.0, -12.0, 0.0)
     val style = MaterialTheme.typography.labelSmall
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     BoxWithConstraints(modifier.fillMaxWidth().clearAndSetSemantics { }) {

@@ -91,8 +91,9 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
 
 ## 2026-12-12 — Room tone and automatic noise removal
 - **Room tone, once per scene:** 20 s (owner's choice, instead of 10–15 s) of the silent room, recorded before
-  the first take. The first and last 0.5 s are ignored (tap, breath). It can be skipped, or recorded again from
-  the timeline; a new one only replaces the old one when it is complete.
+  the first take. The first and last 0.5 s are ignored (tap, breath). It is required for every scene (owner's
+  decision after testing; the Skip button was removed, and a scene skipped in an earlier test version is asked
+  again). It can be recorded again from the timeline; a new one only replaces the old one when it is complete.
 - **Stored as files, not in the database:** `scenes/<id>/roomtone/room-tone.wav` + `room-tone.properties`.
   Avoids a Room migration (only schema 1 is committed); deleting a scene deletes its folder.
 - **Noise removal:** the existing spectral noise reduction with the room tone as its noise profile (more reliable
@@ -104,5 +105,8 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
 - **Live meter before recording:** the recorder can open the microphone only for the meter (nothing is written,
   no audio focus, so other apps keep playing). It runs while the recording screen is visible and idle; starting a
   take, the microphone test or leaving the screen closes it. Android shows its microphone indicator meanwhile.
-- **Recording screen:** fits on one screen on ordinary phones (takes in a sheet); on very small screens or with
-  very large text it scrolls instead of cutting content off.
+- **Recording screen:** one screen without page scrolling (owner's decision after testing; the earlier scroll
+  fallback was removed). The script box takes the space that is left and scrolls inside itself. The timer sits in
+  the status row; the listen row (play the chosen take, round-arrow button with the number of takes) shows when
+  not recording; Previous / Next are arrow buttons at both ends of the control row.
+- **Countdown 2, 1** before every take and the room tone (owner's choice, was 3, 2, 1).

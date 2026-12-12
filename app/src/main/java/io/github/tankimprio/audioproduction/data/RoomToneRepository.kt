@@ -21,7 +21,10 @@ enum class RoomToneState(val storageId: String) {
     NOT_RECORDED("none"),
     RECORDED("recorded"),
 
-    /** The user chose to go on without it: no automatic noise removal for this scene. */
+    /**
+     * Skipped in an earlier test version. Room tone is now required (owner's decision), so such a scene is
+     * treated like [NOT_RECORDED] and asked for it again.
+     */
     SKIPPED("skipped"),
     ;
 
@@ -41,7 +44,8 @@ data class SceneRoomTone(
     /** When it was recorded: part of the cleaned takes' names, so a new room tone never reuses old ones. */
     val recordedAt: Long = 0,
 ) {
-    val needsCapture: Boolean get() = state == RoomToneState.NOT_RECORDED
+    /** Every scene needs its room tone before recording (it cannot be skipped). */
+    val needsCapture: Boolean get() = state != RoomToneState.RECORDED
     val seconds: Int get() = ((lengthSamples + StudioAudio.SAMPLE_RATE / 2) / StudioAudio.SAMPLE_RATE).toInt()
 
     /** True when the takes of the scene are cleaned with this room tone. */
@@ -97,16 +101,6 @@ class RoomToneRepository(
         }
         if (ok) changed(sceneId, scene.projectId)
         return ok
-    }
-
-    /** The user goes on without a room tone. A room tone recorded earlier is kept. */
-    suspend fun skip(sceneId: String) {
-        val scene = dao.getScene(sceneId) ?: return
-        withContext(Dispatchers.IO) {
-            val current = read(scene.projectId, sceneId)
-            if (current.state == RoomToneState.NOT_RECORDED) write(scene.projectId, sceneId, current.copy(state = RoomToneState.SKIPPED))
-        }
-        changes.update { it + 1 }
     }
 
     suspend fun setLevel(sceneId: String, level: NoiseCleanLevel) {

@@ -254,16 +254,12 @@
     <string name="source_unprocessed">Raw microphone</string>
     <string name="source_voice_recognition">Clean microphone</string>
     <string name="source_mic">Standard microphone (the phone may process the sound)</string>
-    <string name="record_previous">Previous</string>
-    <string name="record_next">Next</string>
-    <string name="record_next_missing">Next speaker</string>
     <string name="record_mic_test">Microphone &amp; room test</string>
     <string name="record_no_space">Not enough free space on the phone to record. Free some space and try again.</string>
     <string name="record_mic_busy">The microphone could not be started. Another app may be using it.</string>
     <string name="slot_recorded">Recorded</string>
     <string name="slot_missing">Not recorded</string>
     <string name="slot_take_info">Take %1$s · %2$s</string>
-    <string name="takes_title_count">Takes (%1$d)</string>
     <string name="takes_empty">No takes yet. Press the red button to record, or import an audio file.</string>
     <string name="takes_keep_note">Every take is kept. The chosen take is used on the timeline.</string>
     <string name="take_label">Take %1$s</string>
@@ -437,7 +433,7 @@
     <string name="project_export">Export project</string>
     <string name="settings_section_recording">Recording</string>
     <string name="settings_countdown">Countdown before recording</string>
-    <string name="settings_countdown_hint">3, 2, 1 – time to get ready after pressing Record.</string>
+    <string name="settings_countdown_hint">2, 1 – time to get ready after pressing Record.</string>
     <string name="settings_default_gap">Gap for new scenes</string>
     <string name="settings_default_gap_hint">The gap between dialogues that new scenes start with.</string>
     <string name="settings_trim_default">Trim silence in new scenes</string>
@@ -482,7 +478,7 @@
     <string name="room_quiet">Quiet</string>
     <string name="room_some_noise">Some noise</string>
     <string name="room_noisy">Noisy</string>
-    <string name="room_tone_intro">Please stay silent and keep still for %1$d seconds. The app records the sound of your room once per scene and later uses it to remove the background noise (fan, hum, hiss) from every dialogue. Your takes themselves are never changed.</string>
+    <string name="room_tone_intro">Stay silent for %1$d seconds. Your room is recorded once per scene to remove background noise from every dialogue.</string>
     <string name="room_tone_seconds">seconds</string>
     <string name="room_tone_seconds_left">seconds left</string>
     <string name="room_tone_get_ready">Get ready – stay silent</string>
@@ -494,12 +490,8 @@
     <string name="room_tone_sound_heard">A sound was heard. Stay silent – or press Start again.</string>
     <string name="room_tone_noisy_note">Your room is noisy. Noise removal helps, but a quieter place will sound much better.</string>
     <string name="room_tone_start">Start</string>
-    <string name="room_tone_again">Start again</string>
-    <string name="room_tone_skip">Skip</string>
-    <string name="room_tone_keep_old">Keep the old one</string>
-    <string name="room_tone_footer">Skip if you do not want automatic noise removal in this scene. You can record the room tone later from the timeline.</string>
+    <string name="room_tone_again">Try again</string>
     <string name="room_tone_chip">Room tone %1$d s</string>
-    <string name="room_tone_chip_skipped">No room tone</string>
     <string name="room_tone_recorded">Room tone %1$d s</string>
     <string name="room_tone_record">Record room tone (%1$d s)</string>
     <string name="room_tone_record_again">Record room tone again</string>
@@ -513,6 +505,14 @@
     <string name="noise_hint_off">Off: the takes are used exactly as they were recorded.</string>
     <string name="noise_none_body">This scene has no room tone, so background noise is not removed. Record %1$d seconds of your silent room to turn on automatic noise removal.</string>
     <string name="noise_cleaning">Removing background noise…</string>
+
+    <string name="cd_previous_speaker">Previous speaker</string>
+    <string name="cd_next_speaker">Next speaker</string>
+    <string name="cd_play_take">Play %1$s</string>
+    <string name="cd_pause_take">Pause %1$s</string>
+    <string name="cd_takes_list">All takes (%1$d) – record again or choose</string>
+    <string name="meter_measuring">Measuring…</string>
+    <string name="take_none_yet">No take yet</string>
 
     <!-- EDIT STUDIO BEGIN -->
     <string name="ed_32_float">32-bit float</string>
