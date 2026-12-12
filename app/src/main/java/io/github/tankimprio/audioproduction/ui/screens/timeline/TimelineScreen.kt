@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -87,6 +88,7 @@ import io.github.tankimprio.audioproduction.ui.rememberLoaded
 import io.github.tankimprio.audioproduction.ui.sceneLabel
 import io.github.tankimprio.audioproduction.ui.screens.export.ExportSheet
 import io.github.tankimprio.audioproduction.ui.screens.export.ExportTarget
+import io.github.tankimprio.audioproduction.ui.screens.record.RoomToneCard
 import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
 import kotlinx.coroutines.launch
 import java.io.File
@@ -105,6 +107,7 @@ private val LABEL_WIDTH = 84.dp
 fun TimelineScreen(
     sceneId: String,
     onRecord: (dialogueId: String?, characterId: String?) -> Unit,
+    onRoomTone: () -> Unit,
     onGone: () -> Unit,
 ) {
     val container = LocalAppContainer.current
@@ -118,6 +121,9 @@ fun TimelineScreen(
     var exporting by remember { mutableStateOf(false) }
     var renderProgress by remember { mutableStateOf<Float?>(null) }
     var renderFailed by remember { mutableStateOf(false) }
+    // Removing room noise before the first preview (null when not working).
+    var cleaning by remember { mutableStateOf<Float?>(null) }
+    val scope = rememberCoroutineScope()
 
     DisposableEffect(Unit) { onDispose { player.stop() } }
 
@@ -140,9 +146,15 @@ fun TimelineScreen(
         if (total <= 0) return
         if (isLoaded) {
             if (playerState.playing) player.pause() else player.resume()
-        } else {
+        } else if (cleaning == null) {
             val start = if (cursor >= total) 0 else cursor
-            player.play(sceneKey, SceneAudio.openScene(timeline, if (SceneAudio.needsStereo(timeline)) 2 else 1), start)
+            // The preview uses the same cleaned takes as Confirm and export.
+            if (timeline.roomTone.cleans) cleaning = 0f
+            scope.launch {
+                val ready = runCatching { container.cleaner.prepare(timeline) { cleaning = it } }.getOrDefault(timeline)
+                cleaning = null
+                player.play(sceneKey, SceneAudio.openScene(ready, if (SceneAudio.needsStereo(ready)) 2 else 1), start)
+            }
         }
     }
     fun seek(samples: Long) {
@@ -230,6 +242,7 @@ fun TimelineScreen(
                     Icon(StudioIcons.ZoomIn, contentDescription = stringResource(R.string.cd_zoom_in))
                 }
             }
+            cleaning?.let { WorkProgress(stringResource(R.string.noise_cleaning), it, Modifier.padding(vertical = 8.dp)) }
             if (total <= 0) {
                 Text(
                     stringResource(R.string.timeline_empty),
@@ -261,6 +274,16 @@ fun TimelineScreen(
             onGap = { ms -> container.appScope.launch { container.takes.setGap(scene.id, ms) } },
             onCustomGap = { customGap = true },
             onTrim = { on -> container.appScope.launch { container.takes.setTrimSilence(scene.id, on) } },
+        )
+
+        // --- Background noise (room tone) ---
+        RoomToneCard(
+            tone = timeline.roomTone,
+            onLevel = { level -> container.appScope.launch { container.roomTones.setLevel(scene.id, level) } },
+            onRecord = {
+                player.stop()
+                onRoomTone()
+            },
         )
 
         // --- Confirm / completed ---
@@ -307,9 +330,12 @@ fun TimelineScreen(
                             container.appScope.launch {
                                 val ok = runCatching {
                                     val file = container.files.render(scene.projectId, scene.id, "scene-${System.currentTimeMillis()}.wav")
-                                    val channels = if (SceneAudio.needsStereo(timeline)) 2 else 1
-                                    val result = SceneAudio.openScene(timeline, channels).use { source ->
-                                        SceneAudio.renderToFile(source, file) { renderProgress = it }
+                                    // Room noise is removed first (a share of the bar only when there is any to remove).
+                                    val share = if (timeline.roomTone.cleans) 0.3f else 0f
+                                    val cleaned = container.cleaner.prepare(timeline) { renderProgress = it * share }
+                                    val channels = if (SceneAudio.needsStereo(cleaned)) 2 else 1
+                                    val result = SceneAudio.openScene(cleaned, channels).use { source ->
+                                        SceneAudio.renderToFile(source, file) { renderProgress = share + (1 - share) * it }
                                     }
                                     container.takes.confirmScene(scene.id, file, result.samples)
                                 }.isSuccess

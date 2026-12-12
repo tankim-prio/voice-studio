@@ -1,6 +1,7 @@
 package io.github.tankimprio.audioproduction.data
 
 import androidx.room.withTransaction
+import io.github.tankimprio.audioproduction.audio.SceneCleaner
 import io.github.tankimprio.audioproduction.data.db.StudioDatabase
 import io.github.tankimprio.audioproduction.data.db.TakeEntity
 import io.github.tankimprio.audioproduction.data.db.VoiceProfileEntity
@@ -87,6 +88,8 @@ data class SceneTimeline(
     val dialogues: List<TimelineDialogue>,
     val characters: List<StudioCharacter>,
     val voices: Map<String, VoiceProfile>,
+    /** The scene's room tone and noise-removal strength (used by preview, Confirm and export). */
+    val roomTone: SceneRoomTone = SceneRoomTone(),
 ) {
     val slots: List<SpeakerSlot> = dialogues.flatMap { it.speakers }
     val requiredTakes: Int get() = slots.size
@@ -145,6 +148,7 @@ class TakeRepository(
     private val database: StudioDatabase,
     private val files: StudioFiles,
     private val projects: ProjectRepository,
+    private val roomTones: RoomToneRepository,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val dao = database.projectDao()
@@ -192,6 +196,8 @@ class TakeRepository(
                     parts?.let { (triple, voices) ->
                         SceneTimeline(triple.first, project?.name.orEmpty(), triple.second, triple.third, voices)
                     }
+                }.combine(roomTones.roomTone(projectId, sceneId)) { timeline, roomTone ->
+                    timeline?.copy(roomTone = roomTone)
                 }
             }
         }
@@ -448,7 +454,9 @@ class TakeRepository(
 
     private suspend fun cleanOrphans() {
         val projectIds = dao.getProjects().map { it.id }.toSet()
-        val takeFiles = dao.getAllTakeLocations().map { files.take(it.projectId, it.sceneId, it.take.fileName).path }.toSet()
+        val locations = dao.getAllTakeLocations()
+        val takeFiles = locations.map { files.take(it.projectId, it.sceneId, it.take.fileName).path }.toSet()
+        val takeIds = locations.map { it.take.id }.toSet()
         for (projectDir in files.allProjectDirs()) {
             if (projectDir.name !in projectIds) {
                 projectDir.deleteRecursively()
@@ -467,6 +475,13 @@ class TakeRepository(
                     .forEach { it.delete() }
                 File(sceneDir, "render").listFiles().orEmpty()
                     .filter { it.name != scene.renderFile }
+                    .forEach { it.delete() }
+                // Cleaned copies of deleted takes, and room tones whose recording was cut off.
+                File(sceneDir, "clean").listFiles().orEmpty()
+                    .filter { it.lastModified() < settled && SceneCleaner.takeIdOf(it.name) !in takeIds }
+                    .forEach { it.delete() }
+                File(sceneDir, "roomtone").listFiles { f -> f.name.endsWith(StudioFiles.PARTIAL_SUFFIX) || f.name.endsWith(".tmp") }.orEmpty()
+                    .filter { it.lastModified() < settled }
                     .forEach { it.delete() }
             }
         }

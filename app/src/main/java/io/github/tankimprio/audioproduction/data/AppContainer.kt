@@ -17,6 +17,7 @@ import io.github.tankimprio.audioproduction.audio.EditImporter
 import io.github.tankimprio.audioproduction.audio.Exporter
 import io.github.tankimprio.audioproduction.audio.RecorderEngine
 import io.github.tankimprio.audioproduction.audio.RecordingSession
+import io.github.tankimprio.audioproduction.audio.SceneCleaner
 
 private val Context.userPreferencesDataStore by preferencesDataStore(name = "user_preferences")
 
@@ -43,7 +44,12 @@ class AppContainer(context: Context) {
 
     val projects: ProjectRepository by lazy { ProjectRepository(database, files) }
 
-    val takes: TakeRepository by lazy { TakeRepository(database, files, projects) }
+    val roomTones: RoomToneRepository by lazy { RoomToneRepository(database, files) }
+
+    val takes: TakeRepository by lazy { TakeRepository(database, files, projects, roomTones) }
+
+    /** Removes room noise from a scene's takes with its room tone (cached cleaned copies). */
+    val cleaner: SceneCleaner by lazy { SceneCleaner(files) }
 
     /** One recorder and one player for the whole app: only one recording or playback at a time. */
     val recorder: RecorderEngine by lazy { RecorderEngine(appContext, files) }
@@ -55,7 +61,7 @@ class AppContainer(context: Context) {
     val session: RecordingSession by lazy { RecordingSession(appScope, recorder, importer, takes) }
 
     /** WAV export to files the user picks; one export at a time. */
-    val exporter: Exporter by lazy { Exporter(appContext, appScope, projects, takes) }
+    val exporter: Exporter by lazy { Exporter(appContext, appScope, projects, takes, cleaner) }
 
     /** Edit Studio: saved edits, imports, rendered clips and exports. */
     val edits: EditStore by lazy { EditStore(appContext) }

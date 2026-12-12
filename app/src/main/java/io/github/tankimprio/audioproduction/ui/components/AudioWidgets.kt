@@ -118,9 +118,9 @@ fun zoneLabel(zone: LevelZone): String = stringResource(
 
 /** Scrolling live waveform: one bar per recent block, mirrored around the centre line. */
 @Composable
-fun LiveWaveform(points: List<Float>, color: Color, modifier: Modifier = Modifier, capacity: Int = 160) {
+fun LiveWaveform(points: List<Float>, color: Color, modifier: Modifier = Modifier, capacity: Int = 160, height: Dp = 96.dp) {
     val baseline = MaterialTheme.colorScheme.outlineVariant
-    Canvas(modifier = modifier.fillMaxWidth().height(96.dp)) {
+    Canvas(modifier = modifier.fillMaxWidth().height(height)) {
         val mid = size.height / 2
         drawLine(baseline, Offset(0f, mid), Offset(size.width, mid), strokeWidth = 2f)
         val step = size.width / capacity
@@ -167,7 +167,7 @@ fun StaticWaveform(peaks: FloatArray?, color: Color, modifier: Modifier = Modifi
  * Shows a stop square while recording, with a gentle pulse so the state is obvious.
  */
 @Composable
-fun RecordButton(recording: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun RecordButton(recording: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 88.dp) {
     val pulse = rememberInfiniteTransition(label = "record")
     val alpha by pulse.animateFloat(
         initialValue = 1f,
@@ -178,7 +178,7 @@ fun RecordButton(recording: Boolean, enabled: Boolean, onClick: () -> Unit, modi
     val description = stringResource(if (recording) R.string.cd_stop_recording else R.string.cd_start_recording)
     Box(
         modifier = modifier
-            .size(88.dp)
+            .size(size)
             .border(4.dp, StudioTheme.colors.record.copy(alpha = if (enabled) 0.35f else 0.15f), CircleShape)
             .padding(8.dp),
         contentAlignment = Alignment.Center,
@@ -187,7 +187,7 @@ fun RecordButton(recording: Boolean, enabled: Boolean, onClick: () -> Unit, modi
             onClick = onClick,
             enabled = enabled,
             modifier = Modifier
-                .size(72.dp)
+                .size(size - 16.dp)
                 .alpha(if (recording) alpha else 1f)
                 .semantics { contentDescription = description },
             colors = IconButtonDefaults.filledIconButtonColors(

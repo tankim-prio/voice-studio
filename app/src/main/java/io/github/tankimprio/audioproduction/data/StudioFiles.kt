@@ -11,6 +11,9 @@ import java.io.File
  *     files/studio/projects/<projectId>/images/…
  *     files/studio/projects/<projectId>/scenes/<sceneId>/takes/<takeId>.wav   (originals, never modified)
  *     files/studio/projects/<projectId>/scenes/<sceneId>/render/scene-<time>.wav (confirmed scene)
+ *     files/studio/projects/<projectId>/scenes/<sceneId>/roomtone/room-tone.wav  (the room with nobody speaking)
+ *     files/studio/projects/<projectId>/scenes/<sceneId>/clean/<takeId>_<key>.wav (takes with room noise removed;
+ *                                                                               a cache, made again when needed)
  *     cache/studio/…                                                           (temporary, safe to clear)
  */
 class StudioFiles(context: Context) {
@@ -32,6 +35,10 @@ class StudioFiles(context: Context) {
     fun renderDir(projectId: String, sceneId: String) = File(sceneDir(projectId, sceneId), "render")
 
     fun render(projectId: String, sceneId: String, fileName: String) = File(renderDir(projectId, sceneId), fileName)
+
+    fun roomToneDir(projectId: String, sceneId: String) = File(sceneDir(projectId, sceneId), "roomtone")
+
+    fun cleanDir(projectId: String, sceneId: String) = File(sceneDir(projectId, sceneId), "clean")
 
     fun allProjectDirs(): List<File> = root.listFiles()?.filter { it.isDirectory }.orEmpty()
 

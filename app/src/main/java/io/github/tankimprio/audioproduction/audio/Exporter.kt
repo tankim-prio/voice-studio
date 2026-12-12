@@ -38,6 +38,7 @@ class Exporter(
     private val scope: CoroutineScope,
     private val projects: ProjectRepository,
     private val takes: TakeRepository,
+    private val cleaner: SceneCleaner,
 ) {
     sealed interface Status {
         data class Working(val fraction: Float) : Status
@@ -62,10 +63,11 @@ class Exporter(
 
     /** The complete scene as one file. */
     fun exportScene(timeline: SceneTimeline, uri: Uri, options: ExportOptions) = launchExport {
-        val source = SceneAudio.openScene(timeline, if (options.stereo) 2 else 1)
+        val cleaned = cleaner.prepare(timeline) { report(it * 0.2f) }
+        val source = SceneAudio.openScene(cleaned, if (options.stereo) 2 else 1)
         source.use {
-            val gain = SafetyGain.forPeak(SceneAudio.measurePeakDb(source) { report(it * 0.3f) })
-            write(uri) { out -> SceneAudio.exportWav(source, out, options.settings, gain) { report(0.3f + 0.7f * it) } }
+            val gain = SafetyGain.forPeak(SceneAudio.measurePeakDb(source) { report(0.2f + it * 0.2f) })
+            write(uri) { out -> SceneAudio.exportWav(source, out, options.settings, gain) { report(0.4f + 0.6f * it) } }
         }
         1
     }
@@ -74,7 +76,8 @@ class Exporter(
      * One file per character, all the same length and level, so they line up and add up to the scene mix
      * when placed together in another editor (blueprint Part 15 "Individual Tracks").
      */
-    fun exportTracks(timeline: SceneTimeline, treeUri: Uri, baseName: String, options: ExportOptions) = launchExport {
+    fun exportTracks(source: SceneTimeline, treeUri: Uri, baseName: String, options: ExportOptions) = launchExport {
+        val timeline = cleaner.prepare(source)
         val channels = if (options.stereo) 2 else 1
         val lanes = timeline.lanes
         val steps = lanes.size * 2 + 1
@@ -110,11 +113,15 @@ class Exporter(
         1
     }
 
-    /** Completed scenes of a project in order (used by export and whole-project playback). */
+    /**
+     * Completed scenes of a project in order (used by export and whole-project playback), with the room
+     * noise removed from their takes exactly as in each scene's own preview.
+     */
     suspend fun completedTimelines(projectId: String): List<SceneTimeline> =
         projects.scenes(projectId).first()
             .filter { it.status == WorkStatus.COMPLETED }
             .mapNotNull { takes.timeline(it.id).filterNotNull().first().takeIf { t -> t.isComplete } }
+            .map { cleaner.prepare(it) }
 
     private fun launchExport(block: suspend () -> Int) {
         if (busy) return

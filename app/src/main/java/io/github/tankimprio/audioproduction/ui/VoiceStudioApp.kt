@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +47,7 @@ import androidx.navigation.navArgument
 import io.github.tankimprio.audioproduction.R
 import io.github.tankimprio.audioproduction.data.AppLanguageController
 import io.github.tankimprio.audioproduction.data.AppSettings
+import io.github.tankimprio.audioproduction.data.LocalAppContainer
 import io.github.tankimprio.audioproduction.domain.settings.ThemeMode
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
 import io.github.tankimprio.audioproduction.ui.screens.edit.EditStudioHome
@@ -59,8 +61,10 @@ import io.github.tankimprio.audioproduction.ui.screens.project.SceneScreen
 import io.github.tankimprio.audioproduction.ui.screens.project.ScenesScreen
 import io.github.tankimprio.audioproduction.ui.screens.project.VoiceProfileScreen
 import io.github.tankimprio.audioproduction.ui.screens.record.RecordingStudioScreen
+import io.github.tankimprio.audioproduction.ui.screens.record.RoomToneScreen
 import io.github.tankimprio.audioproduction.ui.screens.timeline.TimelineScreen
 import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
+import kotlinx.coroutines.launch
 
 object Routes {
     const val HOME = "home"
@@ -79,6 +83,12 @@ object Routes {
     const val SPEAKER = "speaker"
     const val RECORD = "scene/{sceneId}/record?dialogue={dialogue}&speaker={speaker}"
     const val TIMELINE = "scene/{sceneId}/timeline"
+    const val NEXT = "next"
+    const val ROOM_TONE = "scene/{sceneId}/room-tone?dialogue={dialogue}&speaker={speaker}&next={next}"
+
+    /** Where the room-tone screen goes when it is done. */
+    const val NEXT_RECORD = "record"
+    const val NEXT_BACK = "back"
     const val VOICE = "project/{projectId}/voice/{characterId}"
     const val EDIT_ID = "editId"
     const val EDIT_TOOL = "tool"
@@ -94,6 +104,11 @@ object Routes {
         if (params.isNotEmpty()) append("?" + params.joinToString("&"))
     }
     fun timeline(sceneId: String) = "scene/$sceneId/timeline"
+    fun roomTone(sceneId: String, next: String, dialogueId: String? = null, characterId: String? = null) = buildString {
+        append("scene/$sceneId/room-tone?next=$next")
+        dialogueId?.let { append("&dialogue=$it") }
+        characterId?.let { append("&speaker=$it") }
+    }
     fun voice(projectId: String, characterId: String) = "project/$projectId/voice/$characterId"
     fun editor(editId: String, tool: String?) = "edit/$editId" + (tool?.let { "?tool=$it" } ?: "")
 
@@ -112,6 +127,7 @@ object Routes {
         SCENE -> R.string.title_scene
         RECORD -> R.string.title_recording
         TIMELINE -> R.string.title_timeline
+        ROOM_TONE -> R.string.title_room_tone
         VOICE -> R.string.title_voice
         else -> Tabs.firstOrNull { it.route == route }?.label ?: R.string.app_name
     }
@@ -139,6 +155,20 @@ fun VoiceStudioApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Routes.HOME
+    val container = LocalAppContainer.current
+    val scope = rememberCoroutineScope()
+
+    // Recording a scene starts with its room tone, once (the user may skip it).
+    fun openRecorder(sceneId: String, dialogueId: String?, characterId: String?) {
+        scope.launch {
+            val route = if (container.roomTones.get(sceneId).needsCapture) {
+                Routes.roomTone(sceneId, Routes.NEXT_RECORD, dialogueId, characterId)
+            } else {
+                Routes.record(sceneId, dialogueId, characterId)
+            }
+            navController.navigate(route)
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -220,7 +250,7 @@ fun VoiceStudioApp(
                 SceneScreen(
                     sceneId = sceneId,
                     onOpenCharacters = { projectId -> navController.navigate(Routes.characters(projectId)) },
-                    onRecord = { dialogueId, characterId -> navController.navigate(Routes.record(sceneId, dialogueId, characterId)) },
+                    onRecord = { dialogueId, characterId -> openRecorder(sceneId, dialogueId, characterId) },
                     onOpenTimeline = { navController.navigate(Routes.timeline(sceneId)) },
                     onOpenScene = { id ->
                         navController.navigate(Routes.scene(id)) { popUpTo(Routes.SCENE) { inclusive = true } }
@@ -241,6 +271,7 @@ fun VoiceStudioApp(
                     sceneId = sceneId,
                     startDialogueId = entry.arguments?.getString(Routes.DIALOGUE_ID),
                     startCharacterId = entry.arguments?.getString(Routes.SPEAKER),
+                    onRoomTone = { navController.navigate(Routes.roomTone(sceneId, Routes.NEXT_BACK)) },
                     onOpenTimeline = {
                         // Came from the timeline: go back to it. Otherwise the timeline replaces the recorder.
                         if (navController.previousBackStackEntry?.destination?.route == Routes.TIMELINE) {
@@ -256,7 +287,31 @@ fun VoiceStudioApp(
                 val sceneId = entry.requireArg(Routes.SCENE_ID)
                 TimelineScreen(
                     sceneId = sceneId,
-                    onRecord = { dialogueId, characterId -> navController.navigate(Routes.record(sceneId, dialogueId, characterId)) },
+                    onRecord = { dialogueId, characterId -> openRecorder(sceneId, dialogueId, characterId) },
+                    onRoomTone = { navController.navigate(Routes.roomTone(sceneId, Routes.NEXT_BACK)) },
+                    onGone = { navController.leave(entry) },
+                )
+            }
+            composable(
+                Routes.ROOM_TONE,
+                arguments = listOf(
+                    navArgument(Routes.SCENE_ID) { type = NavType.StringType },
+                    navArgument(Routes.DIALOGUE_ID) { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument(Routes.SPEAKER) { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument(Routes.NEXT) { type = NavType.StringType; defaultValue = Routes.NEXT_BACK },
+                ),
+            ) { entry ->
+                val sceneId = entry.requireArg(Routes.SCENE_ID)
+                RoomToneScreen(
+                    sceneId = sceneId,
+                    onContinue = {
+                        if (entry.arguments?.getString(Routes.NEXT) == Routes.NEXT_RECORD) {
+                            val record = Routes.record(sceneId, entry.arguments?.getString(Routes.DIALOGUE_ID), entry.arguments?.getString(Routes.SPEAKER))
+                            navController.navigate(record) { popUpTo(Routes.ROOM_TONE) { inclusive = true } }
+                        } else {
+                            navController.leave(entry)
+                        }
+                    },
                     onGone = { navController.leave(entry) },
                 )
             }
