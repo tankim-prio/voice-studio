@@ -1068,4 +1068,5 @@
     <string name="mic_bluetooth">Bluetooth microphone</string>
     <string name="mic_low_quality">low quality</string>
     <string name="mic_external">External microphone</string>
+    <string name="mic_choose">Choose</string>
 </resources>

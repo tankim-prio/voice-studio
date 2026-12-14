@@ -248,7 +248,7 @@ private fun RecordingSettingsCard() {
         ) {
             Text(stringResource(R.string.settings_set_mic), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Text(
-                chosenMic?.let { micName(it) } ?: stringResource(R.string.mic_automatic),
+                chosenMic?.let { micName(it) } ?: stringResource(R.string.mic_choose),
                 style = MaterialTheme.typography.bodyMedium,
                 color = StudioTheme.colors.accent,
                 maxLines = 1,
