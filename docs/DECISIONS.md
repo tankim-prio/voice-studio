@@ -216,3 +216,10 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   once per app start, tap to skip. By day all waveforms (meters, takes, timeline, Edit Studio clips and overview)
   are drawn in the dark text colour #172338 for contrast; the coloured loudness bars stay at night.
 - 2026-12-13 — Owner: the opening animation lasts 3 s.
+
+- 2026-12-14 — Owner: Settings › "Set mic" lists every connected microphone by the name the device reports
+  (phone, wired, USB and now Bluetooth, marked "low quality"); the choice is saved by kind + name (system ids change
+  on re-plug) and used for recording and the mic test; the recorder's ⚙ still changes it for one session. If the
+  chosen mic is removed, a recording stops and keeps its take, and a dialog offers the phone's microphone.
+  Bluetooth input is routed with setCommunicationDevice (Android 12+) or SCO (older); this needs only the normal
+  install-time permissions MODIFY_AUDIO_SETTINGS and BLUETOOTH (≤ Android 11) — no prompt, no network.

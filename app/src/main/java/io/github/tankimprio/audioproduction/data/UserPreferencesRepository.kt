@@ -51,6 +51,8 @@ data class RecordingSettings(
     val trimSilence: Boolean = false,
     val micMode: MicMode = MicMode.NORMAL,
     val autoLevel: Boolean = true,
+    /** The chosen microphone ([io.github.tankimprio.audioproduction.audio.InputDevice.key]); empty = the phone's default. */
+    val mic: String = "",
 )
 
 /** Small user preferences stored on the phone with DataStore (never uploaded anywhere). */
@@ -79,6 +81,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
                 trimSilence = prefs[TRIM_KEY] ?: false,
                 micMode = MicMode.fromStorageId(prefs[MIC_MODE_KEY]),
                 autoLevel = prefs[AUTO_LEVEL_KEY] ?: true,
+                mic = prefs[MIC_KEY].orEmpty(),
             )
         }
         .distinctUntilChanged()
@@ -93,6 +96,10 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setTrimSilence(on: Boolean) {
         dataStore.edit { it[TRIM_KEY] = on }
+    }
+
+    suspend fun setMic(key: String) {
+        dataStore.edit { it[MIC_KEY] = key }
     }
 
     suspend fun setMicMode(mode: MicMode) {
@@ -118,6 +125,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val GAP_KEY = longPreferencesKey("default_gap_ms")
         val TRIM_KEY = booleanPreferencesKey("trim_silence_default")
         val MIC_MODE_KEY = stringPreferencesKey("mic_mode")
+        val MIC_KEY = stringPreferencesKey("mic_device")
         val AUTO_LEVEL_KEY = booleanPreferencesKey("auto_level")
     }
 }

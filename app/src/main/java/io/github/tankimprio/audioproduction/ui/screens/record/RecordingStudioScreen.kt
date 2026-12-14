@@ -1,5 +1,10 @@
 package io.github.tankimprio.audioproduction.ui.screens.record
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import android.media.AudioManager
+import android.media.AudioDeviceInfo
+import android.media.AudioDeviceCallback
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -91,6 +96,21 @@ fun RecordingStudioScreen(
     var deleting by remember { mutableStateOf<Take?>(null) }
     var permissionDenied by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    // The microphone chosen in Settings › Set mic, when it is connected (null = the phone's default).
+    LaunchedEffect(settings.mic) { deviceId = container.recorder.deviceFor(settings.mic)?.id }
+    // The chosen microphone was unplugged: ask whether to use the phone's microphone (owner's decision).
+    var micLost by remember { mutableStateOf(false) }
+    DisposableEffect(deviceId) {
+        val id = deviceId
+        val audio = context.getSystemService(AudioManager::class.java)
+        val callback = object : AudioDeviceCallback() {
+            override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) {
+                if (id != null && removed.any { it.id == id }) micLost = true
+            }
+        }
+        if (id != null) audio.registerAudioDeviceCallback(callback, null)
+        onDispose { audio.unregisterAudioDeviceCallback(callback) }
+    }
 
     // Recording is not allowed in the background (no notification service in V1): leaving the app ends
     // the take, which is saved. Leaving the screen does the same.
@@ -317,6 +337,15 @@ fun RecordingStudioScreen(
     if (showMicTest) {
         MicTestSheet(deviceId = deviceId, onDismiss = { showMicTest = false })
     }
+    if (micLost) {
+        AlertDialog(
+            onDismissRequest = { micLost = false },
+            title = { Text(stringResource(R.string.mic_lost_title)) },
+            text = { Text(stringResource(R.string.mic_lost_body)) },
+            confirmButton = { TextButton(onClick = { micLost = false; deviceId = null }) { Text(stringResource(R.string.action_yes)) } },
+            dismissButton = { TextButton(onClick = { micLost = false }) { Text(stringResource(R.string.action_no)) } },
+        )
+    }
     deleting?.let { take ->
         ConfirmDeleteDialog(
             title = stringResource(R.string.take_delete_title, takeNumber(take.number)),
@@ -424,9 +453,22 @@ fun sourceLabel(source: String): String = stringResource(
     },
 )
 
-/** Choose the built-in, wired or USB microphone (Bluetooth is left out: it is low quality for recording). */
+/** A microphone's name as the device reports it (owner's decision); Bluetooth is marked low quality. */
 @Composable
-private fun MicChooserSheet(
+internal fun micName(device: InputDevice): String {
+    val name = device.productName.trim()
+    return when (device.kind) {
+        InputDevice.Kind.BUILT_IN -> stringResource(R.string.mic_built_in) + if (name.isEmpty()) "" else " · $name"
+        InputDevice.Kind.WIRED -> name.ifEmpty { stringResource(R.string.mic_wired) }
+        InputDevice.Kind.USB -> name.ifEmpty { stringResource(R.string.mic_usb_plain) }
+        InputDevice.Kind.BLUETOOTH -> name.ifEmpty { stringResource(R.string.mic_bluetooth) } + " · " + stringResource(R.string.mic_low_quality)
+        InputDevice.Kind.OTHER -> name
+    }
+}
+
+/** Choose any connected microphone: built-in, wired, USB or Bluetooth. */
+@Composable
+internal fun MicChooserSheet(
     devices: List<InputDevice>,
     selected: Int?,
     onSelect: (Int?) -> Unit,
@@ -435,20 +477,7 @@ private fun MicChooserSheet(
 ) {
     FormSheet(title = stringResource(R.string.mic_choose_title), onDismiss = onDismiss) {
         ChoiceRow(stringResource(R.string.mic_automatic), selected == null, { onSelect(null) })
-        devices.forEach { device ->
-            val name = when (device.kind) {
-                InputDevice.Kind.BUILT_IN -> stringResource(R.string.mic_built_in)
-                InputDevice.Kind.WIRED -> stringResource(R.string.mic_wired)
-                InputDevice.Kind.USB -> stringResource(R.string.mic_usb, device.productName)
-                InputDevice.Kind.OTHER -> device.productName
-            }
-            ChoiceRow(name, selected == device.id, { onSelect(device.id) })
-        }
-        Text(
-            stringResource(R.string.mic_choose_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        devices.forEach { device -> ChoiceRow(micName(device), selected == device.id, { onSelect(device.id) }) }
         QuietButton(
             text = stringResource(R.string.record_mic_test),
             icon = StudioIcons.Headphones,

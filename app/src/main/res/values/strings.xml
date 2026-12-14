@@ -288,8 +288,6 @@
     <string name="mic_automatic">Automatic (recommended)</string>
     <string name="mic_built_in">Phone microphone</string>
     <string name="mic_wired">Wired headset microphone</string>
-    <string name="mic_usb">USB microphone: %1$s</string>
-    <string name="mic_choose_note">Bluetooth microphones are not offered: they record in low quality.</string>
     <string name="mic_test_title">Microphone &amp; room test</string>
     <string name="mic_test_intro">First stay quiet for 3 seconds so the room can be measured, then speak normally for 5 seconds, as you would in a scene.</string>
     <string name="mic_test_stay_quiet">Stay quiet…</string>
@@ -1061,4 +1059,12 @@
     <string name="cd_pause_dialogue">Pause %1$s</string>
     <string name="cd_save_scene_wav">Save the scene as WAV</string>
     <string name="ed_tap_to_add">tap clips to add</string>
+    <string name="settings_set_mic">Set mic</string>
+    <string name="mic_lost_title">Mic disconnected</string>
+    <string name="mic_lost_body">Use the phone\'s microphone?</string>
+    <string name="action_yes">Yes</string>
+    <string name="action_no">No</string>
+    <string name="mic_usb_plain">USB microphone</string>
+    <string name="mic_bluetooth">Bluetooth microphone</string>
+    <string name="mic_low_quality">low quality</string>
 </resources>

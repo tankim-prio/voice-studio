@@ -284,8 +284,6 @@
     <string name="mic_automatic">স্বয়ংক্রিয় (প্রস্তাবিত)</string>
     <string name="mic_built_in">ফোনের মাইক্রোফোন</string>
     <string name="mic_wired">তারযুক্ত হেডসেটের মাইক্রোফোন</string>
-    <string name="mic_usb">USB মাইক্রোফোন: %1$s</string>
-    <string name="mic_choose_note">ব্লুটুথ মাইক্রোফোন দেখানো হয় না: এগুলো কম মানে রেকর্ড করে।</string>
     <string name="mic_test_title">মাইক্রোফোন ও ঘরের টেস্ট</string>
     <string name="mic_test_intro">প্রথমে ৩ সেকেন্ড চুপ থাকুন যাতে ঘরের শব্দ মাপা যায়, তারপর সিনের মতো স্বাভাবিকভাবে ৫ সেকেন্ড কথা বলুন।</string>
     <string name="mic_test_stay_quiet">চুপ থাকুন…</string>
@@ -1057,4 +1055,12 @@
     <string name="cd_pause_dialogue">%1$s থামান</string>
     <string name="cd_save_scene_wav">সিনটি WAV হিসেবে সেভ করুন</string>
     <string name="ed_tap_to_add">আরও ক্লিপে ট্যাপ করুন</string>
+    <string name="settings_set_mic">মাইক সেট</string>
+    <string name="mic_lost_title">মাইক খুলে গেছে</string>
+    <string name="mic_lost_body">ফোনের মাইক ব্যবহার করবেন?</string>
+    <string name="action_yes">হ্যাঁ</string>
+    <string name="action_no">না</string>
+    <string name="mic_usb_plain">USB মাইক</string>
+    <string name="mic_bluetooth">Bluetooth মাইক</string>
+    <string name="mic_low_quality">কম মান</string>
 </resources>

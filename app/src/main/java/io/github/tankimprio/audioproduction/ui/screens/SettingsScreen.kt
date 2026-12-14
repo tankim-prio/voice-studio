@@ -23,6 +23,11 @@ import io.github.tankimprio.audioproduction.ui.components.QuietButton
 import io.github.tankimprio.audioproduction.ui.components.StudioCard
 import io.github.tankimprio.audioproduction.ui.components.StudioChip
 import io.github.tankimprio.audioproduction.ui.screens.record.MicTestSheet
+import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
+import io.github.tankimprio.audioproduction.ui.screens.record.micName
+import io.github.tankimprio.audioproduction.ui.screens.record.MicChooserSheet
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.clickable
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -227,12 +232,30 @@ private fun RecordingSettingsCard() {
     val prefs = container.userPreferences
     val recording by prefs.recording.collectAsStateWithLifecycle(RecordingSettings())
     var micTest by remember { mutableStateOf(false) }
+    var micChooser by remember { mutableStateOf(false) }
     StudioCard(Modifier.fillMaxWidth()) {
         SwitchLine(
             title = stringResource(R.string.settings_countdown),
             checked = recording.countdown,
             onChange = { on -> container.appScope.launch { prefs.setCountdown(on) } },
         )
+        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        // Set mic (owner's decision): every connected microphone by its own name; the choice is remembered.
+        val chosenMic = remember(recording.mic, micChooser) { container.recorder.deviceFor(recording.mic) }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { micChooser = true },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.settings_set_mic), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(
+                chosenMic?.let { micName(it) } ?: stringResource(R.string.mic_automatic),
+                style = MaterialTheme.typography.bodyMedium,
+                color = StudioTheme.colors.accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 12.dp).weight(1f, fill = false),
+            )
+        }
         HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
         // Normal is the default (owner's decision): the raw studio input is too quiet on many phones.
         Text(stringResource(R.string.settings_mic_mode), style = MaterialTheme.typography.bodyLarge)
@@ -272,7 +295,17 @@ private fun RecordingSettingsCard() {
             modifier = Modifier.fillMaxWidth(),
         )
     }
-    if (micTest) MicTestSheet(deviceId = null, onDismiss = { micTest = false })
+    if (micChooser) {
+        val devices = remember { container.recorder.inputDevices() }
+        MicChooserSheet(
+            devices = devices,
+            selected = devices.firstOrNull { it.key == recording.mic }?.id,
+            onSelect = { id -> container.appScope.launch { prefs.setMic(devices.firstOrNull { it.id == id }?.key.orEmpty()) } },
+            onMicTest = { micChooser = false; micTest = true },
+            onDismiss = { micChooser = false },
+        )
+    }
+    if (micTest) MicTestSheet(deviceId = container.recorder.deviceFor(recording.mic)?.id, onDismiss = { micTest = false })
 }
 
 @Composable

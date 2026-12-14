@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
@@ -18,6 +19,9 @@ import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.NoiseSuppressor
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.core.content.ContextCompat
 import io.github.tankimprio.audioproduction.data.MicMode
 import io.github.tankimprio.audioproduction.data.StudioFiles
@@ -42,7 +46,10 @@ import java.io.IOException
 
 /** A microphone the user can choose (blueprint Part 28: internal, wired, USB where the phone allows). */
 data class InputDevice(val id: Int, val kind: Kind, val productName: String) {
-    enum class Kind { BUILT_IN, WIRED, USB, OTHER }
+    enum class Kind { BUILT_IN, WIRED, USB, BLUETOOTH, OTHER }
+
+    /** Stable key for the saved choice: the system id changes every time a device is plugged in. */
+    val key: String get() = "$kind:$productName"
 }
 
 /** Why a recording stopped by itself. The take recorded so far is always kept. */
@@ -131,11 +138,15 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
                 AudioDeviceInfo.TYPE_BUILTIN_MIC -> InputDevice.Kind.BUILT_IN
                 AudioDeviceInfo.TYPE_WIRED_HEADSET -> InputDevice.Kind.WIRED
                 AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_ACCESSORY -> InputDevice.Kind.USB
-                // Bluetooth microphones use a narrow phone-call channel (8–16 kHz): not offered for studio takes.
+                // Bluetooth microphones use a narrow phone-call channel (8–16 kHz): offered, marked low quality.
+                AudioDeviceInfo.TYPE_BLUETOOTH_SCO, TYPE_BLE_HEADSET -> InputDevice.Kind.BLUETOOTH
                 else -> return@mapNotNull null
             }
             InputDevice(d.id, kind, d.productName?.toString().orEmpty())
         }.distinctBy { it.kind to it.productName }
+
+    /** The connected device for a saved choice ([InputDevice.key]), or null for the phone's default microphone. */
+    fun deviceFor(key: String): InputDevice? = if (key.isEmpty()) null else inputDevices().firstOrNull { it.key == key }
 
     /**
      * Opens the microphone for the live meter only. Does nothing without the microphone permission or
@@ -174,8 +185,12 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
         val opened = openRecord() ?: return@withContext StartResult.Failed(StartResult.Reason.MIC_UNAVAILABLE)
         val (audioRecord, chosenSetup) = opened
         deviceId?.let { id ->
-            audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.id == id }?.let { audioRecord.preferredDevice = it }
+            audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.id == id }?.let { device ->
+                if (device.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || device.type == TYPE_BLE_HEADSET) startBluetooth()
+                audioRecord.preferredDevice = device
+            }
         }
+        activeDeviceId = deviceId
         // NORMAL leaves the phone's own processing as the phone sets it, like other recording apps.
         effects = if (micMode == MicMode.STUDIO) disablePlatformEffects(audioRecord.audioSessionId) else emptyList()
         try {
@@ -206,6 +221,7 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
         if (file != null) {
             requestFocus()
             registerNoisy()
+            audioManager.registerAudioDeviceCallback(deviceCallback, Handler(Looper.getMainLooper()))
         }
         thread = Thread({ loop(audioRecord, chosenSetup) }, "voice-recorder").apply {
             priority = Thread.MAX_PRIORITY
@@ -253,6 +269,9 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
         writer = null
         abandonFocus()
         unregisterNoisy()
+        audioManager.unregisterAudioDeviceCallback(deviceCallback)
+        stopBluetooth()
+        activeDeviceId = null
         val finished = Recording(finishedFile, report ?: return@withContext null, setup ?: return@withContext null, interruption)
         _live.value = RecorderLive(interruption = interruption)
         finished
@@ -425,6 +444,49 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
         }
     }
 
+    /** The chosen microphone was unplugged or switched off: stop and keep the take (like unplugged headphones). */
+    private var activeDeviceId: Int? = null
+    private val deviceCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) {
+            val id = activeDeviceId ?: return
+            if (removed.any { it.id == id }) interrupt(Interruption.HEADSET_UNPLUGGED)
+        }
+    }
+
+    // A Bluetooth microphone only sends sound while the phone-call audio link is open.
+    private var bluetoothOn = false
+
+    private fun startBluetooth() {
+        bluetoothOn = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val device = audioManager.availableCommunicationDevices
+                    .firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == TYPE_BLE_HEADSET }
+                device != null && audioManager.setCommunicationDevice(device)
+            } else {
+                @Suppress("DEPRECATION")
+                audioManager.startBluetoothSco()
+                @Suppress("DEPRECATION")
+                audioManager.isBluetoothScoOn = true
+                true
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun stopBluetooth() {
+        if (!bluetoothOn) return
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                audioManager.clearCommunicationDevice()
+            } else {
+                @Suppress("DEPRECATION")
+                audioManager.isBluetoothScoOn = false
+                @Suppress("DEPRECATION")
+                audioManager.stopBluetoothSco()
+            }
+        }
+        bluetoothOn = false
+    }
+
     private fun registerNoisy() {
         // A system broadcast: delivered even though the receiver is not exported to other apps.
         ContextCompat.registerReceiver(
@@ -442,6 +504,8 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
     }
 
     companion object {
+        /** AudioDeviceInfo.TYPE_BLE_HEADSET (Android 12+), as a number so older phones compile the same code. */
+        private const val TYPE_BLE_HEADSET = 26
         const val WAVE_POINTS = 160
     }
 }
