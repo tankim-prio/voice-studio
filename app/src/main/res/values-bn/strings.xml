@@ -1063,4 +1063,5 @@
     <string name="mic_usb_plain">USB মাইক</string>
     <string name="mic_bluetooth">Bluetooth মাইক</string>
     <string name="mic_low_quality">কম মান</string>
+    <string name="mic_external">বাইরের মাইক</string>
 </resources>

@@ -324,9 +324,8 @@ fun RecordingStudioScreen(
     }
     if (showMics) {
         MicChooserSheet(
-            devices = remember { container.recorder.inputDevices() },
-            selected = deviceId,
-            onSelect = { deviceId = it },
+            isSelected = { it?.id == deviceId },
+            onSelect = { deviceId = it?.id },
             onMicTest = {
                 showMics = false
                 showMicTest = true
@@ -461,23 +460,35 @@ internal fun micName(device: InputDevice): String {
         InputDevice.Kind.BUILT_IN -> stringResource(R.string.mic_built_in) + if (name.isEmpty()) "" else " · $name"
         InputDevice.Kind.WIRED -> name.ifEmpty { stringResource(R.string.mic_wired) }
         InputDevice.Kind.USB -> name.ifEmpty { stringResource(R.string.mic_usb_plain) }
-        InputDevice.Kind.BLUETOOTH -> name.ifEmpty { stringResource(R.string.mic_bluetooth) } + " · " + stringResource(R.string.mic_low_quality)
-        InputDevice.Kind.OTHER -> name
+        InputDevice.Kind.BLUETOOTH -> stringResource(R.string.mic_bluetooth) + (if (name.isEmpty()) "" else " · $name") + " · " + stringResource(R.string.mic_low_quality)
+        InputDevice.Kind.OTHER -> name.ifEmpty { stringResource(R.string.mic_external) }
     }
 }
 
 /** Choose any connected microphone: built-in, wired, USB or Bluetooth. */
 @Composable
 internal fun MicChooserSheet(
-    devices: List<InputDevice>,
-    selected: Int?,
-    onSelect: (Int?) -> Unit,
+    isSelected: (InputDevice?) -> Boolean,
+    onSelect: (InputDevice?) -> Unit,
     onMicTest: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val recorder = LocalAppContainer.current.recorder
+    val context = LocalContext.current
+    // The list follows plugging in and unplugging while it is open.
+    var devices by remember { mutableStateOf(recorder.inputDevices()) }
+    DisposableEffect(recorder) {
+        val audio = context.getSystemService(AudioManager::class.java)
+        val callback = object : AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) { devices = recorder.inputDevices() }
+            override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) { devices = recorder.inputDevices() }
+        }
+        audio.registerAudioDeviceCallback(callback, null)
+        onDispose { audio.unregisterAudioDeviceCallback(callback) }
+    }
     FormSheet(title = stringResource(R.string.mic_choose_title), onDismiss = onDismiss) {
-        ChoiceRow(stringResource(R.string.mic_automatic), selected == null, { onSelect(null) })
-        devices.forEach { device -> ChoiceRow(micName(device), selected == device.id, { onSelect(device.id) }) }
+        ChoiceRow(stringResource(R.string.mic_automatic), isSelected(null), { onSelect(null) })
+        devices.forEach { device -> ChoiceRow(micName(device), isSelected(device), { onSelect(device) }) }
         QuietButton(
             text = stringResource(R.string.record_mic_test),
             icon = StudioIcons.Headphones,

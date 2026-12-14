@@ -296,11 +296,9 @@ private fun RecordingSettingsCard() {
         )
     }
     if (micChooser) {
-        val devices = remember { container.recorder.inputDevices() }
         MicChooserSheet(
-            devices = devices,
-            selected = devices.firstOrNull { it.key == recording.mic }?.id,
-            onSelect = { id -> container.appScope.launch { prefs.setMic(devices.firstOrNull { it.id == id }?.key.orEmpty()) } },
+            isSelected = { (it?.key ?: "") == recording.mic },
+            onSelect = { device -> container.appScope.launch { prefs.setMic(device?.key.orEmpty()) } },
             onMicTest = { micChooser = false; micTest = true },
             onDismiss = { micChooser = false },
         )

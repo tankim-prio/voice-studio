@@ -140,7 +140,12 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
                 AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_ACCESSORY -> InputDevice.Kind.USB
                 // Bluetooth microphones use a narrow phone-call channel (8–16 kHz): offered, marked low quality.
                 AudioDeviceInfo.TYPE_BLUETOOTH_SCO, TYPE_BLE_HEADSET -> InputDevice.Kind.BLUETOOTH
-                else -> return@mapNotNull null
+                // Phone-internal sources are not microphones.
+                AudioDeviceInfo.TYPE_TELEPHONY, AudioDeviceInfo.TYPE_FM_TUNER, AudioDeviceInfo.TYPE_TV_TUNER,
+                AudioDeviceInfo.TYPE_REMOTE_SUBMIX, AudioDeviceInfo.TYPE_BUS, AudioDeviceInfo.TYPE_IP, TYPE_ECHO_REFERENCE,
+                -> return@mapNotNull null
+                // Any other input the phone reports (line-in, digital, dock, unknown USB audio…) is shown by its name.
+                else -> InputDevice.Kind.OTHER
             }
             InputDevice(d.id, kind, d.productName?.toString().orEmpty())
         }.distinctBy { it.kind to it.productName }
@@ -506,6 +511,9 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
     companion object {
         /** AudioDeviceInfo.TYPE_BLE_HEADSET (Android 12+), as a number so older phones compile the same code. */
         private const val TYPE_BLE_HEADSET = 26
+
+        /** AudioDeviceInfo.TYPE_ECHO_REFERENCE (Android 12+): an internal source, never a microphone. */
+        private const val TYPE_ECHO_REFERENCE = 28
         const val WAVE_POINTS = 160
     }
 }

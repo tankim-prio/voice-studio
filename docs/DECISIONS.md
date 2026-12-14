@@ -223,3 +223,4 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   chosen mic is removed, a recording stops and keeps its take, and a dialog offers the phone's microphone.
   Bluetooth input is routed with setCommunicationDevice (Android 12+) or SCO (older); this needs only the normal
   install-time permissions MODIFY_AUDIO_SETTINGS and BLUETOOTH (≤ Android 11) — no prompt, no network.
+- 2026-12-14 — Set mic shows every input the phone reports (line-in, digital, unknown USB audio as "External microphone"), refreshes live while open, and labels Bluetooth as "Bluetooth · name · low quality".
