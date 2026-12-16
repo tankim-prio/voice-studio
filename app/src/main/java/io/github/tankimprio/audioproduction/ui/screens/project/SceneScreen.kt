@@ -542,6 +542,12 @@ private fun DialogueRow(
                     )
                 }
             }
+            // Straight into recording this dialogue: its first speaker still without a take, else the first one.
+            (slots.firstOrNull { it.takes.isEmpty() } ?: slots.firstOrNull())?.let { slot ->
+                IconButton(onClick = { onRecord(slot.character.id) }) {
+                    Icon(StudioIcons.Mic, contentDescription = stringResource(R.string.cd_record_dialogue, number))
+                }
+            }
             OverflowMenu(
                 actions = listOf(
                     MenuAction(stringResource(R.string.action_edit), StudioIcons.Edit, onClick = onEdit),

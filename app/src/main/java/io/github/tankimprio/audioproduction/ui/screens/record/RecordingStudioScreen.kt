@@ -215,6 +215,8 @@ fun RecordingStudioScreen(
     val savedCleanly = outcome is RecordingSession.Outcome.Saved &&
         outcome.interruption == null && outcome.findings.all { it == TakeFinding.GOOD_LEVEL }
     val chosen = slot.selected
+    // The next speaker without a take: after this one first, then from the start.
+    val nextOpen = (slots.drop(index + 1) + slots.take(index)).firstOrNull { it.takes.isEmpty() }
     val chosenKey = chosen?.let(::takeKey)
 
     // One screen, no page scrolling (owner's decision): only the script scrolls inside itself when long.
@@ -224,7 +226,7 @@ fun RecordingStudioScreen(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SceneLine(timeline = timeline, index = index)
+        SceneLine(timeline = timeline, index = index, onTimeline = onOpenTimeline.takeIf { timeline.isComplete && idle })
         SpeakerCard(
             slot = slot,
             mode = dialogue.mode,
@@ -275,12 +277,6 @@ fun RecordingStudioScreen(
                     WorkProgress(stringResource(R.string.import_working), sessionState.importProgress)
                 }
             outcome != null && !savedCleanly -> OutcomeStrip(outcome)
-            // Every speaker is recorded: the next step is the timeline (owner's request).
-            timeline.isComplete && idle -> ActionButton(
-                text = stringResource(R.string.record_next_step, timeline.requiredTakes),
-                onClick = onOpenTimeline,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
 
         RecorderControls(
@@ -289,14 +285,15 @@ fun RecordingStudioScreen(
             countdown = countdown,
             busy = sessionState.busy,
             canGoBack = index > 0 && idle,
-            // Next opens only once this speaker has a take (owner's rule); the last one leads to the timeline.
-            canGoOn = idle && slot.takes.isNotEmpty() && (index < slots.lastIndex || timeline.isComplete),
-            nextIsTimeline = index == slots.lastIndex && timeline.isComplete,
+            // Next opens only once this speaker has a take (owner's rule). It goes to the next speaker still
+            // without a take; once every speaker is recorded it goes straight to the timeline (owner's decision).
+            canGoOn = idle && slot.takes.isNotEmpty() && (nextOpen != null || timeline.isComplete),
+            nextIsTimeline = nextOpen == null && timeline.isComplete,
             onPrevious = { goTo(slots[index - 1]) },
             onPause = { if (live.paused) session.resume() else session.pause() },
             onRecord = ::onRecordPressed,
             onMicTest = { showMicTest = true },
-            onNext = { if (index < slots.lastIndex) goTo(slots[index + 1]) else onOpenTimeline() },
+            onNext = { nextOpen?.let(::goTo) ?: onOpenTimeline() },
         )
     }
 

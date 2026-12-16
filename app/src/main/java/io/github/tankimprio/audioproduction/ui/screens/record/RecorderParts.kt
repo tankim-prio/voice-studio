@@ -1,5 +1,7 @@
 package io.github.tankimprio.audioproduction.ui.screens.record
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,7 +73,7 @@ import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
  * gets the room (it was squeezed to "S…" next to longer text); the next step is a button of its own.
  */
 @Composable
-internal fun SceneLine(timeline: SceneTimeline, index: Int) {
+internal fun SceneLine(timeline: SceneTimeline, index: Int, onTimeline: (() -> Unit)? = null) {
     val fraction = timeline.recordedTakes.toFloat() / timeline.requiredTakes.coerceAtLeast(1)
     val progressText = stringResource(R.string.record_progress, timeline.recordedTakes, timeline.requiredTakes)
     StudioCard(Modifier.fillMaxWidth(), padding = 10.dp) {
@@ -90,6 +92,19 @@ internal fun SceneLine(timeline: SceneTimeline, index: Int) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
+            // Every speaker is recorded: the way to the timeline sits in this corner (owner's decision).
+            if (onTimeline != null) {
+                Text(
+                    stringResource(R.string.record_timeline),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = StudioTheme.colors.onAction,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .background(StudioTheme.colors.action, RoundedCornerShape(50))
+                        .clickable(role = Role.Button, onClick = onTimeline)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
         }
         LinearProgressIndicator(
             progress = { fraction },

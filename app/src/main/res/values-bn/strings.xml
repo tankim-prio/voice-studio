@@ -477,7 +477,6 @@
     <string name="noise_cleaning">পেছনের শব্দ সরানো হচ্ছে…</string>
 
     <string name="cd_previous_speaker">আগের বক্তা</string>
-    <string name="record_next_step">সব %1$d টা রেকর্ড শেষ · পরের ধাপ: টাইমলাইন ›</string>
     <string name="cd_open_timeline">পরের ধাপ: টাইমলাইন খুলুন</string>
     <string name="cd_next_speaker">পরের বক্তা</string>
     <string name="cd_play_take">%1$s চালান</string>
@@ -1051,6 +1050,7 @@
     <string name="result_short_level">অটো ভলিউম</string>
     <string name="result_short_level_off">রেকর্ডের ভলিউম</string>
     <string name="result_short_takes">%1$dটি টেক</string>
+    <string name="cd_record_dialogue">%1$s রেকর্ড করুন</string>
     <string name="cd_play_dialogue">%1$s চালান</string>
     <string name="cd_pause_dialogue">%1$s থামান</string>
     <string name="cd_save_scene_wav">সিনটি WAV হিসেবে সেভ করুন</string>
@@ -1065,4 +1065,6 @@
     <string name="mic_low_quality">কম মান</string>
     <string name="mic_external">বাইরের মাইক</string>
     <string name="mic_choose">বাছুন</string>
+    <string name="record_timeline">টাইমলাইন ›</string>
+    <string name="room_tone_capture">নয়েজ নিন</string>
 </resources>

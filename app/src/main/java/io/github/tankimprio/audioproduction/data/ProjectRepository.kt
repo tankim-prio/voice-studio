@@ -568,12 +568,22 @@ class ProjectRepository(
         }
 
     /** How many takes would be deleted if these speakers were removed from the dialogue (for the warning). */
-    suspend fun takesLostBySaving(dialogueId: String, keptSpeakerIds: List<String>): Int =
-        dao.getTakesForDialogue(dialogueId).count { it.characterId !in keptSpeakerIds }
+    suspend fun takesLostBySaving(dialogueId: String, keptSpeakerIds: List<String>): Int {
+        val handed = handOver(dao.getSpeakers(dialogueId).map { it.characterId }, keptSpeakerIds)
+        return dao.getTakesForDialogue(dialogueId).count { it.characterId !in keptSpeakerIds && it.characterId !in handed }
+    }
+
+    /**
+     * Owner's decision: changing a dialogue's speaker keeps the recorded audio. Each removed speaker hands its
+     * takes and timeline settings to a newly added speaker, in order (e.g. Rakib → Prio). Only removed speakers
+     * left without a new one lose their takes.
+     */
+    private fun handOver(oldSpeakers: List<String>, newSpeakers: List<String>): Map<String, String> =
+        oldSpeakers.filter { it !in newSpeakers }.zip(newSpeakers.filter { it !in oldSpeakers }).toMap()
 
     /**
      * Creates a dialogue at the end of the scene when [id] is null, otherwise updates it. Speakers who stay
-     * keep their takes and timeline settings; takes of removed speakers are deleted (the UI warns first).
+     * keep their takes and timeline settings; a removed speaker hands them to a new one ([handOver]), others are deleted (the UI warns first).
      */
     suspend fun saveDialogue(
         sceneId: String,
@@ -605,8 +615,12 @@ class ProjectRepository(
                 dialogue.id
             } else {
                 dao.updateDialogue(existing.copy(mode = mode.storageId, script = cleanScript, updatedAt = now))
-                val current = dao.getSpeakers(existing.id).associateBy { it.characterId }
+                val ordered = dao.getSpeakers(existing.id)
+                val current = ordered.associateBy { it.characterId }
+                val handed = handOver(ordered.map { it.characterId }, speakers)
+                val inheritedFrom = handed.entries.associate { (from, to) -> to to current.getValue(from) }
                 current.keys.filter { it !in speakers }.forEach { removed ->
+                    handed[removed]?.let { to -> dao.moveTakes(existing.id, removed, to) }
                     dao.getTakesForSpeaker(existing.id, removed).forEach { take ->
                         dao.deleteTake(take.id)
                         removedFiles += files.take(scene.projectId, sceneId, take.fileName)
@@ -617,7 +631,13 @@ class ProjectRepository(
                     if (characterId in current) {
                         dao.setSpeakerPosition(existing.id, characterId, position)
                     } else {
-                        dao.insertSpeakers(listOf(DialogueSpeakerEntity(existing.id, characterId, position)))
+                        val settings = inheritedFrom[characterId]
+                        dao.insertSpeakers(
+                            listOf(
+                                settings?.copy(characterId = characterId, position = position)
+                                    ?: DialogueSpeakerEntity(existing.id, characterId, position),
+                            ),
+                        )
                     }
                 }
                 if (current.keys != speakers.toSet()) dao.unconfirmScene(sceneId)

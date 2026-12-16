@@ -224,3 +224,10 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
   Bluetooth input is routed with setCommunicationDevice (Android 12+) or SCO (older); this needs only the normal
   install-time permissions MODIFY_AUDIO_SETTINGS and BLUETOOTH (≤ Android 11) — no prompt, no network.
 - 2026-12-14 — Set mic shows every input the phone reports (line-in, digital, unknown USB audio as "External microphone"), refreshes live while open, and labels Bluetooth as "Bluetooth · name · low quality".
+
+## Scene flow refinements (owner, 2026-12-16)
+- Changing a dialogue's speaker hands the old speaker's takes to the new one (no takes lost, no warning).
+- When every dialogue is recorded, Next and a small top "Timeline ›" button go straight to the timeline; the bottom bar is gone.
+- The room-tone step offers "Capture noise" to record the room again.
+- The result screen shows Done only after the scene is saved; Save and More options then step aside.
+- Each dialogue on the scene screen has a mic button that opens recording for it.

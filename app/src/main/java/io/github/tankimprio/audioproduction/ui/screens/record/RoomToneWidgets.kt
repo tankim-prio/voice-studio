@@ -120,12 +120,21 @@ fun RoomToneCard(
                     StudioChip(noiseLevelLabel(level), tone.level == level, { onLevel(level) })
                 }
             }
-            QuietButton(
-                text = stringResource(if (listening) R.string.room_tone_stop_listening else R.string.room_tone_listen),
-                icon = if (listening) StudioIcons.Pause else StudioIcons.Play,
-                onClick = onListen,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            )
+            // Listen, and capture the room noise again when it was forgotten or the room changed (owner's request).
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuietButton(
+                    text = stringResource(if (listening) R.string.room_tone_stop_listening else R.string.room_tone_listen),
+                    icon = if (listening) StudioIcons.Pause else StudioIcons.Play,
+                    onClick = onListen,
+                    modifier = Modifier.weight(1f),
+                )
+                QuietButton(
+                    text = stringResource(R.string.room_tone_capture),
+                    icon = StudioIcons.Mic,
+                    onClick = onRecord,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         } else {
             // No room tone yet (older scenes): the only way to get one.
             QuietButton(

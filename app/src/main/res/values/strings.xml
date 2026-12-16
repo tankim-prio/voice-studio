@@ -481,7 +481,6 @@
     <string name="noise_cleaning">Removing background noise…</string>
 
     <string name="cd_previous_speaker">Previous speaker</string>
-    <string name="record_next_step">All %1$d recorded · Next: Timeline ›</string>
     <string name="cd_open_timeline">Next step: open the timeline</string>
     <string name="cd_next_speaker">Next speaker</string>
     <string name="cd_play_take">Play %1$s</string>
@@ -1055,6 +1054,7 @@
     <string name="result_short_level">Auto volume</string>
     <string name="result_short_level_off">Volume as recorded</string>
     <string name="result_short_takes">%1$d takes</string>
+    <string name="cd_record_dialogue">Record %1$s</string>
     <string name="cd_play_dialogue">Play %1$s</string>
     <string name="cd_pause_dialogue">Pause %1$s</string>
     <string name="cd_save_scene_wav">Save the scene as WAV</string>
@@ -1069,4 +1069,6 @@
     <string name="mic_low_quality">low quality</string>
     <string name="mic_external">External microphone</string>
     <string name="mic_choose">Choose</string>
+    <string name="record_timeline">Timeline ›</string>
+    <string name="room_tone_capture">Capture noise</string>
 </resources>

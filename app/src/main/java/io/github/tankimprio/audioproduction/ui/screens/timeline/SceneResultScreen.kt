@@ -196,7 +196,8 @@ fun SceneResultScreen(sceneId: String, onBackToTimeline: () -> Unit, onDone: (pr
                         )
                         else -> Unit
                     }
-                    ActionButton(
+                    // Once the file is saved, Save gives way to Done at the bottom (owner's decision).
+                    if (status !is Exporter.Status.Done) ActionButton(
                         text = stringResource(R.string.result_save),
                         enabled = timeline.isComplete && render != null && status !is Exporter.Status.Working,
                         onClick = {
@@ -207,7 +208,7 @@ fun SceneResultScreen(sceneId: String, onBackToTimeline: () -> Unit, onDone: (pr
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QuietButton(
+                        if (status !is Exporter.Status.Done) QuietButton(
                             text = stringResource(R.string.result_more_options),
                             onClick = {
                                 savedUri = null
@@ -236,16 +237,17 @@ fun SceneResultScreen(sceneId: String, onBackToTimeline: () -> Unit, onDone: (pr
                 }
             }
         }
-        // Done: back to the project's scene list (owner's decision).
-        ActionButton(
-            text = stringResource(R.string.action_done),
-            onClick = {
-                player.stop()
-                onDone(scene.projectId)
-            },
-            enabled = status !is Exporter.Status.Working,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-        )
+        // Done appears only after the scene is saved, and leads back to the project's scene list (owner's decision).
+        if (status is Exporter.Status.Done) {
+            ActionButton(
+                text = stringResource(R.string.action_done),
+                onClick = {
+                    player.stop()
+                    onDone(scene.projectId)
+                },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        }
     }
 
     if (moreOptions) {
