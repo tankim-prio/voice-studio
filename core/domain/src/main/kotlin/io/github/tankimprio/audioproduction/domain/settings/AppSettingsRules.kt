@@ -38,6 +38,22 @@ enum class AppLanguage(val tag: String?) {
 }
 
 /**
+ * The three text sizes the owner chose for Settings (Small / Medium / Large). Stored as a percent, so
+ * older saved values still work: they show as the nearest of the three.
+ */
+enum class TextSize(val percent: Int) {
+    SMALL(90),
+    MEDIUM(100),
+    LARGE(120),
+    ;
+
+    companion object {
+        fun fromPercent(percent: Int?): TextSize =
+            if (percent == null) MEDIUM else entries.minBy { kotlin.math.abs(it.percent - percent) }
+    }
+}
+
+/**
  * App-wide text size in percent (blueprint Part 16 and Part 41): 85–140 %, default 100 %.
  * It multiplies the phone's own font size, so the phone's accessibility setting is respected too.
  */

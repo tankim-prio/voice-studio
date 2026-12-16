@@ -168,7 +168,31 @@ fun ProjectDashboardScreen(
             Text(stringResource(R.string.photo_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
 
-        // Progress of the whole production (blueprint Part 05).
+        SettingsRow(
+            icon = StudioIcons.Users,
+            title = stringResource(R.string.characters_title),
+            value = pluralStringResource(R.plurals.count_characters, characters.size, characters.size),
+            onClick = onOpenCharacters,
+        )
+        SettingsRow(
+            icon = StudioIcons.Scene,
+            title = stringResource(R.string.scenes_title),
+            value = pluralStringResource(R.plurals.count_scenes, scenes.size, scenes.size),
+            onClick = onOpenScenes,
+        )
+
+        val hint = when {
+            characters.isEmpty() -> stringResource(R.string.project_hint_characters)
+            scenes.isEmpty() -> stringResource(R.string.project_hint_scenes)
+            dialogueCount == 0 -> stringResource(R.string.project_hint_dialogues)
+            else -> null
+        }
+        if (hint != null) {
+            PlannedNotice(title = stringResource(R.string.project_hint_title), body = hint)
+        }
+
+        // Progress of the whole production, with play and export, at the bottom (owner's order:
+        // project, characters, scenes, progress; blueprint Part 05).
         if (scenes.isNotEmpty()) {
             val completed = scenes.count { it.status == WorkStatus.COMPLETED }
             val required = scenes.sumOf { it.requiredTakes }
@@ -237,29 +261,6 @@ fun ProjectDashboardScreen(
                     )
                 }
             }
-        }
-
-        SettingsRow(
-            icon = StudioIcons.Users,
-            title = stringResource(R.string.characters_title),
-            value = pluralStringResource(R.plurals.count_characters, characters.size, characters.size),
-            onClick = onOpenCharacters,
-        )
-        SettingsRow(
-            icon = StudioIcons.Scene,
-            title = stringResource(R.string.scenes_title),
-            value = pluralStringResource(R.plurals.count_scenes, scenes.size, scenes.size),
-            onClick = onOpenScenes,
-        )
-
-        val hint = when {
-            characters.isEmpty() -> stringResource(R.string.project_hint_characters)
-            scenes.isEmpty() -> stringResource(R.string.project_hint_scenes)
-            dialogueCount == 0 -> stringResource(R.string.project_hint_dialogues)
-            else -> null
-        }
-        if (hint != null) {
-            PlannedNotice(title = stringResource(R.string.project_hint_title), body = hint)
         }
     }
 

@@ -8,6 +8,10 @@
 | Jetpack Compose and Material 3 | Apache License 2.0 | User interface |
 | Kotlin standard library and coroutines | Apache License 2.0 | Language runtime |
 | Gradle wrapper | Apache License 2.0 | Build tool (not shipped in the app) |
+| LAME 3.100 (libmp3lame, vendored source in `app/src/main/cpp/lame`) | GNU LGPL 2.0 or later | MP3 export. Built as its own shared library `libmp3lame.so` so it can be replaced; source and licence ship in this repository |
+| Freeverb algorithm (Jezar at Dreampoint) | Public domain | Reverb design, re-implemented in Kotlin |
 | JUnit 4 | Eclipse Public License 1.0 | Tests only (not shipped in the app) |
 
 Icons are drawn in the app's own code. No third-party audio, fonts or images are bundled.
+All other DSP (noise reduction, EQ, dynamics, pitch/time, FLAC encoder, loudness meter) is the app's own Kotlin code.
+AAC and Opus use the phone's built-in Android encoders.

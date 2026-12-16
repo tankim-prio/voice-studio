@@ -233,7 +233,7 @@ private fun CharacterRow(
 ) {
     StudioCard(modifier = Modifier.fillMaxWidth(), onClick = onEdit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PhotoAvatar(character.photo, NameRules.initials(character.name), size = 48)
+            PhotoAvatar(character.photo, NameRules.initials(character.name), size = 48, colorIndex = character.order)
             Column(Modifier.weight(1f)) {
                 Text(
                     character.name,
@@ -328,7 +328,7 @@ private fun LibrarySheet(projectId: String, onDismiss: () -> Unit, onImport: (Li
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Checkbox(checked = checked, onCheckedChange = null)
-                        PhotoAvatar(item.character.photo, NameRules.initials(item.character.name), size = 36)
+                        PhotoAvatar(item.character.photo, NameRules.initials(item.character.name), size = 36, colorIndex = item.character.order)
                         Column(Modifier.weight(1f)) {
                             Text(item.character.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(item.projectName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)

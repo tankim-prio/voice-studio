@@ -6,6 +6,9 @@
          The app works fully offline: no INTERNET permission. Photos use the system Photo Picker and
          audio import uses the system file picker, so no storage permission is needed. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Normal (install-time) permissions, only to route a chosen Bluetooth microphone; no prompt, no data. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application

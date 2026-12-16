@@ -105,7 +105,7 @@ fun VoiceProfileScreen(projectId: String, characterId: String, onGone: () -> Uni
     ) {
         StudioCard(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PhotoAvatar(character.photo, NameRules.initials(character.name), size = 52)
+                PhotoAvatar(character.photo, NameRules.initials(character.name), size = 52, colorIndex = character.order)
                 Column(Modifier.weight(1f)) {
                     Text(character.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                     Text(

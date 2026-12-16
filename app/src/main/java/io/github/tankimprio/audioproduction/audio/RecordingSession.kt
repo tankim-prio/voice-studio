@@ -164,5 +164,8 @@ class RecordingSession(
     companion object {
         /** Takes shorter than this are treated as an accidental tap and not kept. */
         const val MIN_LENGTH = StudioAudio.SAMPLE_RATE / 4L
+
+        /** Seconds counted down (2, 1) before a recording starts (owner's choice). */
+        const val COUNTDOWN_SECONDS = 2
     }
 }

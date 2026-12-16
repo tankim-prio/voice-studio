@@ -11,9 +11,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import io.github.tankimprio.audioproduction.audio.AudioImporter
 import io.github.tankimprio.audioproduction.audio.AudioPlayer
+import io.github.tankimprio.audioproduction.audio.EditAudio
+import io.github.tankimprio.audioproduction.audio.EditExporter
+import io.github.tankimprio.audioproduction.audio.EditImporter
 import io.github.tankimprio.audioproduction.audio.Exporter
 import io.github.tankimprio.audioproduction.audio.RecorderEngine
 import io.github.tankimprio.audioproduction.audio.RecordingSession
+import io.github.tankimprio.audioproduction.audio.SceneCleaner
+import io.github.tankimprio.audioproduction.audio.TakeLevels
 
 private val Context.userPreferencesDataStore by preferencesDataStore(name = "user_preferences")
 
@@ -40,7 +45,12 @@ class AppContainer(context: Context) {
 
     val projects: ProjectRepository by lazy { ProjectRepository(database, files) }
 
-    val takes: TakeRepository by lazy { TakeRepository(database, files, projects) }
+    val roomTones: RoomToneRepository by lazy { RoomToneRepository(database, files) }
+
+    val takes: TakeRepository by lazy { TakeRepository(database, files, projects, roomTones) }
+
+    /** Removes room noise from a scene's takes with its room tone (cached cleaned copies). */
+    val cleaner: SceneCleaner by lazy { SceneCleaner(files) }
 
     /** One recorder and one player for the whole app: only one recording or playback at a time. */
     val recorder: RecorderEngine by lazy { RecorderEngine(appContext, files) }
@@ -52,16 +62,32 @@ class AppContainer(context: Context) {
     val session: RecordingSession by lazy { RecordingSession(appScope, recorder, importer, takes) }
 
     /** WAV export to files the user picks; one export at a time. */
-    val exporter: Exporter by lazy { Exporter(appContext, appScope, projects, takes) }
+    val exporter: Exporter by lazy { Exporter(appContext, appScope, projects, takes, cleaner) }
+
+    /** Edit Studio: saved edits, imports, rendered clips and exports. */
+    val edits: EditStore by lazy { EditStore(appContext) }
+    val editImporter: EditImporter by lazy { EditImporter(appContext) }
+    val editAudio: EditAudio by lazy { EditAudio(edits) }
+    val editExporter: EditExporter by lazy { EditExporter(appContext, appScope, edits, editAudio) }
 
     /** How many interrupted takes were recovered at start-up (shown once on Home). */
     val recoveredTakes = MutableStateFlow(0)
 
-    /** Recovers takes interrupted by a crash and removes leftover files. Runs once, in the background. */
+    /**
+     * Recovers takes interrupted by a crash and removes leftover files, and keeps the recorder and playback
+     * in step with the recording settings. Runs once, in the background.
+     */
     fun startHousekeeping() {
         appScope.launch(Dispatchers.IO) {
             val count = runCatching { takes.recoverAndClean() }.getOrDefault(0)
             if (count > 0) recoveredTakes.value = count
+        }
+        // The microphone mode and automatic volume follow the settings for as long as the app runs.
+        appScope.launch {
+            userPreferences.recording.collect { settings ->
+                recorder.micMode = settings.micMode
+                TakeLevels.enabled = settings.autoLevel
+            }
         }
     }
 }

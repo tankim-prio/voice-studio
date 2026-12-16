@@ -1,6 +1,17 @@
 package io.github.tankimprio.audioproduction.ui.screens.timeline
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import io.github.tankimprio.audioproduction.domain.audio.ClipTrim
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,7 +33,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +48,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +56,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import io.github.tankimprio.audioproduction.ui.theme.CharacterColors
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -68,7 +81,6 @@ import io.github.tankimprio.audioproduction.domain.audio.GapRules
 import io.github.tankimprio.audioproduction.domain.audio.StudioAudio
 import io.github.tankimprio.audioproduction.domain.audio.TimeText
 import io.github.tankimprio.audioproduction.domain.project.NameRules
-import io.github.tankimprio.audioproduction.domain.project.WorkStatus
 import io.github.tankimprio.audioproduction.ui.components.ActionButton
 import io.github.tankimprio.audioproduction.ui.components.FormSheet
 import io.github.tankimprio.audioproduction.ui.components.PhotoAvatar
@@ -85,8 +97,6 @@ import io.github.tankimprio.audioproduction.ui.dialogueNumber
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
 import io.github.tankimprio.audioproduction.ui.rememberLoaded
 import io.github.tankimprio.audioproduction.ui.sceneLabel
-import io.github.tankimprio.audioproduction.ui.screens.export.ExportSheet
-import io.github.tankimprio.audioproduction.ui.screens.export.ExportTarget
 import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
 import kotlinx.coroutines.launch
 import java.io.File
@@ -94,17 +104,20 @@ import java.io.File
 /** Pixels (dp) per second at each zoom step. */
 private val ZOOM_DP_PER_SECOND = listOf(24f, 48f, 96f, 192f, 384f)
 private val LANE_HEIGHT = 60.dp
+private val HANDLE_WIDTH = 14.dp
 private val RULER_HEIGHT = 28.dp
 private val LABEL_WIDTH = 84.dp
 
 /**
- * Automatic Timeline (blueprint Part 10): the chosen takes arranged one after another (or together for
- * simultaneous dialogues) on one lane per character. Preview, adjust a clip, then Confirm the scene.
+ * Automatic Timeline (blueprint Part 10), step 1 of the finishing steps: the chosen takes arranged one after
+ * another (or together for simultaneous dialogues) on one lane per character. Preview, adjust or trim a clip,
+ * then Continue to the background noise, the arrangement and the export, one screen each (owner's decision).
  */
 @Composable
 fun TimelineScreen(
     sceneId: String,
     onRecord: (dialogueId: String?, characterId: String?) -> Unit,
+    onContinue: () -> Unit,
     onGone: () -> Unit,
 ) {
     val container = LocalAppContainer.current
@@ -114,10 +127,13 @@ fun TimelineScreen(
     var zoom by rememberSaveable { mutableIntStateOf(1) }
     var cursor by remember { mutableStateOf(0L) }
     var clipSheet by rememberSaveable { mutableStateOf<String?>(null) }
-    var customGap by remember { mutableStateOf(false) }
-    var exporting by remember { mutableStateOf(false) }
-    var renderProgress by remember { mutableStateOf<Float?>(null) }
-    var renderFailed by remember { mutableStateOf(false) }
+    // Trimming one clip (owner's request): which clip, and its trim while the handles are dragged.
+    var trimClip by rememberSaveable { mutableStateOf<String?>(null) }
+    var trimDraft by remember { mutableStateOf<ClipTrim?>(null) }
+    val haptics = LocalHapticFeedback.current
+    // Removing room noise before the first preview (null when not working).
+    var cleaning by remember { mutableStateOf<Float?>(null) }
+    val scope = rememberCoroutineScope()
 
     DisposableEffect(Unit) { onDispose { player.stop() } }
 
@@ -140,9 +156,15 @@ fun TimelineScreen(
         if (total <= 0) return
         if (isLoaded) {
             if (playerState.playing) player.pause() else player.resume()
-        } else {
+        } else if (cleaning == null) {
             val start = if (cursor >= total) 0 else cursor
-            player.play(sceneKey, SceneAudio.openScene(timeline, if (SceneAudio.needsStereo(timeline)) 2 else 1), start)
+            // The preview uses the same cleaned takes as Confirm and export.
+            if (timeline.roomTone.cleans) cleaning = 0f
+            scope.launch {
+                val ready = runCatching { container.cleaner.prepare(timeline) { cleaning = it } }.getOrDefault(timeline)
+                cleaning = null
+                player.play(sceneKey, SceneAudio.openScene(ready, if (SceneAudio.needsStereo(ready)) 2 else 1), start)
+            }
         }
     }
     fun seek(samples: Long) {
@@ -151,12 +173,16 @@ fun TimelineScreen(
         if (isLoaded) player.seek(target)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    StepFrame(
+        step = 1,
+        name = stringResource(R.string.title_timeline),
+        continueEnabled = timeline.isComplete && total > 0,
+        onContinue = {
+            player.stop()
+            trimClip = null
+            trimDraft = null
+            onContinue()
+        },
     ) {
         // --- Header ---
         StudioCard(Modifier.fillMaxWidth()) {
@@ -230,6 +256,7 @@ fun TimelineScreen(
                     Icon(StudioIcons.ZoomIn, contentDescription = stringResource(R.string.cd_zoom_in))
                 }
             }
+            cleaning?.let { WorkProgress(stringResource(R.string.noise_cleaning), it, Modifier.padding(vertical = 8.dp)) }
             if (total <= 0) {
                 Text(
                     stringResource(R.string.timeline_empty),
@@ -238,91 +265,55 @@ fun TimelineScreen(
                     modifier = Modifier.padding(vertical = 16.dp),
                 )
             } else {
+                val trimSlot = timeline.slots.firstOrNull { it.clipId == trimClip && it.selected != null }
                 TimelineView(
                     timeline = timeline,
                     dpPerSecond = ZOOM_DP_PER_SECOND[zoom],
                     position = position,
                     following = isLoaded && playerState.playing,
+                    trimClipId = trimSlot?.clipId,
+                    trimDraft = trimDraft,
                     onSeek = ::seek,
-                    onClip = { clipSheet = it.clipId },
+                    onClip = { if (it.clipId != trimClip) clipSheet = it.clipId },
+                    onLongPress = { slot ->
+                        // Hold a clip: the phone vibrates and the clip shows its trim handles.
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        player.stop()
+                        trimClip = slot.clipId
+                        trimDraft = null
+                    },
+                    onTrimDrag = { trimDraft = it },
+                    onTrimDone = { slot, trim ->
+                        val take = slot.selected
+                        if (take != null) container.appScope.launch { container.takes.setTrim(scene.id, take, trim) }
+                    },
                 )
-                Text(
-                    stringResource(R.string.timeline_tap_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-        }
-
-        // --- Arrangement settings ---
-        ArrangementCard(
-            timeline = timeline,
-            onGap = { ms -> container.appScope.launch { container.takes.setGap(scene.id, ms) } },
-            onCustomGap = { customGap = true },
-            onTrim = { on -> container.appScope.launch { container.takes.setTrimSilence(scene.id, on) } },
-        )
-
-        // --- Confirm / completed ---
-        StudioCard(Modifier.fillMaxWidth()) {
-            if (scene.confirmed && scene.status == WorkStatus.COMPLETED) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(StudioIcons.Check, contentDescription = null, tint = StudioTheme.colors.successText)
-                    Text(stringResource(R.string.timeline_completed_title), style = MaterialTheme.typography.titleMedium)
-                }
-                Text(
-                    stringResource(R.string.timeline_completed_body, TimeText.of(scene.renderSamples)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
-                )
-                ActionButton(stringResource(R.string.action_export), { exporting = true }, Modifier.fillMaxWidth())
-            } else {
-                Text(stringResource(R.string.timeline_confirm_title), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(if (timeline.isComplete) R.string.timeline_confirm_body else R.string.timeline_confirm_needs_all),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
-                )
-                val progress = renderProgress
-                if (progress != null) {
-                    WorkProgress(stringResource(R.string.timeline_rendering), progress)
-                } else {
-                    if (renderFailed) {
-                        Text(
-                            stringResource(R.string.timeline_render_failed),
-                            color = StudioTheme.colors.dangerText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(bottom = 8.dp),
-                        )
-                    }
-                    ActionButton(
-                        text = stringResource(R.string.timeline_confirm_action),
-                        enabled = timeline.isComplete,
-                        onClick = {
-                            player.stop()
-                            renderFailed = false
-                            renderProgress = 0f
-                            container.appScope.launch {
-                                val ok = runCatching {
-                                    val file = container.files.render(scene.projectId, scene.id, "scene-${System.currentTimeMillis()}.wav")
-                                    val channels = if (SceneAudio.needsStereo(timeline)) 2 else 1
-                                    val result = SceneAudio.openScene(timeline, channels).use { source ->
-                                        SceneAudio.renderToFile(source, file) { renderProgress = it }
-                                    }
-                                    container.takes.confirmScene(scene.id, file, result.samples)
-                                }.isSuccess
-                                renderFailed = !ok
-                                renderProgress = null
-                            }
+                if (trimSlot != null) {
+                    val take = trimSlot.selected!!
+                    val shown = trimDraft ?: ProjectRepositoryLengths.shownTrim(take, scene.trimSilence)
+                    TrimBar(
+                        name = trimSlot.character.name,
+                        kept = shown.keptLength(take.lengthSamples),
+                        full = take.lengthSamples,
+                        onWhole = {
+                            trimDraft = null
+                            container.appScope.launch { container.takes.setTrim(scene.id, take, ClipTrim()) }
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        onDone = {
+                            trimClip = null
+                            trimDraft = null
+                        },
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.timeline_tap_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
                     )
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
     }
 
     clipSheet?.let { id ->
@@ -341,20 +332,6 @@ fun TimelineScreen(
             )
         }
     }
-    if (customGap) {
-        CustomGapSheet(
-            initial = scene.gapMs,
-            onApply = { ms ->
-                customGap = false
-                container.appScope.launch { container.takes.setGap(scene.id, ms) }
-            },
-            onDismiss = { customGap = false },
-        )
-    }
-    if (exporting) {
-        val label = sceneLabel(scene.position, scene.title)
-        ExportSheet(ExportTarget.Scene(timeline, "${timeline.projectName} - $label"), onDismiss = { exporting = false })
-    }
 }
 
 @Composable
@@ -368,7 +345,7 @@ private fun MissingRow(slot: SpeakerSlot, number: String, onRecord: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PhotoAvatar(slot.character.photo, NameRules.initials(slot.character.name), size = 36)
+        PhotoAvatar(slot.character.photo, NameRules.initials(slot.character.name), size = 36, colorIndex = slot.character.order)
         Column(Modifier.weight(1f)) {
             Text(slot.character.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(number, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -379,7 +356,9 @@ private fun MissingRow(slot: SpeakerSlot, number: String, onRecord: () -> Unit) 
 
 /** Lane colours (muted, no neon). Names are always written on the clips, so colour is never the only cue. */
 @Composable
-private fun laneColor(index: Int): Color = when (index % 4) {
+private fun laneColor(index: Int): Color =
+    // At night each character's lane takes its own colour (as in its initials circle); by day the darker set stays readable.
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) CharacterColors[Math.floorMod(index, CharacterColors.size)] else when (index % 4) {
     0 -> MaterialTheme.colorScheme.primary
     1 -> StudioTheme.colors.successText
     2 -> StudioTheme.colors.warningText
@@ -392,8 +371,13 @@ private fun TimelineView(
     dpPerSecond: Float,
     position: Long,
     following: Boolean,
+    trimClipId: String?,
+    trimDraft: ClipTrim?,
     onSeek: (Long) -> Unit,
     onClip: (SpeakerSlot) -> Unit,
+    onLongPress: (SpeakerSlot) -> Unit,
+    onTrimDrag: (ClipTrim) -> Unit,
+    onTrimDone: (SpeakerSlot, ClipTrim) -> Unit,
 ) {
     val density = LocalDensity.current
     val total = timeline.arrangement.totalSamples
@@ -422,7 +406,7 @@ private fun TimelineView(
                     modifier = Modifier.height(LANE_HEIGHT).fillMaxWidth().padding(end = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.width(4.dp).height(32.dp).background(laneColor(i), RoundedCornerShape(2.dp)))
+                    Box(Modifier.width(4.dp).height(32.dp).background(laneColor(character.order), RoundedCornerShape(2.dp)))
                     Text(
                         character.name,
                         style = MaterialTheme.typography.labelMedium,
@@ -448,16 +432,40 @@ private fun TimelineView(
                         timeline.slots.filter { it.character.id == character.id }.forEach { slot ->
                             val placed = timeline.arrangement.clip(slot.clipId) ?: return@forEach
                             val take = slot.selected ?: return@forEach
-                            ClipBox(
-                                slot = slot,
-                                file = take.file,
-                                firstSample = ProjectRepositoryLengths.firstSample(take, timeline.scene.trimSilence),
-                                length = placed.length,
-                                startDp = (placed.start / samplesPerPx).let { with(density) { it.toDp() } },
-                                widthDp = (placed.length / samplesPerPx).let { with(density) { it.toDp() } },
-                                color = laneColor(laneIndex),
-                                onClick = { onClip(slot) },
-                            )
+                            fun toDp(samples: Long) = with(density) { (samples / samplesPerPx).toDp() }
+                            if (slot.clipId == trimClipId) {
+                                // While trimming, the clip follows the handles; the parts left out stay visible
+                                // (faded) so they can be brought back. The clips after it move on release.
+                                val base = ProjectRepositoryLengths.shownTrim(take, timeline.scene.trimSilence)
+                                val trim = trimDraft ?: base
+                                val start = placed.start + (trim.start - base.start)
+                                TrimmedClip(
+                                    slot = slot,
+                                    file = take.file,
+                                    trim = trim,
+                                    takeLength = take.lengthSamples,
+                                    ghostStartDp = toDp(start - trim.start),
+                                    ghostWidthDp = toDp(take.lengthSamples),
+                                    startDp = toDp(start),
+                                    widthDp = toDp(trim.keptLength(take.lengthSamples)),
+                                    samplesPerPx = samplesPerPx,
+                                    color = laneColor(character.order),
+                                    onDrag = onTrimDrag,
+                                    onDone = { onTrimDone(slot, it) },
+                                )
+                            } else {
+                                ClipBox(
+                                    slot = slot,
+                                    file = take.file,
+                                    firstSample = ProjectRepositoryLengths.firstSample(take, timeline.scene.trimSilence),
+                                    length = placed.length,
+                                    startDp = toDp(placed.start),
+                                    widthDp = toDp(placed.length),
+                                    color = laneColor(character.order),
+                                    onTap = { onClip(slot) },
+                                    onLongPress = { onLongPress(slot) },
+                                )
+                            }
                         }
                     }
                 }
@@ -521,7 +529,8 @@ private fun ClipBox(
     startDp: Dp,
     widthDp: Dp,
     color: Color,
-    onClick: () -> Unit,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit,
 ) {
     val peaks by produceState<FloatArray?>(null, file, firstSample, length) {
         val all = Waveforms.peaks(file)
@@ -532,6 +541,9 @@ private fun ClipBox(
         }
     }
     val description = stringResource(R.string.cd_clip, slot.character.name, TimeText.of(length))
+    val trimLabel = stringResource(R.string.trim_action)
+    val tap by rememberUpdatedState(onTap)
+    val hold by rememberUpdatedState(onLongPress)
     Box(
         Modifier
             .offset(x = startDp)
@@ -541,8 +553,20 @@ private fun ClipBox(
             .clip(RoundedCornerShape(8.dp))
             .background(color.copy(alpha = 0.16f))
             .border(1.5.dp, color, RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description },
+            // Tap: take, volume and pan. Hold: trim (the scroll of the timeline still works).
+            .pointerInput(Unit) { detectTapGestures(onTap = { tap() }, onLongPress = { hold() }) }
+            .semantics {
+                contentDescription = description
+                role = Role.Button
+                onClick(label = null) {
+                    onTap()
+                    true
+                }
+                onLongClick(label = trimLabel) {
+                    onLongPress()
+                    true
+                }
+            },
     ) {
         StaticWaveform(peaks, color, Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 4.dp))
         if (widthDp > 48.dp) {
@@ -558,9 +582,148 @@ private fun ClipBox(
     }
 }
 
+/**
+ * A clip being trimmed: the whole take faded behind it, the part that is kept in full colour with a thick
+ * border, and a handle at each end. Dragging a handle moves that end; letting go saves the trim.
+ */
+@Composable
+private fun TrimmedClip(
+    slot: SpeakerSlot,
+    file: File,
+    trim: ClipTrim,
+    takeLength: Long,
+    ghostStartDp: Dp,
+    ghostWidthDp: Dp,
+    startDp: Dp,
+    widthDp: Dp,
+    samplesPerPx: Float,
+    color: Color,
+    onDrag: (ClipTrim) -> Unit,
+    onDone: (ClipTrim) -> Unit,
+) {
+    val kept = trim.keptLength(takeLength)
+    val peaks by produceState<FloatArray?>(null, file, trim.start, kept) {
+        val all = Waveforms.peaks(file)
+        value = all?.let {
+            val from = (trim.start / Waveforms.SAMPLES_PER_PEAK).toInt().coerceIn(0, it.size)
+            val to = ((trim.start + kept) / Waveforms.SAMPLES_PER_PEAK).toInt().coerceIn(from, it.size)
+            it.copyOfRange(from, to)
+        }
+    }
+    // The handles read the newest trim while a drag goes on.
+    val current by rememberUpdatedState(trim)
+    val drag by rememberUpdatedState(onDrag)
+    val done by rememberUpdatedState(onDone)
+    val spp by rememberUpdatedState(samplesPerPx)
+    // A drag is measured from where it began, so no movement is lost between screen updates.
+    var from by remember { mutableStateOf(trim) }
+    val accent = StudioTheme.colors.warningText
+    // Faded: the whole take, so the cut parts can be seen and brought back.
+    Box(
+        Modifier
+            .offset(x = ghostStartDp)
+            .padding(vertical = 6.dp)
+            .width(ghostWidthDp)
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(8.dp))
+            .background(color.copy(alpha = 0.06f))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+    )
+    val description = stringResource(R.string.cd_trim_clip, slot.character.name, TimeText.of(kept), TimeText.of(takeLength))
+    Box(
+        Modifier
+            .offset(x = startDp)
+            .padding(vertical = 6.dp)
+            .width(widthDp.coerceAtLeast(HANDLE_WIDTH * 2))
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(8.dp))
+            .background(color.copy(alpha = 0.22f))
+            .border(2.5.dp, accent, RoundedCornerShape(8.dp))
+            .semantics { contentDescription = description },
+    ) {
+        StaticWaveform(peaks, color, Modifier.fillMaxSize().padding(horizontal = HANDLE_WIDTH, vertical = 4.dp))
+        TrimHandle(
+            alignment = Alignment.CenterStart,
+            color = accent,
+            label = stringResource(R.string.cd_trim_start),
+            onStart = { from = current },
+            onDrag = { dx -> drag(ClipTrim.coerce(from.start + (dx * spp).toLong(), from.end, takeLength)) },
+            onDone = { done(current) },
+        )
+        TrimHandle(
+            alignment = Alignment.CenterEnd,
+            color = accent,
+            label = stringResource(R.string.cd_trim_end),
+            onStart = { from = current },
+            onDrag = { dx -> drag(ClipTrim.coerce(from.start, from.end - (dx * spp).toLong(), takeLength)) },
+            onDone = { done(current) },
+        )
+    }
+}
+
+/** One end of a clip being trimmed: a bar with a grip, dragged sideways. [onDrag] gets the distance since the start. */
+@Composable
+private fun BoxScope.TrimHandle(
+    alignment: Alignment,
+    color: Color,
+    label: String,
+    onStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onDone: () -> Unit,
+) {
+    var total by remember { mutableFloatStateOf(0f) }
+    Box(
+        Modifier
+            .align(alignment)
+            .width(HANDLE_WIDTH)
+            .fillMaxHeight()
+            .background(color)
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        total = 0f
+                        onStart()
+                    },
+                    onDragEnd = onDone,
+                    onDragCancel = onDone,
+                ) { change, dx ->
+                    change.consume()
+                    total += dx
+                    onDrag(total)
+                }
+            }
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.width(3.dp).height(18.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(2.dp)))
+    }
+}
+
+/** Under the timeline while a clip is trimmed: its length, "Whole clip" and "Done". */
+@Composable
+private fun TrimBar(name: String, kept: Long, full: Long, onWhole: () -> Unit, onDone: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text(
+            stringResource(R.string.trim_status, name, TimeText.of(kept), TimeText.of(full)),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        Text(
+            stringResource(R.string.trim_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuietButton(stringResource(R.string.trim_whole), onWhole, Modifier.weight(1f), icon = StudioIcons.Reset)
+            ActionButton(stringResource(R.string.action_done), onDone, Modifier.weight(1f))
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ArrangementCard(
+internal fun ArrangementCard(
     timeline: SceneTimeline,
     onGap: (Long) -> Unit,
     onCustomGap: () -> Unit,
@@ -614,7 +777,7 @@ private fun ArrangementCard(
 }
 
 @Composable
-private fun CustomGapSheet(initial: Long, onApply: (Long) -> Unit, onDismiss: () -> Unit) {
+internal fun CustomGapSheet(initial: Long, onApply: (Long) -> Unit, onDismiss: () -> Unit) {
     var ms by remember { mutableFloatStateOf(initial.toFloat()) }
     FormSheet(title = stringResource(R.string.timeline_gap_custom_title), onDismiss = onDismiss) {
         ValueSlider(

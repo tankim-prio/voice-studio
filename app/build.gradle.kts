@@ -28,7 +28,20 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = ciBuildNumber?.let { versionCodeBase + it } ?: 1
-        versionName = "0.1.0"
+        // The build number shows in Settings, so the owner can see which APK is installed.
+        versionName = "0.1.${ciBuildNumber ?: 0}"
+
+        // MP3 export uses the bundled LAME encoder (native). Phones only: 64-bit and 32-bit ARM.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     signingConfigs {

@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
 import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
@@ -85,6 +86,7 @@ fun QuietButton(
 fun StudioCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    padding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = MaterialTheme.shapes.large
@@ -96,14 +98,14 @@ fun StudioCard(
             shape = shape,
             color = MaterialTheme.colorScheme.surface,
             border = border,
-        ) { Column(Modifier.padding(16.dp), content = content) }
+        ) { Column(Modifier.padding(padding), content = content) }
     } else {
         Surface(
             modifier = modifier,
             shape = shape,
             color = MaterialTheme.colorScheme.surface,
             border = border,
-        ) { Column(Modifier.padding(16.dp), content = content) }
+        ) { Column(Modifier.padding(padding), content = content) }
     }
 }
 

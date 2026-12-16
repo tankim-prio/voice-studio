@@ -109,6 +109,12 @@ class AudioPlayer(private val context: Context) {
         _state.value = _state.value.copy(positionSamples = target)
     }
 
+    /** The loaded item changed length (an edit while playing). */
+    fun refreshTotal(key: String) {
+        val src = synchronized(lock) { source } ?: return
+        if (_state.value.key == key) _state.value = _state.value.copy(totalSamples = src.totalSamples)
+    }
+
     /** Stops and unloads. */
     fun stop() {
         pause()

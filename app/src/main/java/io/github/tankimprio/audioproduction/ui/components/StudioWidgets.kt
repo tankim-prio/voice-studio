@@ -48,22 +48,26 @@ import androidx.compose.ui.unit.dp
 import io.github.tankimprio.audioproduction.R
 import io.github.tankimprio.audioproduction.domain.project.WorkStatus
 import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
+import io.github.tankimprio.audioproduction.ui.theme.CharacterColors
+import io.github.tankimprio.audioproduction.ui.theme.CharacterInitialsText
 import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
 
 /** Character avatar: initials in a circle (photos are optional and come later). */
 @Composable
-fun InitialsAvatar(initials: String, modifier: Modifier = Modifier, size: Int = 44) {
+fun InitialsAvatar(initials: String, modifier: Modifier = Modifier, size: Int = 44, colorIndex: Int? = null) {
+    // A character gets its own colour from its place in the project; other initials keep the theme colour.
+    val fill = colorIndex?.let { CharacterColors[Math.floorMod(it, CharacterColors.size)] }
     Box(
         modifier = modifier
             .size(size.dp)
-            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+            .background(fill ?: MaterialTheme.colorScheme.primaryContainer, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             initials,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            color = if (fill != null) CharacterInitialsText else MaterialTheme.colorScheme.onPrimaryContainer,
             maxLines = 1,
         )
     }

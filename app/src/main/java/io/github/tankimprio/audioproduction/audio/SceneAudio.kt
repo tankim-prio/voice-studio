@@ -100,7 +100,8 @@ object SceneAudio {
                     timelineStart = placed.start,
                     sourceStart = ProjectRepositoryLengths.firstSample(take, timeline.scene.trimSilence),
                     length = placed.length,
-                    volumeDb = slot.volumeDb,
+                    // The speaker's own volume on top of the take's automatic volume.
+                    volumeDb = slot.volumeDb + TakeLevels.gainDb(take.file),
                     pan = slot.pan,
                     voice = timeline.voiceOf(slot.character.id),
                 )
@@ -109,12 +110,50 @@ object SceneAudio {
         return MixSource(SceneMixer(clips, channels, timeline.arrangement.totalSamples), readers)
     }
 
-    /** One take, with or without a character's voice settings (for review and voice preview). */
-    fun openTake(take: Take, voice: VoiceProfile = VoiceProfile()): MixSource? = openFile(take.file, voice)
+    /**
+     * One dialogue as it sounds in the scene (its chosen takes, together when simultaneous), starting at 0;
+     * null when none of its speakers has a take yet.
+     */
+    fun openDialogue(timeline: SceneTimeline, dialogueId: String): MixSource? {
+        val dialogue = timeline.dialogues.firstOrNull { it.id == dialogueId } ?: return null
+        val parts = dialogue.speakers.mapNotNull { slot ->
+            val take = slot.selected ?: return@mapNotNull null
+            val placed = timeline.arrangement.clip(slot.clipId) ?: return@mapNotNull null
+            Triple(slot, take, placed)
+        }
+        if (parts.isEmpty()) return null
+        val start = parts.minOf { it.third.start }
+        val end = parts.maxOf { it.third.start + it.third.length }
+        val readers = mutableListOf<WavFileReader>()
+        val clips = parts.mapNotNull { (slot, take, placed) ->
+            val reader = WavFileReader.open(take.file) ?: return@mapNotNull null
+            readers += reader
+            MixClip(
+                source = reader,
+                timelineStart = placed.start - start,
+                sourceStart = ProjectRepositoryLengths.firstSample(take, timeline.scene.trimSilence),
+                length = placed.length,
+                volumeDb = slot.volumeDb + TakeLevels.gainDb(take.file),
+                pan = slot.pan,
+                voice = timeline.voiceOf(slot.character.id),
+            )
+        }
+        if (clips.isEmpty()) return null
+        val channels = if (parts.any { it.first.pan != 0.0 }) 2 else 1
+        return MixSource(SceneMixer(clips, channels, end - start), readers)
+    }
 
-    fun openFile(file: File, voice: VoiceProfile = VoiceProfile()): MixSource? {
+    /**
+     * One take, with or without a character's voice settings (for review and voice preview), at its
+     * automatic volume like in the scene.
+     */
+    fun openTake(take: Take, voice: VoiceProfile = VoiceProfile()): MixSource? =
+        openFile(take.file, voice, TakeLevels.gainDb(take.file))
+
+    /** A file as it is ([volumeDb] 0): the microphone test plays the real recording level. */
+    fun openFile(file: File, voice: VoiceProfile = VoiceProfile(), volumeDb: Double = 0.0): MixSource? {
         val reader = WavFileReader.open(file) ?: return null
-        val clip = MixClip(reader, 0, 0, reader.length, voice = voice)
+        val clip = MixClip(reader, 0, 0, reader.length, volumeDb = volumeDb, voice = voice)
         return MixSource(SceneMixer(listOf(clip), 1, reader.length), listOf(reader))
     }
 
@@ -146,8 +185,8 @@ object SceneAudio {
     data class RenderResult(val samples: Long, val peakDb: Double, val safetyGainDb: Double)
 
     /**
-     * Renders [source] to an internal 48 kHz 32-bit float WAV (the confirmed scene). The level is lowered
-     * only if the mix would peak above −1 dBFS; it is never raised.
+     * Renders [source] to an internal 48 kHz 32-bit float WAV (the confirmed scene). Each take already has
+     * its automatic volume; the whole mix is lowered only if it would peak above −1 dBFS.
      */
     suspend fun renderToFile(source: PlaybackSource, file: File, progress: (Float) -> Unit): RenderResult = withContext(Dispatchers.IO) {
         val peak = measurePeakDb(source) { progress(it * 0.3f) }
@@ -227,13 +266,27 @@ object SceneAudio {
         stream.flush()
     }
 
+    /** Writes the whole [source] with [gain] into an encoder [sink] (FLAC, MP3, AAC, Opus or WAV). */
+    suspend fun encode(source: PlaybackSource, gain: Float, sink: AudioSink, progress: (Float) -> Unit) = withContext(Dispatchers.IO) {
+        val channels = source.channels
+        val planar = Array(channels) { FloatArray(PUMP_FRAMES) }
+        pump(source, gain, null) { buf, count, fraction ->
+            val frames = count / channels
+            for (f in 0 until frames) for (c in 0 until channels) planar[c][f] = buf[f * channels + c]
+            sink.write(planar, frames)
+            progress(fraction)
+        }
+    }
+
+    private const val PUMP_FRAMES = 8192
+
     /**
      * Reads the whole source with [gain] applied. When [channels] differs from the source (mono ↔ stereo),
      * the audio is converted: stereo to mono averages, mono to stereo copies.
      */
     private suspend fun pump(source: PlaybackSource, gain: Float, channels: Int?, sink: (FloatArray, Int, Float) -> Unit) {
         source.seek(0)
-        val frames = 8192
+        val frames = PUMP_FRAMES
         val inCh = source.channels
         val outCh = channels ?: inCh
         val buf = FloatArray(frames * inCh)

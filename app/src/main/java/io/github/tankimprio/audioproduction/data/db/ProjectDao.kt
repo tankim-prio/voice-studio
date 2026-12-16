@@ -269,6 +269,10 @@ interface ProjectDao {
     @Query("DELETE FROM takes WHERE id = :id")
     suspend fun deleteTake(id: String)
 
+    /** Hands a speaker's takes to another speaker of the same dialogue (the files stay as they are). */
+    @Query("UPDATE takes SET character_id = :to WHERE dialogue_id = :dialogueId AND character_id = :from")
+    suspend fun moveTakes(dialogueId: String, from: String, to: String)
+
     @Query("UPDATE takes SET selected = (id = :takeId) WHERE dialogue_id = :dialogueId AND character_id = :characterId")
     suspend fun selectTake(dialogueId: String, characterId: String, takeId: String)
 
