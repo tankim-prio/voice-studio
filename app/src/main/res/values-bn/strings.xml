@@ -1031,7 +1031,6 @@
     <string name="result_bitrate">%1$d kbps</string>
     <string name="result_save">ফোনে সেভ করুন</string>
     <string name="result_saved">%1$s হিসেবে সেভ হয়েছে</string>
-    <string name="result_share">শেয়ার করুন</string>
     <string name="result_more_options">আরও অপশন</string>
     <string name="trim_action">ট্রিম</string>
     <string name="cd_trim_clip">%1$s ট্রিম হচ্ছে: %3$s থেকে %2$s রাখা হয়েছে</string>

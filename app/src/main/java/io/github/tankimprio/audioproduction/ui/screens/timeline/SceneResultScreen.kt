@@ -1,6 +1,5 @@
 package io.github.tankimprio.audioproduction.ui.screens.timeline
 
-import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -80,7 +79,6 @@ fun SceneResultScreen(sceneId: String, onBackToTimeline: () -> Unit, onDone: (pr
     var format by rememberSaveable { mutableStateOf(ExportFormat.WAV) }
     var bits by rememberSaveable { mutableStateOf(24) }
     var bitrate by rememberSaveable { mutableStateOf(192) }
-    var savedUri by remember { mutableStateOf<Uri?>(null) }
     var savedFormat by remember { mutableStateOf(ExportFormat.WAV) }
     var moreOptions by remember { mutableStateOf(false) }
 
@@ -102,7 +100,6 @@ fun SceneResultScreen(sceneId: String, onBackToTimeline: () -> Unit, onDone: (pr
 
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(format.mime)) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        savedUri = uri
         savedFormat = format
         exporter.exportSceneAs(timeline, uri, FileChoice(format, bits, bitrate), label)
     }
@@ -166,15 +163,19 @@ fun SceneResultScreen(sceneId: String, onBackToTimeline: () -> Unit, onDone: (pr
 
             // --- Save: format, quality, then the file picker ---
             StudioCard(Modifier.fillMaxWidth()) {
+                // Once the file is saved, the card shows only "saved"; Done below leads on (owner's decision).
+                val saved = status is Exporter.Status.Done
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ChipRow(formats, format, { formatName(it) }) {
-                        format = it
-                        bitrate = defaultBitrate(it)
-                    }
-                    if (format.lossy) {
-                        ChipRow(bitrates(format), bitrate, { stringResource(R.string.result_bitrate, it) }) { bitrate = it }
-                    } else {
-                        ChipRow(listOf(24, 16), bits, { stringResource(if (it == 24) R.string.export_24bit else R.string.export_16bit) }) { bits = it }
+                    if (!saved) {
+                        ChipRow(formats, format, { formatName(it) }) {
+                            format = it
+                            bitrate = defaultBitrate(it)
+                        }
+                        if (format.lossy) {
+                            ChipRow(bitrates(format), bitrate, { stringResource(R.string.result_bitrate, it) }) { bitrate = it }
+                        } else {
+                            ChipRow(listOf(24, 16), bits, { stringResource(if (it == 24) R.string.export_24bit else R.string.export_16bit) }) { bits = it }
+                        }
                     }
                     when (val s = status) {
                         is Exporter.Status.Working -> {
@@ -196,8 +197,7 @@ fun SceneResultScreen(sceneId: String, onBackToTimeline: () -> Unit, onDone: (pr
                         )
                         else -> Unit
                     }
-                    // Once the file is saved, Save gives way to Done at the bottom (owner's decision).
-                    if (status !is Exporter.Status.Done) ActionButton(
+                    if (!saved) ActionButton(
                         text = stringResource(R.string.result_save),
                         enabled = timeline.isComplete && render != null && status !is Exporter.Status.Working,
                         onClick = {
@@ -207,33 +207,12 @@ fun SceneResultScreen(sceneId: String, onBackToTimeline: () -> Unit, onDone: (pr
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (status !is Exporter.Status.Done) QuietButton(
-                            text = stringResource(R.string.result_more_options),
-                            onClick = {
-                                savedUri = null
-                                moreOptions = true
-                            },
-                            enabled = status !is Exporter.Status.Working,
-                            modifier = Modifier.weight(1f),
-                        )
-                        val shareUri = savedUri
-                        if (status is Exporter.Status.Done && shareUri != null) {
-                            val chooserTitle = stringResource(R.string.result_share)
-                            QuietButton(
-                                text = chooserTitle,
-                                icon = StudioIcons.Export,
-                                onClick = {
-                                    val send = Intent(Intent.ACTION_SEND)
-                                        .setType(savedFormat.mime)
-                                        .putExtra(Intent.EXTRA_STREAM, shareUri)
-                                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    runCatching { context.startActivity(Intent.createChooser(send, chooserTitle)) }
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
+                    if (!saved) QuietButton(
+                        text = stringResource(R.string.result_more_options),
+                        onClick = { moreOptions = true },
+                        enabled = status !is Exporter.Status.Working,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }

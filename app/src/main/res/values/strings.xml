@@ -1035,7 +1035,6 @@
     <string name="result_bitrate">%1$d kbps</string>
     <string name="result_save">Save to phone</string>
     <string name="result_saved">Saved as %1$s</string>
-    <string name="result_share">Share</string>
     <string name="result_more_options">More options</string>
     <string name="trim_action">Trim</string>
     <string name="cd_trim_clip">Trimming %1$s: %2$s of %3$s kept</string>
