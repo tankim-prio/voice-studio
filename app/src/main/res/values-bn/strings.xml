@@ -38,6 +38,8 @@
     <string name="about_version">ভার্সন %1$s</string>
     <string name="about_offline">ফোনেই অফলাইনে চলে। কোনো অ্যাকাউন্ট, ইন্টারনেট, বিজ্ঞাপন বা ট্র্যাকিং নেই।</string>
     <string name="about_licenses">ওপেন-সোর্স AndroidX, Jetpack Compose আর Kotlin দিয়ে তৈরি (Apache License 2.0)।</string>
+    <string name="about_privacy">গোপনীয়তা: আপনার রেকর্ডিং, প্রজেক্ট আর সেটিং শুধু এই ফোনেই থাকে। মাইক শুধু রেকর্ড বা পরীক্ষার সময় চালু হয়। কোনো তথ্য সংগ্রহ, পাঠানো বা শেয়ার করা হয় না। অ্যাপ মুছলে এর ডেটাও মুছে যায়।</string>
+    <string name="about_lame">MP3 এক্সপোর্টে LAME 3.100 (libmp3lame) ব্যবহার হয়, এটা GNU LGPL 2.0 বা পরের লাইসেন্সে। এটা আলাদা, বদলানো যায় এমন লাইব্রেরি। এর সোর্স কোড বিনামূল্যে lame.sourceforge.io-তে পাওয়া যায়।</string>
 
     <!-- সাধারণ কাজ -->
     <string name="action_apply">প্রয়োগ করুন</string>

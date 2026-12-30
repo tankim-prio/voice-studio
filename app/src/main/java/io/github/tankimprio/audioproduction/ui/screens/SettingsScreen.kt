@@ -130,10 +130,13 @@ fun SettingsScreen(
             onDismissRequest = { showAbout = false },
             title = { Text(stringResource(R.string.app_name)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Privacy statement and licence notices (Play Store policy, LGPL notice for LAME).
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
                     Text(stringResource(R.string.about_offline))
+                    Text(stringResource(R.string.about_privacy))
                     Text(stringResource(R.string.about_licenses))
+                    Text(stringResource(R.string.about_lame))
                 }
             },
             confirmButton = {

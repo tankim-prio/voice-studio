@@ -7,6 +7,7 @@ import io.github.tankimprio.audioproduction.data.TakeTarget
 import io.github.tankimprio.audioproduction.domain.audio.SampleFormat
 import io.github.tankimprio.audioproduction.domain.audio.StudioAudio
 import io.github.tankimprio.audioproduction.domain.audio.TakeFinding
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,10 +62,25 @@ class RecordingSession(
         if (_state.value.busy) return
         _state.value = State(Phase.STARTING, sceneId, dialogueId, characterId)
         scope.launch {
+            // An unexpected error must never leave the recorder stuck in "starting" (Record would do nothing).
+            try {
+                startTake(sceneId, dialogueId, characterId, deviceId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (_state.value.phase == Phase.STARTING) {
+                    _state.value = State(outcome = Outcome.StartFailed(StartResult.Reason.MIC_UNAVAILABLE))
+                }
+            }
+        }
+    }
+
+    private suspend fun startTake(sceneId: String, dialogueId: String, characterId: String, deviceId: Int?) {
+        run {
             val newTarget = takes.newTarget(sceneId, dialogueId, characterId)
             if (newTarget == null) {
                 _state.value = State()
-                return@launch
+                return
             }
             when (val result = recorder.start(newTarget.partFile, deviceId)) {
                 is StartResult.Failed -> {
@@ -110,7 +126,14 @@ class RecordingSession(
         watcher = null
         val current = target
         target = null
-        val recording = recorder.stop()
+        // An unexpected error while stopping still ends in "save failed", never in a stuck "saving".
+        val recording = try {
+            recorder.stop()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
         if (current == null) {
             _state.value = State()
             return

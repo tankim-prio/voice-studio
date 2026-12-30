@@ -231,3 +231,8 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
 - The room-tone step offers "Capture noise" to record the room again.
 - The result screen shows Done only after the scene is saved; Save and More options then step aside.
 - Each dialogue on the scene screen has a mic button that opens recording for it.
+
+## Security and Play Store readiness (owner, 2026-12-30)
+- About shows a privacy statement and the LGPL notice for LAME; `docs/PRIVACY_POLICY.md` is the policy to publish.
+- The recording session catches unexpected errors so Record never silently does nothing.
+- GitHub Actions are pinned to commit hashes (supply-chain safety). Owner steps: `docs/PLAY_STORE_CHECKLIST.md`.

@@ -42,6 +42,8 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_offline">Works offline on your phone. No account, no internet access, no ads and no tracking.</string>
     <string name="about_licenses">Built with open-source AndroidX, Jetpack Compose and Kotlin (Apache License 2.0).</string>
+    <string name="about_privacy">Privacy: your recordings, projects and settings stay only on this phone. The microphone is used only while you record or test it. Nothing is collected, sent or shared. Removing the app deletes its data.</string>
+    <string name="about_lame">MP3 export uses LAME 3.100 (libmp3lame), licensed under the GNU LGPL 2.0 or later. It is a separate, replaceable library. Its source code is free at lame.sourceforge.io.</string>
 
     <!-- Common actions -->
     <string name="action_apply">Apply</string>

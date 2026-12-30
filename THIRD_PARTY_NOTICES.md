@@ -15,3 +15,9 @@
 Icons are drawn in the app's own code. No third-party audio, fonts or images are bundled.
 All other DSP (noise reduction, EQ, dynamics, pitch/time, FLAC encoder, loudness meter) is the app's own Kotlin code.
 AAC and Opus use the phone's built-in Android encoders.
+
+## LGPL obligations for LAME
+LAME 3.100 is used unmodified apart from the build configuration (`config.h`) and is linked dynamically as
+`libmp3lame.so`, so users may replace it. The app shows this notice in Settings → About. The LAME source code is
+available free at https://lame.sourceforge.io and in this repository under `app/src/main/cpp/lame`.
+
