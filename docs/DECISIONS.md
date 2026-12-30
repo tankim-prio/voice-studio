@@ -236,3 +236,13 @@ be added later. Numbers (Scene 01, Dialogue 01) always follow the current order.
 - About shows a privacy statement and the LGPL notice for LAME; `docs/PRIVACY_POLICY.md` is the policy to publish.
 - The recording session catches unexpected errors so Record never silently does nothing.
 - GitHub Actions are pinned to commit hashes (supply-chain safety). Owner steps: `docs/PLAY_STORE_CHECKLIST.md`.
+
+## Backup, help and background recording (owner, 2026-12-30)
+- Backup is one ZIP (manifest + database + files/studio without caches) written through the system file picker, so
+  no storage permission and no upload. Restore accepts only our own format and folders (zip-slip checked), stops
+  before the phone is full, unpacks to a staging folder and swaps it in at the next start before Room opens; the old
+  data is kept until the swap succeeds. App settings are not part of the backup.
+- Background recording uses a `microphone` foreground service (FOREGROUND_SERVICE_MICROPHONE) started when a take
+  starts in the foreground; it shows an ongoing notification with Stop. If Android refuses, the old rule applies
+  (the take is saved when the app is left). POST_NOTIFICATIONS is asked once per run before a take; recording works without it.
+- Help & guide is plain text topics in both languages (no web content, no internet).

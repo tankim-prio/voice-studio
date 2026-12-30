@@ -8,6 +8,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import io.github.tankimprio.audioproduction.audio.AudioImporter
 import io.github.tankimprio.audioproduction.audio.AudioPlayer
@@ -16,6 +18,7 @@ import io.github.tankimprio.audioproduction.audio.EditExporter
 import io.github.tankimprio.audioproduction.audio.EditImporter
 import io.github.tankimprio.audioproduction.audio.Exporter
 import io.github.tankimprio.audioproduction.audio.RecorderEngine
+import io.github.tankimprio.audioproduction.audio.RecordingService
 import io.github.tankimprio.audioproduction.audio.RecordingSession
 import io.github.tankimprio.audioproduction.audio.SceneCleaner
 import io.github.tankimprio.audioproduction.audio.TakeLevels
@@ -70,6 +73,12 @@ class AppContainer(context: Context) {
     val editAudio: EditAudio by lazy { EditAudio(edits) }
     val editExporter: EditExporter by lazy { EditExporter(appContext, appScope, edits, editAudio) }
 
+    /** Backup of all projects and edits to one file, and restore from it. */
+    val backup: BackupManager by lazy { BackupManager(appContext, appScope) { database } }
+
+    /** The notification permission (for the recording notification) is asked at most once per app run. */
+    var notificationsAsked = false
+
     /** How many interrupted takes were recovered at start-up (shown once on Home). */
     val recoveredTakes = MutableStateFlow(0)
 
@@ -81,6 +90,17 @@ class AppContainer(context: Context) {
         appScope.launch(Dispatchers.IO) {
             val count = runCatching { takes.recoverAndClean() }.getOrDefault(0)
             if (count > 0) recoveredTakes.value = count
+        }
+        // A take keeps recording in the background inside a visible foreground service (owner's request).
+        // If Android does not allow it, the take is saved when the app is left, as before.
+        appScope.launch {
+            session.state.map { it.phase == RecordingSession.Phase.RECORDING }.distinctUntilChanged().collect { recording ->
+                if (recording) {
+                    if (!RecordingService.start(appContext)) session.stopForBackground()
+                } else if (RecordingService.active) {
+                    RecordingService.stop(appContext)
+                }
+            }
         }
         // The microphone mode and automatic volume follow the settings for as long as the app runs.
         appScope.launch {

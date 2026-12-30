@@ -74,6 +74,8 @@ fun SettingsScreen(
     languageController: AppLanguageController,
     onSetTheme: (ThemeMode) -> Unit,
     onSetTextScale: (Int) -> Unit,
+    onOpenBackup: () -> Unit,
+    onOpenHelp: () -> Unit,
 ) {
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val currentLanguage = remember { languageController.current() }
@@ -113,15 +115,22 @@ fun SettingsScreen(
 
         SectionTitle(stringResource(R.string.settings_section_app), Modifier.padding(top = 8.dp))
         SettingsRow(
+            icon = StudioIcons.Save,
+            title = stringResource(R.string.settings_backup),
+            value = null,
+            onClick = onOpenBackup,
+        )
+        SettingsRow(
+            icon = StudioIcons.Dialogue,
+            title = stringResource(R.string.settings_help),
+            value = null,
+            onClick = onOpenHelp,
+        )
+        SettingsRow(
             icon = StudioIcons.Info,
             title = stringResource(R.string.settings_about),
             value = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
             onClick = { showAbout = true },
-        )
-        Text(
-            stringResource(R.string.settings_more_later),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 

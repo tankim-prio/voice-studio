@@ -6,6 +6,10 @@ import android.media.AudioManager
 import android.media.AudioDeviceInfo
 import android.media.AudioDeviceCallback
 import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
+import io.github.tankimprio.audioproduction.audio.RecordingService
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -112,14 +116,15 @@ fun RecordingStudioScreen(
         onDispose { audio.unregisterAudioDeviceCallback(callback) }
     }
 
-    // Recording is not allowed in the background (no notification service in V1): leaving the app ends
-    // the take, which is saved. Leaving the screen does the same.
+    // Leaving the app keeps the take recording inside a visible foreground service (RecordingService) with a
+    // Stop button in the notification. Only if Android refuses it is the take ended and saved, as before.
+    // Leaving the screen ends and saves the take.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
                 countdown = 0
-                session.stopForBackground()
+                if (!RecordingService.active) session.stopForBackground()
                 player.pause()
             }
         }
@@ -169,9 +174,25 @@ fun RecordingStudioScreen(
         characterId = target.character.id
     }
 
+    // The recording notification needs Android 13's notification permission. It is asked once per app run, just
+    // before a take starts; recording works without it (the notification is then hidden by Android).
+    fun startCountdown() {
+        countdown = if (settings.countdown) RecordingSession.COUNTDOWN_SECONDS else -1
+    }
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { startCountdown() }
+    fun beginTake() {
+        val ask = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !container.notificationsAsked &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (ask) {
+            container.notificationsAsked = true
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            startCountdown()
+        }
+    }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permissionDenied = !granted
-        if (granted) countdown = if (settings.countdown) RecordingSession.COUNTDOWN_SECONDS else -1
+        if (granted) beginTake()
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) session.import(sceneId, slot.dialogueId, slot.character.id, uri)
@@ -205,7 +226,7 @@ fun RecordingStudioScreen(
             else -> {
                 player.stop()
                 session.clearOutcome()
-                countdown = if (settings.countdown) RecordingSession.COUNTDOWN_SECONDS else -1
+                beginTake()
             }
         }
     }

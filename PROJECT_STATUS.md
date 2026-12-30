@@ -46,9 +46,9 @@ The owner asked to finish the whole Project Studio in one go. Nothing here is te
 | Character photos, project cover, characters from other projects | Completed — not yet tested on a phone |
 | Scene dashboard, project progress, play whole project, recording settings (countdown, default gap, trim) | Completed — not yet tested on a phone |
 | Domain rules: 60 JVM unit tests in total | Tested — passed locally; Actions runs them on every build |
-| Pitch / formant / speed, noise reduction, EQ and effects on the mix | Planned — audio engine step |
-| FLAC / AAC / MP3 export | Planned — export step |
-| Recording in the background (needs a notification service) | Deferred — the take is saved when the app is left |
+| Pitch / formant / speed, noise reduction, EQ and effects on the mix | Completed — built in the Edit Studio audio engine (see below) |
+| FLAC / AAC / MP3 export | Completed — WAV, MP3 (LAME), FLAC, M4A (AAC), Opus |
+| Recording in the background (needs a notification service) | Completed — microphone foreground service with Stop (see below) |
 
 ## Steps 5–7 — Edit Studio, audio engine, export (branch `feat/edit-studio`)
 The owner asked for the complete Edit Studio in one go (all mock-up features plus the 11 missing ones, EN + BN,
@@ -97,6 +97,15 @@ recording screen without scrolling, live input meter before recording.
 | Edit Studio clips show a dense mint-green peak waveform (owner's sample); the overview's view box and playhead are white at night | Completed — not yet tested on a phone |
 | Android build on Actions (unit tests, signed release APK, lint) | Tested — run 52790473724 succeeded (unit tests, signed release APK, lint) |
 
+## Security, backup, help and background recording (branch `feat/edit-studio`)
+| Item | Status |
+|---|---|
+| Settings → About: privacy statement and LGPL notice for LAME; `docs/PRIVACY_POLICY.md`, `docs/PLAY_STORE_CHECKLIST.md` | Completed — not yet tested on a phone |
+| Recorder never stays stuck after an unexpected error; GitHub Actions pinned to commit hashes | Completed |
+| Backup & restore (Settings): every project, recording, picture and edit in one ZIP chosen by the user; restore is checked (own format only, no paths outside the app, free space) and swapped in at the next start, keeping the old data if anything fails | Completed — not yet tested on a phone |
+| Help & guide (Settings): ten short topics in English and Bangla | Completed — not yet tested on a phone |
+| Recording continues with the screen off or another app open: microphone foreground service with an ongoing notification and Stop; swiping the app away stops and saves the take | Completed — not yet tested on a phone |
+
 ## Next
 Owner phone test of the Edit Studio (and the Project Studio). Then real-device fixes and release (step 8).
 
@@ -105,3 +114,5 @@ Owner phone test of the Edit Studio (and the Project Studio). Then real-device f
    speaker (watch the live meter) → listen on the timeline, compare noise removal Off / Medium → confirm → export.
 2. Try the microphone test in a quiet and in a noisy place.
 3. Report anything that looks wrong or confusing (screenshots help).
+4. Try Settings → Backup & restore: make a backup, then restore it; and record a take with the screen turned off.
+5. Before a Play Store release, follow `docs/PLAY_STORE_CHECKLIST.md`.

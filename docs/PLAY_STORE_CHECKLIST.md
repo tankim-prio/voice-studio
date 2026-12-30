@@ -7,6 +7,8 @@ Done in the code:
 - [x] LGPL notice for LAME inside the app (Settings → About) and in `THIRD_PARTY_NOTICES.md`; LAME is a separate shared library.
 - [x] Recorder never stays stuck after an unexpected error; it reports the problem instead.
 - [x] GitHub Actions pinned to exact commits.
+- [x] Backup & restore inside the app (Settings), so users do not lose their work.
+- [x] Background recording only inside a visible microphone foreground service with Stop.
 
 Owner actions before release:
 1. **Privacy policy URL** (required for microphone apps): publish `docs/PRIVACY_POLICY.md` free, e.g. as a public GitHub Gist or GitHub Pages, and paste the link in Play Console.
@@ -15,4 +17,7 @@ Owner actions before release:
 4. **Data safety form:** answer "No data collected" and "No data shared" (true for this app).
 5. **Content rating questionnaire** and **target audience** (not for children).
 6. **Device scope:** publish for phones only (the app is portrait, phone-only by design).
-7. **Name check:** search Google Play for "VoiceNest" before publishing to avoid a name clash.
+7. **Foreground service declaration:** in Play Console (App content → Foreground service permissions) declare the
+   *microphone* type: "keeps a voice take recording when the user turns off the screen; the user starts and stops it,
+   and a notification with Stop is always shown". Play may ask for a short screen video of this.
+8. **Name check:** search Google Play for "VoiceNest" before publishing to avoid a name clash.

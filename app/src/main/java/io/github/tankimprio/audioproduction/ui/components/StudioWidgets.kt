@@ -121,7 +121,13 @@ fun OverflowMenu(actions: List<MenuAction>, contentDescription: String) {
 
 /** Confirmation before deleting anything (blueprint: prevent accidental deletion). Delete is red. */
 @Composable
-fun ConfirmDeleteDialog(title: String, message: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun ConfirmDeleteDialog(
+    title: String,
+    message: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    confirmText: String = stringResource(R.string.action_delete),
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(StudioIcons.Warning, contentDescription = null, tint = StudioTheme.colors.dangerText) },
@@ -129,7 +135,7 @@ fun ConfirmDeleteDialog(title: String, message: String, onConfirm: () -> Unit, o
         text = { Text(message) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.action_delete), color = StudioTheme.colors.dangerText, fontWeight = FontWeight.Bold)
+                Text(confirmText, color = StudioTheme.colors.dangerText, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

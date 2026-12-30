@@ -55,6 +55,8 @@ import io.github.tankimprio.audioproduction.ui.icons.StudioIcons
 import io.github.tankimprio.audioproduction.ui.screens.edit.EditStudioHome
 import io.github.tankimprio.audioproduction.ui.screens.edit.EditorScreen
 import io.github.tankimprio.audioproduction.ui.screens.HomeScreen
+import io.github.tankimprio.audioproduction.ui.screens.BackupScreen
+import io.github.tankimprio.audioproduction.ui.screens.HelpScreen
 import io.github.tankimprio.audioproduction.ui.screens.SettingsScreen
 import io.github.tankimprio.audioproduction.ui.screens.project.CharactersScreen
 import io.github.tankimprio.audioproduction.ui.screens.project.ProjectDashboardScreen
@@ -68,7 +70,6 @@ import io.github.tankimprio.audioproduction.ui.screens.timeline.ArrangementStepS
 import io.github.tankimprio.audioproduction.ui.screens.timeline.NoiseStepScreen
 import io.github.tankimprio.audioproduction.ui.screens.timeline.SceneResultScreen
 import io.github.tankimprio.audioproduction.ui.screens.timeline.TimelineScreen
-import io.github.tankimprio.audioproduction.ui.theme.StudioTheme
 import kotlinx.coroutines.launch
 
 object Routes {
@@ -76,6 +77,8 @@ object Routes {
     const val PROJECTS = "projects"
     const val EDIT_STUDIO = "edit_studio"
     const val SETTINGS = "settings"
+    const val BACKUP = "settings/backup"
+    const val HELP = "settings/help"
 
     const val PROJECT_ID = "projectId"
     const val SCENE_ID = "sceneId"
@@ -127,6 +130,7 @@ object Routes {
     fun tabOf(route: String): String = when {
         route.startsWith("project/") || route.startsWith("scene/") -> PROJECTS
         route.startsWith("edit/") -> EDIT_STUDIO
+        route.startsWith("settings/") -> SETTINGS
         else -> route
     }
 
@@ -143,6 +147,8 @@ object Routes {
         STEP_ARRANGEMENT -> R.string.step_arrangement
         ROOM_TONE -> R.string.title_room_tone
         VOICE -> R.string.title_voice
+        BACKUP -> R.string.settings_backup
+        HELP -> R.string.settings_help
         else -> Tabs.firstOrNull { it.route == route }?.label ?: R.string.app_name
     }
 }
@@ -378,8 +384,12 @@ fun VoiceStudioApp(
                     languageController = languageController,
                     onSetTheme = onSetTheme,
                     onSetTextScale = onSetTextScale,
+                    onOpenBackup = { navController.navigate(Routes.BACKUP) },
+                    onOpenHelp = { navController.navigate(Routes.HELP) },
                 )
             }
+            composable(Routes.BACKUP) { BackupScreen() }
+            composable(Routes.HELP) { HelpScreen() }
         }
     }
 }

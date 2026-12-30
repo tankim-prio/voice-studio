@@ -10,12 +10,14 @@ permission), no advertising, no analytics and no tracking. No data is sent to th
 
 ## Microphone
 The app asks for the microphone only when you start recording or testing the microphone. Audio is recorded
-only while you record, and it is saved only on your phone. The app does not record in the background.
+only while you record, and it is saved only on your phone. If you turn off the screen during a take, recording
+continues only while a notification with a Stop button is shown; it never starts by itself.
 
 ## Your files
 Recordings, projects, pictures you choose and settings are stored in the app's private storage on your phone.
 They are excluded from Android cloud backup and device transfer. Files leave the app only when you export or
-share them yourself, using Android's own file picker or share sheet. Removing the app deletes its data.
+share them yourself, using Android's own file picker. A backup file is made only when you ask for it and is saved
+where you choose. Removing the app deletes its data.
 
 ## Children
 The app is not directed at children and collects no personal information from anyone.
