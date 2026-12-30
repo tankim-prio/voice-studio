@@ -8,6 +8,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import io.github.tankimprio.audioproduction.ui.components.SplashIntro
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -62,16 +67,21 @@ class MainActivity : AppCompatActivity() {
 
             CompositionLocalProvider(LocalDensity provides density, LocalAppContainer provides container) {
                 VoiceStudioTheme(night = night) {
-                    VoiceStudioApp(
-                        settings = current,
-                        night = night,
-                        languageController = container.languageController,
-                        onToggleTheme = {
-                            scope.launch { container.userPreferences.setTheme(current.theme.toggled(night)) }
-                        },
-                        onSetTheme = { theme -> scope.launch { container.userPreferences.setTheme(theme) } },
-                        onSetTextScale = { percent -> scope.launch { container.userPreferences.setTextScale(percent) } },
-                    )
+                    // The 3 s logo animation, once per app start (kept across rotation and language change).
+                    var intro by rememberSaveable { mutableStateOf(true) }
+                    Box {
+                        VoiceStudioApp(
+                            settings = current,
+                            night = night,
+                            languageController = container.languageController,
+                            onToggleTheme = {
+                                scope.launch { container.userPreferences.setTheme(current.theme.toggled(night)) }
+                            },
+                            onSetTheme = { theme -> scope.launch { container.userPreferences.setTheme(theme) } },
+                            onSetTextScale = { percent -> scope.launch { container.userPreferences.setTextScale(percent) } },
+                        )
+                        if (intro) SplashIntro { intro = false }
+                    }
                 }
             }
         }

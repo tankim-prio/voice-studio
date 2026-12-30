@@ -71,3 +71,14 @@ class TextScaleTest {
         assertTrue(TextScale.canDecrease(100))
     }
 }
+
+class TextSizeTest {
+    @org.junit.Test
+    fun `three sizes and old saved values map to the nearest`() {
+        org.junit.Assert.assertEquals(TextSize.MEDIUM, TextSize.fromPercent(null))
+        org.junit.Assert.assertEquals(TextSize.SMALL, TextSize.fromPercent(85))
+        org.junit.Assert.assertEquals(TextSize.MEDIUM, TextSize.fromPercent(105))
+        org.junit.Assert.assertEquals(TextSize.LARGE, TextSize.fromPercent(140))
+        TextSize.entries.forEach { org.junit.Assert.assertEquals(it.percent, TextScale.coerce(it.percent)) }
+    }
+}

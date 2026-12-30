@@ -21,7 +21,7 @@ import androidx.room.RoomDatabase
         TakeEntity::class,
         VoiceProfileEntity::class,
     ],
-    version = 2,
+    version = 2, // Keep BackupManager.DB_VERSION in step.
     exportSchema = true,
     autoMigrations = [
         // 1 → 2: takes, voice profiles, timeline settings, photos. Only adds tables and columns,

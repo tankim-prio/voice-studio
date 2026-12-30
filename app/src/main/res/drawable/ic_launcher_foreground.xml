@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Voice Studio mark: five rounded, symmetric sound-wave bars. -->
+<!-- VoiceNest mark ("Voice egg"): a white egg with sound-wave bars resting in a nest; inside the adaptive-icon safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:pathData="M34,48L34,60M44,40L44,68M54,32L54,76M64,40L64,68M74,48L74,60"
-        android:strokeWidth="6"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round" />
+    <group android:scaleX="0.72" android:scaleY="0.72" android:pivotX="54" android:pivotY="54">
+        <path android:fillColor="#FFFFFF" android:pathData="M54,18c16,0 26,22 26,38a26,26 0,0 1,-52 0c0,-16 10,-38 26,-38z" />
+        <path android:pathData="M42,53L42,63M50,46L50,70M58,43L58,73M66,51L66,65" android:strokeColor="#172338" android:strokeWidth="5" android:strokeLineCap="round" />
+        <path android:pathData="M20,70a34,18 0,0 0,68 0" android:strokeColor="#172338" android:strokeWidth="6" android:strokeLineCap="round" />
+    </group>
 </vector>

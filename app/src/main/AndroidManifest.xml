@@ -6,6 +6,14 @@
          The app works fully offline: no INTERNET permission. Photos use the system Photo Picker and
          audio import uses the system file picker, so no storage permission is needed. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Normal (install-time) permissions, only to route a chosen Bluetooth microphone; no prompt, no data. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <!-- A take may keep recording while the app is in the background, only inside a visible "microphone"
+         foreground service with an ongoing notification and a Stop button (RecordingService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
@@ -32,6 +40,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".audio.RecordingService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <!-- Lets AppCompat remember the chosen app language on Android 12 and older. -->
         <service

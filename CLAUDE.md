@@ -5,7 +5,7 @@ Read this file and `PROJECT_STATUS.md` at the start of every session. The owner'
 condensed, binding summary plus the owner's later decisions. Written requirements beat the mock-up images.
 
 ## 1. What we are building
-- **App name:** Voice Studio (display name only in `app/src/main/res/values*/strings.xml` → `app_name`).
+- **App name:** VoiceNest (owner renamed it 2026-12-13; logo "Voice egg"; display name only in `app/src/main/res/values*/strings.xml` → `app_name`).
 - **Application ID:** `io.github.tankimprio.audioproduction` — never change it after a Play Store release.
   It is deliberately different from the owner's other app, **Vokal TTS** (`io.github.tankimprio.voicestudio`,
   repo `tankim-prio/Vokal-TTS`). The two apps are completely separate: never share code by dependency, data,
@@ -42,8 +42,12 @@ prefer permissive ones (MIT/BSD/Apache) or LGPL with obligations met. MP3 encodi
 ## 4. Audio quality — the owner's top priority
 Input (recording):
 - WAV/PCM, **48 kHz, mono**, never lossy. Record as 32-bit float where the phone supports it (headroom), else 16-bit.
-- Prefer the **UNPROCESSED** (or VOICE_RECOGNITION) audio source so the phone's own noise suppression / AGC do
-  not colour the voice; fall back to MIC when unsupported and tell the user. Never enable platform AGC by default.
+- Microphone mode (owner's decision 2026-12-12, after a phone test where raw recordings were far too quiet):
+  **Normal** is the default: the phone's normal MIC input, as other recording apps use it (the phone's own
+  processing left as the phone sets it). **Studio** stays available in Settings: UNPROCESSED (else
+  VOICE_RECOGNITION) with the phone's noise suppression / AGC / echo cancelling switched off.
+- **Automatic volume** (on by default, can be switched off): each take gets one fixed gain towards dialogue
+  −18 LUFS, never past a −1 dBFS peak, on playback and export only; the original file is untouched.
 - Mic test + room-noise check before recording; live peak meter; target peaks about −12 to −6 dBFS;
   immediate clipping warning; support wired/USB microphone selection where the phone allows it.
 - The original take is **never modified or deleted automatically**. Retakes never overwrite earlier takes.
@@ -61,11 +65,18 @@ Processing and output:
 - Blue #254E87 for Create/Save/Continue/Confirm/Export/Apply. Red #DC3545 only for Record and destructive Delete.
   Success #288B62, warning #D1A04A, neutral #718096 (decorative only — too low contrast for text). No purple/neon/gradients.
 - Global sun/moon toggle on every screen, persisted. Four bottom tabs: Home, Projects, Edit Studio, Settings.
-- Language: English / বাংলা / Default (follow phone; anything but Bangla → English) in a compact bottom sheet with Apply.
+- Language: Default / English / বাংলা (Default follows the phone; anything but Bangla → English), one-tap choice in Settings (owner 2026-12-13).
   All UI text in `values/` AND `values-bn/` (lint fails on a missing translation). User content is never translated.
-- Text size 85–140 % (default 100 %) on top of the phone's font scale; layout must not break.
+- Text size: Small / Medium / Large = 90 / 100 / 120 % (owner's decision; default Medium) on top of the phone's
+  font scale; layout must not break.
+- Owner's colour decision 2026-12-12: at night the accent is warm yellow #F2C14E (main buttons with dark text,
+  selections, playhead, links) instead of blue; each character has its own initials colour (8-colour set by its
+  place in the project, no purple), also used for its timeline lane at night.
+- Owner's later colour decisions: day-mode main buttons are black; status colours are yellow = working,
+  green = done, red = problem (always with a word, never colour alone).
 - 48 dp touch targets, content descriptions, never colour-only status, TalkBack-friendly.
 - Advanced controls never crowd beginners: horizontal toolbar → one tool's bottom sheet (slider, value, preview, reset, apply).
+- Edit Studio editor is one screen without page scrolling (CapCut style): top bar, preview, timeline, toolbar or one tool panel.
 
 ## 6. Honesty rules (no fake functionality)
 Never show a tool, progress, quality score or result that is not real. Unbuilt parts show an honest "coming in a

@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
@@ -18,7 +19,11 @@ import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.NoiseSuppressor
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.core.content.ContextCompat
+import io.github.tankimprio.audioproduction.data.MicMode
 import io.github.tankimprio.audioproduction.data.StudioFiles
 import io.github.tankimprio.audioproduction.domain.audio.BlockLevel
 import io.github.tankimprio.audioproduction.domain.audio.Decibels
@@ -33,13 +38,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
 /** A microphone the user can choose (blueprint Part 28: internal, wired, USB where the phone allows). */
 data class InputDevice(val id: Int, val kind: Kind, val productName: String) {
-    enum class Kind { BUILT_IN, WIRED, USB, OTHER }
+    enum class Kind { BUILT_IN, WIRED, USB, BLUETOOTH, OTHER }
+
+    /** Stable key for the saved choice: the system id changes every time a device is plugged in. */
+    val key: String get() = "$kind:$productName"
 }
 
 /** Why a recording stopped by itself. The take recorded so far is always kept. */
@@ -80,12 +90,22 @@ data class Recording(val file: File?, val report: TakeReport, val setup: Recorde
 
 /**
  * High-quality voice recorder (CLAUDE.md §4): 48 kHz mono; 32-bit float capture where supported, else
- * 16-bit; the UNPROCESSED source where the phone supports it (no noise suppression or automatic gain),
- * else VOICE_RECOGNITION, else MIC; platform effects switched off. The file header is refreshed every
+ * 16-bit. The input depends on [micMode]: NORMAL (default) uses the phone's normal MIC input as other
+ * recording apps do, louder on most phones; STUDIO uses UNPROCESSED where supported, else
+ * VOICE_RECOGNITION, with the phone's noise suppression, automatic gain and echo cancelling switched off. The file header is refreshed every
  * second so an interrupted take survives. One recording at a time.
+ *
+ * Besides recording, the engine can *monitor*: the microphone is open and the live meter moves, but nothing
+ * is written. The recording screen monitors while it is open so the level can be checked before a take;
+ * starting a real recording replaces the monitor by itself.
  */
 class RecorderEngine(private val context: Context, private val files: StudioFiles) {
     private val audioManager = context.getSystemService(AudioManager::class.java)
+
+    /** Mirrors the microphone mode setting (kept up to date by the app container); read when the mic opens. */
+    @Volatile
+    var micMode: MicMode = MicMode.NORMAL
+
     private val _live = MutableStateFlow(RecorderLive())
     val live: StateFlow<RecorderLive> = _live.asStateFlow()
 
@@ -101,8 +121,13 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
     private var effects: List<AudioEffect> = emptyList()
     private var focusRequest: AudioFocusRequest? = null
     private var noisyRegistered = false
+    private val lock = Mutex()
 
+    /** True while the microphone is open (recording, mic test or monitoring). */
     val isRecording: Boolean get() = running
+
+    /** True while the microphone is open only for the live meter (nothing is written). */
+    val isMonitoring: Boolean get() = running && thread != null && outputFile == null
 
     fun hasPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -113,19 +138,51 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
                 AudioDeviceInfo.TYPE_BUILTIN_MIC -> InputDevice.Kind.BUILT_IN
                 AudioDeviceInfo.TYPE_WIRED_HEADSET -> InputDevice.Kind.WIRED
                 AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_ACCESSORY -> InputDevice.Kind.USB
-                // Bluetooth microphones use a narrow phone-call channel (8–16 kHz): not offered for studio takes.
-                else -> return@mapNotNull null
+                // Bluetooth microphones use a narrow phone-call channel (8–16 kHz): offered, marked low quality.
+                AudioDeviceInfo.TYPE_BLUETOOTH_SCO, TYPE_BLE_HEADSET -> InputDevice.Kind.BLUETOOTH
+                // Phone-internal sources are not microphones.
+                AudioDeviceInfo.TYPE_TELEPHONY, AudioDeviceInfo.TYPE_FM_TUNER, AudioDeviceInfo.TYPE_TV_TUNER,
+                AudioDeviceInfo.TYPE_REMOTE_SUBMIX, AudioDeviceInfo.TYPE_BUS, AudioDeviceInfo.TYPE_IP, TYPE_ECHO_REFERENCE,
+                -> return@mapNotNull null
+                // Any other input the phone reports (line-in, digital, dock, unknown USB audio…) is shown by its name.
+                else -> InputDevice.Kind.OTHER
             }
             InputDevice(d.id, kind, d.productName?.toString().orEmpty())
         }.distinctBy { it.kind to it.productName }
 
+    /** The connected device for a saved choice ([InputDevice.key]), or null for the phone's default microphone. */
+    fun deviceFor(key: String): InputDevice? = if (key.isEmpty()) null else inputDevices().firstOrNull { it.key == key }
+
     /**
-     * Starts recording into [file] (or only metering when [file] is null, for the microphone test).
-     * Must not be called while already recording.
+     * Opens the microphone for the live meter only. Does nothing without the microphone permission or
+     * while anything else is using the recorder.
      */
+    suspend fun startMonitor(deviceId: Int?) {
+        if (!hasPermission()) return
+        lock.withLock {
+            if (thread == null) startLocked(null, deviceId)
+        }
+    }
+
+    /** Closes the microphone if it is open only for the live meter; a real recording is never stopped here. */
+    suspend fun stopMonitor() {
+        lock.withLock {
+            if (thread != null && outputFile == null) stopLocked()
+        }
+    }
+
+    /**
+     * Starts recording into [file]. A running monitor is closed first. Must not be called while a recording
+     * (or the microphone test) is already running.
+     */
+    suspend fun start(file: File?, deviceId: Int?): StartResult = lock.withLock {
+        if (thread != null && outputFile == null) stopLocked()
+        startLocked(file, deviceId)
+    }
+
     @SuppressLint("MissingPermission") // checked by hasPermission() first
-    suspend fun start(file: File?, deviceId: Int?): StartResult = withContext(Dispatchers.IO) {
-        check(!running) { "Already recording" }
+    private suspend fun startLocked(file: File?, deviceId: Int?): StartResult = withContext(Dispatchers.IO) {
+        check(thread == null) { "Already recording" }
         if (!hasPermission()) return@withContext StartResult.Failed(StartResult.Reason.NO_PERMISSION)
         if (file != null && files.freeBytes() < StudioFiles.MIN_FREE_TO_START) {
             return@withContext StartResult.Failed(StartResult.Reason.NO_SPACE)
@@ -133,9 +190,14 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
         val opened = openRecord() ?: return@withContext StartResult.Failed(StartResult.Reason.MIC_UNAVAILABLE)
         val (audioRecord, chosenSetup) = opened
         deviceId?.let { id ->
-            audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.id == id }?.let { audioRecord.preferredDevice = it }
+            audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.id == id }?.let { device ->
+                if (device.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || device.type == TYPE_BLE_HEADSET) startBluetooth()
+                audioRecord.preferredDevice = device
+            }
         }
-        effects = disablePlatformEffects(audioRecord.audioSessionId)
+        activeDeviceId = deviceId
+        // NORMAL leaves the phone's own processing as the phone sets it, like other recording apps.
+        effects = if (micMode == MicMode.STUDIO) disablePlatformEffects(audioRecord.audioSessionId) else emptyList()
         try {
             writer = file?.let { WavFileWriter(it, StudioAudio.SAMPLE_RATE, 1, SampleFormat.FLOAT_32) }
             audioRecord.startRecording()
@@ -159,8 +221,13 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
         paused = false
         running = true
         _live.value = RecorderLive(active = true)
-        requestFocus()
-        registerNoisy()
+        // Only a recording claims audio focus and listens for unplugged headphones: the monitor is silent
+        // and must not pause another app's music.
+        if (file != null) {
+            requestFocus()
+            registerNoisy()
+            audioManager.registerAudioDeviceCallback(deviceCallback, Handler(Looper.getMainLooper()))
+        }
         thread = Thread({ loop(audioRecord, chosenSetup) }, "voice-recorder").apply {
             priority = Thread.MAX_PRIORITY
             start()
@@ -191,19 +258,26 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
     }
 
     /** Stops and finishes the file. Returns null when nothing was recording. */
-    suspend fun stop(): Recording? = withContext(Dispatchers.IO) {
+    suspend fun stop(): Recording? = lock.withLock { stopLocked() }
+
+    private suspend fun stopLocked(): Recording? = withContext(Dispatchers.IO) {
         val activeThread = thread ?: return@withContext null
         running = false
         activeThread.join(3_000)
         thread = null
         record?.let { releaseRecord(it) }
         record = null
+        val finishedFile = outputFile
+        outputFile = null
         val report = analyzer?.result()
         runCatching { writer?.close() }
         writer = null
         abandonFocus()
         unregisterNoisy()
-        val finished = Recording(outputFile, report ?: return@withContext null, setup ?: return@withContext null, interruption)
+        audioManager.unregisterAudioDeviceCallback(deviceCallback)
+        stopBluetooth()
+        activeDeviceId = null
+        val finished = Recording(finishedFile, report ?: return@withContext null, setup ?: return@withContext null, interruption)
         _live.value = RecorderLive(interruption = interruption)
         finished
     }
@@ -293,10 +367,16 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
     @SuppressLint("MissingPermission")
     private fun openRecord(): Pair<AudioRecord, RecorderSetup>? {
         val unprocessed = audioManager.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
-        val sources = buildList {
-            if (unprocessed) add(MediaRecorder.AudioSource.UNPROCESSED to "unprocessed")
-            add(MediaRecorder.AudioSource.VOICE_RECOGNITION to "voice_recognition")
-            add(MediaRecorder.AudioSource.MIC to "mic")
+        val sources = when (micMode) {
+            MicMode.NORMAL -> listOf(
+                MediaRecorder.AudioSource.MIC to "mic",
+                MediaRecorder.AudioSource.VOICE_RECOGNITION to "voice_recognition",
+            )
+            MicMode.STUDIO -> buildList {
+                if (unprocessed) add(MediaRecorder.AudioSource.UNPROCESSED to "unprocessed")
+                add(MediaRecorder.AudioSource.VOICE_RECOGNITION to "voice_recognition")
+                add(MediaRecorder.AudioSource.MIC to "mic")
+            }
         }
         for ((source, name) in sources) {
             for (rate in listOf(StudioAudio.SAMPLE_RATE, 44_100)) {
@@ -369,6 +449,49 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
         }
     }
 
+    /** The chosen microphone was unplugged or switched off: stop and keep the take (like unplugged headphones). */
+    private var activeDeviceId: Int? = null
+    private val deviceCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) {
+            val id = activeDeviceId ?: return
+            if (removed.any { it.id == id }) interrupt(Interruption.HEADSET_UNPLUGGED)
+        }
+    }
+
+    // A Bluetooth microphone only sends sound while the phone-call audio link is open.
+    private var bluetoothOn = false
+
+    private fun startBluetooth() {
+        bluetoothOn = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val device = audioManager.availableCommunicationDevices
+                    .firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == TYPE_BLE_HEADSET }
+                device != null && audioManager.setCommunicationDevice(device)
+            } else {
+                @Suppress("DEPRECATION")
+                audioManager.startBluetoothSco()
+                @Suppress("DEPRECATION")
+                audioManager.isBluetoothScoOn = true
+                true
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun stopBluetooth() {
+        if (!bluetoothOn) return
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                audioManager.clearCommunicationDevice()
+            } else {
+                @Suppress("DEPRECATION")
+                audioManager.isBluetoothScoOn = false
+                @Suppress("DEPRECATION")
+                audioManager.stopBluetoothSco()
+            }
+        }
+        bluetoothOn = false
+    }
+
     private fun registerNoisy() {
         // A system broadcast: delivered even though the receiver is not exported to other apps.
         ContextCompat.registerReceiver(
@@ -386,6 +509,11 @@ class RecorderEngine(private val context: Context, private val files: StudioFile
     }
 
     companion object {
+        /** AudioDeviceInfo.TYPE_BLE_HEADSET (Android 12+), as a number so older phones compile the same code. */
+        private const val TYPE_BLE_HEADSET = 26
+
+        /** AudioDeviceInfo.TYPE_ECHO_REFERENCE (Android 12+): an internal source, never a microphone. */
+        private const val TYPE_ECHO_REFERENCE = 28
         const val WAVE_POINTS = 160
     }
 }
